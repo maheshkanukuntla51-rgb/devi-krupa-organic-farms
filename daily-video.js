@@ -5,6 +5,8 @@ const container=document.querySelector("#dailyVideoPlayer");
 const nav=document.querySelector("#dailyVideoNav");
 const title=document.querySelector("#dailyVideoTitle");
 const updated=document.querySelector("#dailyVideoUpdated");
+const caption=document.querySelector("#dailyVideoCaption");
+const dot=document.querySelector(".hero-video-live-dot");
 
 function videoSource(raw){
  try{
@@ -51,15 +53,24 @@ async function load(){
  try{
   const s=await readSettings();
   const source=videoSource(s.daily_video_url);
-  if(!s.daily_video_enabled||!source)return;
+  if(!s.daily_video_enabled||!source){
+   if(updated)updated.textContent="Coming soon";
+   if(title)title.textContent="Today at Our Farm";
+   if(caption)caption.textContent="Your daily farm video will appear here after the owner publishes it.";
+   if(dot)dot.classList.remove("published");
+   if(nav)nav.hidden=true;
+   return;
+  }
   const label=String(s.daily_video_title||"Today at Our Farm").slice(0,120);
   container.replaceChildren(buildPlayer(source,label));
   if(title)title.textContent=label;
+  if(caption)caption.textContent="Now showing our latest farm update. Videos begin muted and include playback controls.";
+  if(dot)dot.classList.add("published");
+  if(updated)updated.textContent="Latest video";
   if(updated&&s.daily_video_updated_at){
    const date=new Date(s.daily_video_updated_at);
    if(!Number.isNaN(date.getTime()))updated.textContent="Updated "+date.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
   }
-  section.hidden=false;
   if(nav)nav.hidden=false;
  }catch(e){console.warn("Daily video could not load.",e);}
 }

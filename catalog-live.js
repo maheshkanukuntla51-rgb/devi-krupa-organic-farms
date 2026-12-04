@@ -1,4 +1,5 @@
 import {esc,money,fetchCatalog,readSettings} from "./farm-core.js";
+import {villageArt} from "./farm-art.js";
 
 const BASKET_KEY="dko_interest_v1";
 const root=document.querySelector("#productGrid");
@@ -30,12 +31,18 @@ function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
 function imageBlock(p,c){
  const url=String(p.image_url||"");
  const safeUrl=/^https:\/\/[^<>"']+$/i.test(url)?url:null;
- return safeUrl?'<img loading="lazy" src="'+esc(safeUrl)+'" alt="'+esc(p.name_en)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="fallback" style="display:none">'+esc(c?.icon||"🌾")+'</span>':'<span class="fallback">'+esc(c?.icon||"🌾")+'</span>';
+ const illustrated=villageArt(p.name_en);
+ const fallback='<span class="fallback" style="display:none">'+esc(c?.icon||"🌾")+'</span>';
+ if(!safeUrl){
+  return '<img loading="lazy" decoding="async" src="'+esc(illustrated)+'" alt="Illustrative village-style artwork: '+esc(p.name_en)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'">'+fallback;
+ }
+ // Any future owner-uploaded photo takes precedence over the illustrations.
+ return '<img loading="lazy" decoding="async" src="'+esc(safeUrl)+'" data-art="'+esc(illustrated)+'" alt="'+esc(p.name_en)+'" onerror="this.onerror=null;this.src=this.dataset.art">'+fallback;
 }
 function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}
 function render(){
  if(!root||!catRoot)return;
- catRoot.innerHTML=catalog.categories.map(c=>'<button type="button" class="cat '+(selected===c.id?"selected":"")+'" data-filter="'+c.id+'" aria-pressed="'+(selected===c.id)+'"><span>'+esc(c.icon)+'</span><b>'+esc(categoryName(c))+'</b></button>').join("");
+ catRoot.innerHTML=catalog.categories.map(c=>'<button type="button" class="cat '+(selected===c.id?"selected":"")+'" data-filter="'+c.id+'" aria-pressed="'+(selected===c.id)+'" aria-label="Show '+esc(categoryName(c))+' products"><span class="cat-visual"><img src="'+esc(villageArt(c.name_en))+'" loading="lazy" decoding="async" alt=""></span><b>'+esc(categoryName(c))+'</b></button>').join("");
  catRoot.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{const id=Number(b.dataset.filter);selected=selected===id?-1:id;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}));
  root.innerHTML=catalog.products.filter(p=>p.active&&(selected<0||p.category_id===selected)).map(p=>{
   const category=catalog.categories.find(c=>c.id===p.category_id);

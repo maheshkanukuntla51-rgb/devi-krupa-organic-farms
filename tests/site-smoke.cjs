@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','catalog-live.js','daily-video.js','owner-app.js'];
+const modules = ['farm-core.js','farm-art.js','catalog-live.js','daily-video.js','owner-app.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -71,6 +71,23 @@ test('video owner controls and publisher agree',()=>{
   assert.match(script,/removeDailyVideo/);
   assert.match(player,/muted=true/);
   assert.match(player,/loop=true/);
+});
+
+test('village illustrations render for all 15 product categories',()=>{
+  const names=['Cow Milk','Buffalo Milk','Ghee','Paneer','Curd','Honey','Natural & Cold-Pressed Oils','Fresh Vegetables','Powders','Dals & Pulses','Pickles','Eggs','Fish','Country Chicken','Mutton'];
+  const moduleUrl='data:text/javascript;base64,'+Buffer.from(read('farm-art.js')).toString('base64');
+  const script='import {villageArt} from '+JSON.stringify(moduleUrl)+';\n'+
+    'const names='+JSON.stringify(names)+';\n'+
+    'const a=names.map(n=>villageArt(n));\n'+
+    'if (a.length!==15||new Set(a).size!==15) throw Error("Missing or duplicate category illustrations");\n'+
+    'for(let i=0;i<a.length;i++){ if(!a[i].startsWith("data:image/svg+xml"))throw Error(names[i]+" has no SVG");'+
+    'const svg=decodeURIComponent(a[i].split(",").slice(1).join(","));'+
+    'if(!svg.includes("<svg")||!svg.includes("</svg>")||!svg.includes("xmlns="))throw Error("Invalid artwork: "+names[i]);}\n';
+  checkModule('village illustration module',script);
+  const result=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8',maxBuffer:1024*1024});
+  assert.equal(result.status,0,result.stderr);
+  assert.match(read('catalog-live.js'),/villageArt\(p.name_en\)/);
+  assert.match(read('catalog-live.js'),/villageArt\(c.name_en\)/);
 });
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');

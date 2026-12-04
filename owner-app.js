@@ -17,6 +17,108 @@ const size=val("newSize"),raw=val("newPrice");if(size){const price=raw===""?null
 selected=id;await loadCatalog();message("Product saved. Website catalogue can now read these updates.");}catch(e){message(err(e),"error");}finally{setBusy(btn,false);}}
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
 function formSettings(s){S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("trialPrice").value=s.trial_price??"";S("monthPrice").value=s.monthly_price??"";S("yearPrice").value=s.annual_price??"";S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
+
+const FARM_VIDEO_BUCKET="farm-videos";
+const FARM_VIDEO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/farm-videos/";
+function videoUrlValid(raw){
+ try{
+  const u=new URL(String(raw||""));
+  if(u.protocol!=="https:"||u.username||u.password)return false;
+  const host=u.hostname.toLowerCase(),segments=u.pathname.split("/").filter(Boolean);
+  let id=null;
+  if(host==="youtu.be"||host==="www.youtu.be")id=segments[0];
+  else if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(host)){
+   id=segments[0]==="watch"?u.searchParams.get("v"):["shorts","live","embed"].includes(segments[0])?segments[1]:null;
+  }
+  return (id&&/^[A-Za-z0-9_-]{11}$/.test(id))||/\.mp4$|\.webm$/i.test(u.pathname);
+ }catch(e){return false;}
+}
+function ownedVideoPath(raw){
+ if(!raw||!raw.startsWith(FARM_VIDEO_PREFIX))return null;
+ try{
+  const u=new URL(raw);
+  if(u.origin!=="https://vtvephfhepofkqvvsjwz.supabase.co")return null;
+  const suffix=decodeURIComponent(u.pathname.slice(new URL(FARM_VIDEO_PREFIX).pathname.length));
+  return suffix&&!suffix.includes("..")&&!suffix.startsWith("/")?suffix:null;
+ }catch(e){return null;}
+}
+async function maybeRemovePreviousVideo(previous,next){
+ if(!previous||previous===next)return;
+ const path=ownedVideoPath(previous);
+ if(!path)return;
+ const {error}=await supabase.storage.from(FARM_VIDEO_BUCKET).remove([path]);
+ if(error)console.warn("Old uploaded video could not be removed",error);
+}
+function formVideo(s){
+ const url=s.daily_video_url||"";
+ S("dailyVideoTitle").value=s.daily_video_title||"Today at Our Farm";
+ S("dailyVideoUrl").value=url;
+ S("dailyVideoFile").value="";
+ S("dailyVideoEnabled").checked=url?!!s.daily_video_enabled:true;
+ const preview=S("dailyVideoPreview");
+ preview.replaceChildren();
+ if(url&&videoUrlValid(url)){
+  const link=document.createElement("a");
+  link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+  link.textContent="Open currently selected video";
+  preview.append(link,document.createTextNode(s.daily_video_enabled?" · Showing on homepage":" · Hidden from homepage"));
+  if(s.daily_video_updated_at){const date=new Date(s.daily_video_updated_at);if(!Number.isNaN(date.getTime()))preview.append(document.createTextNode(" · Updated "+date.toLocaleString("en-IN")));}
+ }else{preview.textContent="No daily video selected yet.";}
+}
+async function saveDailyVideo(event){
+ event.preventDefault();
+ const b=S("saveDailyVideo");
+ setBusy(b,true);
+ let uploadedPath=null;
+ try{
+  const file=S("dailyVideoFile").files?.[0];
+  let url=val("dailyVideoUrl");
+  const oldUrl=settings?.daily_video_url||null;
+  const title=val("dailyVideoTitle")||"Today at Our Farm";
+  if(title.length>120)throw Error("Video heading must be 120 characters or shorter.");
+  if(file){
+   if(!["video/mp4","video/webm"].includes(file.type))throw Error("Use an MP4 or WebM video.");
+   if(file.size<=0||file.size>25*1024*1024)throw Error("Video must be 25 MB or smaller. For larger videos, upload to YouTube and paste the link here.");
+   uploadedPath=new Date().toISOString().slice(0,10)+"/"+crypto.randomUUID()+"."+(file.type==="video/mp4"?"mp4":"webm");
+   const uploaded=await supabase.storage.from(FARM_VIDEO_BUCKET).upload(uploadedPath,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+   if(uploaded.error)throw uploaded.error;
+   const publicUrl=supabase.storage.from(FARM_VIDEO_BUCKET).getPublicUrl(uploadedPath).data?.publicUrl;
+   if(!publicUrl)throw Error("Video upload succeeded but the public link could not be created.");
+   url=publicUrl;
+  }
+  if(url&&!videoUrlValid(url))throw Error("Use a valid YouTube video/Shorts URL or a public HTTPS MP4/WebM link.");
+  if(S("dailyVideoEnabled").checked&&!url)throw Error("Upload a video or paste a YouTube link before turning on the player.");
+  const payload={daily_video_url:url||null,daily_video_title:title,daily_video_enabled:!!(url&&S("dailyVideoEnabled").checked),daily_video_updated_at:new Date().toISOString()};
+  const updated=await supabase.from("settings").update(payload).eq("id",1).select("id").single();
+  if(updated.error)throw updated.error;
+  settings=await readSettings();
+  formVideo(settings);
+  await maybeRemovePreviousVideo(oldUrl,url);
+  message(payload.daily_video_enabled?"Daily video published! Refresh the homepage to watch it.":"Daily video saved and hidden from the homepage.");
+ }catch(e){
+  if(uploadedPath){
+   const cleanup=await supabase.storage.from(FARM_VIDEO_BUCKET).remove([uploadedPath]);
+   if(cleanup.error)console.warn("Unused uploaded video requires cleanup",cleanup.error);
+  }
+  message(err(e),"error");
+ }finally{setBusy(b,false);}
+}
+async function removeDailyVideo(){
+ if(!settings?.daily_video_url){message("No video is currently selected.");return;}
+ if(!confirm("Remove the selected daily video from the homepage? An uploaded video file will also be deleted."))return;
+ const btn=S("removeDailyVideo");
+ setBusy(btn,true);
+ try{
+  const old=settings.daily_video_url;
+  const changed=await supabase.from("settings").update({daily_video_url:null,daily_video_enabled:false,daily_video_title:"Today at Our Farm",daily_video_updated_at:null}).eq("id",1).select("id").single();
+  if(changed.error)throw changed.error;
+  settings=await readSettings();
+  formVideo(settings);
+  await maybeRemovePreviousVideo(old,null);
+  message("Daily video removed from the website.");
+ }catch(e){message(err(e),"error");}
+ finally{setBusy(btn,false);}
+}
 async function saveSettings(e){e.preventDefault();const b=e.target.querySelector('button[type="submit"]');setBusy(b,true);try{const num=id=>val(id)===""?null:Number(val(id));const payload={tagline:val("tagline"),phone:val("phone")||null,whatsapp:val("whatsapp")||null,email:val("businessEmail")||null,registration_target:Number(val("target")),offer_text:val("offerText")||null,delivery_fee:num("deliveryFee"),trial_price:num("trialPrice"),monthly_price:num("monthPrice"),annual_price:num("yearPrice"),registration_open:S("registrationOpen").checked,launch_announced:S("reconfirmationOpen").checked};const r=await supabase.from("settings").update(payload).eq("id",1);if(r.error)throw r.error;settings=await readSettings();message("Website settings saved. Checkout remains closed.");}catch(e){message(err(e),"error");}finally{setBusy(b,false);}}
 async function loadRegistrations(){try{const [reg,p,lines,vs]=await Promise.all([supabase.from("registrations").select("*").order("registered_at",{ascending:false}),supabase.from("profiles").select("id,first_name,last_name,email,phone"),supabase.from("interest_lines").select("registration_id,variant_id,quantity"),supabase.from("variants").select("id,product_id,size")]);for(const x of [reg,p,lines,vs])if(x.error)throw x.error;regRows=reg.data||[];profiles=p.data||[];const pMap=new Map(profiles.map(x=>[x.id,x]));const vMap=new Map((vs.data||[]).map(x=>[x.id,x]));const prodMap=new Map(catalog.products.map(x=>[x.id,x]));const interest=new Map();for(const l of lines.data||[]){const v=vMap.get(l.variant_id);const product=v?prodMap.get(v.product_id):null;const line=(product?.name_en||"Product")+" / "+(v?.size||"") +" × "+l.quantity;interest.set(l.registration_id,[...(interest.get(l.registration_id)||[]),line]);}S("registrationStats").innerHTML='<p><b>'+regRows.length+'</b> registrations · target <b>'+settings.registration_target+'</b></p>';S("registrationTable").innerHTML='<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Products</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+regRows.map(r=>{const pr=pMap.get(r.user_id)||{};return '<tr><td>'+esc([pr.first_name,pr.last_name].filter(Boolean).join(" "))+'<br>'+esc(pr.email||"")+'<br>'+esc(pr.phone||"")+'<br><small>'+esc(r.delivery_address)+'</small></td><td>'+esc(r.area)+'<br>'+esc(r.pin_code)+'</td><td>'+esc((interest.get(r.id)||[]).join(", "))+'</td><td>'+esc(r.response||"Not reconfirmed")+'</td><td><button class="button secondary sm" data-file="'+esc(r.document_path)+'" data-bucket="registration-documents">Document</button>'+(r.location_path?'<br><button class="button secondary sm" data-file="'+esc(r.location_path)+'" data-bucket="location-files">Location</button>':"")+(r.maps_url?'<br><a target="_blank" rel="noopener noreferrer" href="'+esc(r.maps_url)+'">Google Maps</a>':"")+'</td></tr>';}).join("")+'</tbody></table>';S("exportRegistrations").disabled=false;S("registrationTable").querySelectorAll("[data-file]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate(b.dataset.bucket,b.dataset.file);}catch(e){message(err(e),"error");}}));}catch(e){message(err(e),"error");}}
 function safeCell(value){let s=String(value??"").replace(/"/g,'""');if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s+'"';}
@@ -28,13 +130,15 @@ S("ordersTable").querySelectorAll("[data-verify]").forEach(b=>b.addEventListener
 S("ordersTable").querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.assign;const drv=S("ordersTable").querySelector('[data-driver="'+id+'"]').value,vehicle=S("ordersTable").querySelector('[data-vehicle="'+id+'"]').value;const o=orders.find(x=>x.id===id);if(!drv||!vehicle){message("Assign both a driver and vehicle.","error");return;}if(!["verified","paid_cash"].includes(o.payment_status)){message("Verify payment before assigning the driver.","error");return;}const r=await supabase.from("orders").update({driver_id:drv,vehicle_id:vehicle,status:"assigned"}).eq("id",id);if(r.error)message(err(r.error),"error");else{message("Driver and vehicle assigned.");loadOrders();}}));}
 async function staff(){const [pr,rs,vs]=await Promise.all([supabase.from("profiles").select("id,email,first_name,last_name"),supabase.from("user_roles").select("*"),supabase.from("vehicles").select("*")]);for(const x of [pr,rs,vs])if(x.error){message(err(x.error),"error");return;}profiles=pr.data||[];drivers=(rs.data||[]).filter(x=>x.role==="delivery");vehicles=vs.data||[];S("staffUser").innerHTML='<option value="">Select verified staff account</option>'+profiles.filter(p=>!(rs.data||[]).some(r=>r.user_id===p.id)).map(p=>'<option value="'+esc(p.id)+'">'+esc((p.email||"")+" "+(p.first_name||""))+'</option>').join("");S("staffList").innerHTML='<h3>Existing delivery staff</h3>'+(drivers.map(d=>'<div class="item">'+esc(profiles.find(p=>p.id===d.user_id)?.email||d.user_id)+'</div>').join("")||'<p class="muted">No delivery staff yet.</p>');S("vehicleList").innerHTML='<h3>Registered vehicles</h3>'+(vehicles.map(v=>'<div class="item"><span>'+esc(v.plate_number)+' · '+esc(v.description||"")+'</span><span class="tag">'+(v.active?"Active":"Inactive")+'</span></div>').join("")||'<p class="muted">No vehicles yet.</p>');}
 async function reports(){const [a,b,c]=await Promise.all([supabase.from("interest_lines").select("variant_id,quantity"),supabase.from("registrations").select("area,pin_code"),supabase.from("payments").select("amount,status")]);if(a.error||b.error||c.error){message("Unable to load reports.","error");return;}const quantities=new Map();for(const r of a.data||[]){quantities.set(r.variant_id,(quantities.get(r.variant_id)||0)+Number(r.quantity));}S("reportStats").innerHTML=[["Registrations",(b.data||[]).length],["Interest units",[...quantities.values()].reduce((s,x)=>s+x,0)],["Verified revenue",money((c.data||[]).filter(p=>p.status==="verified").reduce((s,p)=>s+Number(p.amount),0))]].map(x=>'<div class="stat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join("");const demand=[...quantities].sort((a,b)=>b[1]-a[1]).map(([id,qty])=>{const v=catalog.variants.find(x=>x.id===id),p=catalog.products.find(x=>x.id===v?.product_id);return '<div class="item">'+esc(p?.name_en||"Product")+' · '+esc(v?.size||"")+' <strong>'+qty+'</strong></div>'}).join("");S("demand").innerHTML='<h3>Product demand</h3>'+(demand||'<p class="muted">No registrations yet.</p>');}
-async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s)}),metrics()]);}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
+async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);formVideo(s)}),metrics()]);}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
 S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="staff")await staff();if(b.dataset.tab==="reports")await reports();}));
 S("newProduct").addEventListener("click",()=>editProduct(null));
 S("reload").addEventListener("click",loadCatalog);
 S("productForm").addEventListener("submit",saveProduct);
 S("deactivate").addEventListener("click",deactivate);
 S("settingsForm").addEventListener("submit",saveSettings);
+S("dailyVideoForm").addEventListener("submit",saveDailyVideo);
+S("removeDailyVideo").addEventListener("click",removeDailyVideo);
 S("loadRegistrations").addEventListener("click",loadRegistrations);
 S("exportRegistrations").addEventListener("click",exportCSV);
 S("loadOrders").addEventListener("click",loadOrders);

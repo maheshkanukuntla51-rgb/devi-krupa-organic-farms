@@ -13,3 +13,5 @@ To activate, open the repository **Settings > Pages**, under **Build and deploym
 **This is a static pre-launch catalogue, not an order-taking or payment website.** Registration, user login, dashboard, checkout, paid trials and delivery proof require a secure hosted backend, authentication, file storage, and compliance checks. Please do not enter or request personal documentation until the backend is enabled. Product prices have not been set and no organic certification is claimed.
 
 The brand/domain can be connected later through a domain registrar and GitHub Pages or a full-stack host. A custom domain is not required for the free preview.
+
+GitHub Pages deployment: configured with Actions. Publish workflow on `main`.

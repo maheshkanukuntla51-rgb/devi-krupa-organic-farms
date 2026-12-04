@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','farm-art.js','catalog-live.js','daily-video.js','owner-app.js'];
+const modules = ['farm-core.js','farm-art.js','reference-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -88,6 +88,33 @@ test('village illustrations render for all 15 product categories',()=>{
   assert.equal(result.status,0,result.stderr);
   assert.match(read('catalog-live.js'),/villageArt\(p.name_en\)/);
   assert.match(read('catalog-live.js'),/villageArt\(c.name_en\)/);
+});
+
+test('all 60 screenshot-reference product pictures are available',()=>{
+ const source=read('reference-photos.js');
+ const moduleUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+ const check='import {referencePhoto,referencePhotoCount} from '+JSON.stringify(moduleUrl)+';\n'+
+  'if(referencePhotoCount!==60)throw Error("Expected 60 reference pictures, got "+referencePhotoCount);\n'+
+  'const a=referencePhoto("Cow Milk"),b=referencePhoto("Spinach"),c=referencePhoto("Garam Masala"),d=referencePhoto("Eggs");\n'+
+  'if(a.sheet!==5||b.sheet!==5||c.sheet!==8||d.sheet!==9)throw Error("Wrong screenshot sheet mapping");\n';
+ const result=spawnSync(process.execPath,['--input-type=module','-e',check],{encoding:'utf8',maxBuffer:1024*1024});
+ assert.equal(result.status,0,result.stderr);
+ for(let i=5;i<=9;i++){
+  const f=fs.readFileSync(path.join(root,'assets','reference-products-'+i+'.webp'));
+  assert.ok(f.length>1000,'missing product pictures from screenshot '+i);
+  assert.equal(f.toString('ascii',0,4),'RIFF','invalid image RIFF header');
+  assert.equal(f.toString('ascii',8,12),'WEBP','invalid WebP image');
+ }
+ assert.match(read('catalog-live.js'),/referencePhoto\(p.name_en\)/);
+ assert.match(read('index.html'),/background-size:400% 300%/);
+});
+test('owner can replace or restore the logo without public write access',()=>{
+ const dashboard=read('owner.html'),logic=read('owner-app.js'),logo=read('logo-live.js');
+ for(const id of ['logoForm','logoFile','logoPreview','saveLogo','resetLogo'])assert.ok(dashboard.includes('id="'+id+'"'),id+' missing');
+ assert.match(logic,/from\(LOGO_BUCKET\)\.upload\(/);
+ assert.match(logic,/from\("settings"\)\.update\(\{logo_url/);
+ assert.match(logo,/function validLogo\(/);
+ for(const p of pages)assert.match(read(p),/src="\.\/logo-live\.js"/,p+' missing shared logo updater');
 });
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');

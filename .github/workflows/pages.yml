@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout site
         uses: actions/checkout@v4
+      - name: Check site files and JavaScript
+        run: node tests/site-smoke.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

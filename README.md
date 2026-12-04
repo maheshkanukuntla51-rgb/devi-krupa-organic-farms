@@ -2,7 +2,7 @@
 
 **Public website:** https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/
 
-**Website:** `index.html` — dynamic shared product catalogue, based on Supabase data, with prices and photos editable by the owner.
+**Website:** `index.html` — dynamic shared product catalogue, based on Supabase data, with prices and photos editable by the owner. Customers can collect product sizes and quantities in a device-local **interest list** and carry those choices to secure pre-launch registration. This is not a checkout.
 
 **Customer login:** [account.html](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html)
 
@@ -19,6 +19,12 @@ GitHub Pages provides free static HTTPS hosting. The shared Supabase project `vt
 Only a **Supabase publishable API key** belongs in browser code. Never publish service-role keys, database passwords or secrets.
 
 The database has 15 predefined categories, 15 starter products and 38 variants. All prices are unset and checkout is **disabled**. The word "Organic" is the business name, not a verified government certification.
+
+## Customer pre-launch interest list
+
+On the homepage, select a product size and choose **Add to interest list**. Selections and quantities are stored in this browser only (`dko_interest_v1`), not submitted as orders. Under **Interest List**, review quantities and select **Continue to registration**. After sign-in, the new registration form prefills these product selections, and the list is cleared only after successfully saving the registration. Previously submitted registrations keep their saved selections until you edit them.
+
+Prices remain owner-editable. Until a secure checkout and payment validation process is implemented and independently tested, ordering and payment are disabled.
 
 ## REQUIRED: configure email confirmation links
 

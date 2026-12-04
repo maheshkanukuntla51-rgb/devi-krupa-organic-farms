@@ -22,7 +22,7 @@ The database has 15 predefined categories, 15 starter products and 38 variants. 
 
 ## Daily Farm Video on the homepage
 
-The homepage has a **Daily Farm Video** section directly below its hero when a video is enabled. Video is initially muted, attempts autoplay, loops continuously, and has playback/sound controls; browsers may block autoplay. If no video is enabled, the section and its navigation link stay hidden.
+The homepage has a **Daily Farm Video player built directly into the RIGHT SIDE of the main hero banner**, beside the introduction text. It displays a clear coming-soon placeholder even before the first video is published; its navigation link appears when a video is active. On phones, the video sits immediately beneath the hero introduction. Video is initially muted, attempts autoplay, loops continuously, and has playback/sound controls; browsers may block autoplay.
 
 Once the verified owner account has been assigned, open [Owner Dashboard](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html), then **Daily Video**:
 1. Enter a heading and paste a YouTube / YouTube Shorts link, or an HTTPS MP4/WebM link; alternatively upload a new MP4/WebM file (25 MB maximum).

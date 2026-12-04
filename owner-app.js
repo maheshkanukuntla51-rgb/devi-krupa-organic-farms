@@ -65,8 +65,9 @@ async function saveLogo(e){
   const old=settings?.logo_url||null;
   const changed=await supabase.from("settings").update({logo_url:url}).eq("id",1).select("id").single();
   if(changed.error)throw changed.error;
+  path=null;
   settings=await readSettings();
-  formLogo(settings);path=null;
+  formLogo(settings);
   await cleanupOwnedLogo(old);
   message("Logo updated! Refresh the website to see your new brand image.");
  }catch(e){
@@ -85,7 +86,7 @@ async function resetLogo(){
   settings=await readSettings();formLogo(settings);
   await cleanupOwnedLogo(old);
   message("Default Devi Krupa logo restored.");
- }catch(e){message(err(e),"error");}finally{setBusy(btn,false);}
+ }catch(e){message(err(e),"error");}finally{setBusy(btn,false);S("resetLogo").disabled=!settings?.logo_url;}
 }
 
 const FARM_VIDEO_BUCKET="farm-videos";

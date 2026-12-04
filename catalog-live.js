@@ -1,14 +1,92 @@
-import {supabase,esc,money,fetchCatalog,readSettings} from "./farm-core.js";
-let catalog={categories:[],products:[],variants:[]},selected=-1;
-const root=document.querySelector("#productGrid"),catRoot=document.querySelector("#categoryGrid");
-function imageBlock(p,c){return p.image_url?'<img loading="lazy" src="'+esc(p.image_url)+'" alt="'+esc(p.name_en)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="fallback">'+esc(c?.icon||"🌾")+'</span>':esc(c?.icon||"🌾");}
-function render(){
-if(!root||!catRoot)return;
-catRoot.innerHTML=catalog.categories.map((c,i)=>'<button class="cat '+(selected===c.id?"selected":"")+'" data-filter="'+c.id+'"><span>'+esc(c.icon)+'</span><b>'+esc(c.name_en)+'</b></button>').join('');
-catRoot.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{selected=(selected===Number(b.dataset.filter)?-1:Number(b.dataset.filter));render();document.querySelector("#products").scrollIntoView({behavior:"smooth"})}));
-root.innerHTML=catalog.products.filter(p=>p.active&&(selected<0||p.category_id===selected)).map(p=>{const c=catalog.categories.find(x=>x.id===p.category_id),vs=catalog.variants.filter(v=>v.product_id===p.id),priced=vs.filter(v=>v.price!==null&&v.price!==undefined),lowest=priced.length?Math.min(...priced.map(v=>Number(v.price))):null;return '<article class="product"><div class="visual">'+imageBlock(p,c)+'</div><div class="body"><span class="pill">'+(p.availability&&priced.some(v=>v.available)?"Availability subject to confirmation":"Pre-launch catalogue")+'</span><h3>'+esc(p.name_en)+'</h3><p class="te-name">'+esc(p.name_te)+'</p><p class="summary">'+esc(p.description||"Available sizes and prices are set by the farm owner.")+'</p><label style="font-size:12px;color:#375d41">Sizes<select disabled aria-label="Available sizes for '+esc(p.name_en)+'">'+(vs.length?vs.map(v=>'<option>'+esc(v.size)+' · '+money(v.price)+'</option>').join(""):'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+(lowest===null?"Price coming soon":"From "+money(lowest))+'</span><a class="button small" href="register.html">Register interest ↗</a></div></div></article>';}).join("")||'<div class="panel">No products available in this category right now.</div>';
+import {esc,money,fetchCatalog,readSettings} from "./farm-core.js";
+
+const BASKET_KEY="dko_interest_v1";
+const root=document.querySelector("#productGrid");
+const catRoot=document.querySelector("#categoryGrid");
+const cartRoot=document.querySelector("#cartContents");
+const registerLink=document.querySelector("#registerSelected");
+let catalog={categories:[],products:[],variants:[]},selected=-1,basket=[],language="en";
+const words={
+en:{sizes:"Choose a size",add:"Add to interest list",added:"Added to interest list",pending:"Price coming soon",unavailable:"Pre-launch catalogue",availability:"Subject to confirmation",empty:"Your interest list is empty. Choose a product above to begin.",register:"Continue to registration →",items:"selected size(s)",remove:"Remove"},
+te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"ఆసక్తి జాబితాకు జోడించు",added:"ఆసక్తి జాబితాకు జోడించబడింది",pending:"ధర త్వరలో",unavailable:"ప్రారంభానికి ముందు జాబితా",availability:"నిర్ధారణకు లోబడి",empty:"మీ జాబితా ఖాళీగా ఉంది. పైన ఉత్పత్తిని ఎంచుకోండి.",register:"నమోదుకు కొనసాగండి →",items:"ఎంచుకున్న పరిమాణాలు",remove:"తొలగించు"},
+hi:{sizes:"आकार चुनें",add:"रुचि सूची में जोड़ें",added:"रुचि सूची में जोड़ा गया",pending:"कीमत जल्द आएगी",unavailable:"लॉन्च से पहले की सूची",availability:"पुष्टि के अधीन",empty:"आपकी रुचि सूची खाली है। ऊपर से कोई उत्पाद चुनें।",register:"पंजीकरण जारी रखें →",items:"चुने हुए आकार",remove:"हटाएं"}
+};
+function w(k){return (words[language]||words.en)[k]||words.en[k];}
+function readBasket(){
+ try{
+  const rows=JSON.parse(localStorage.getItem(BASKET_KEY)||"[]");
+  if(!Array.isArray(rows))return [];
+  const map=new Map();
+  for(const row of rows){const id=String(row?.variant_id||"");const quantity=Number(row?.quantity);
+   if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isInteger(quantity)||quantity<1||quantity>1000)continue;
+   map.set(id,Math.min(1000,(map.get(id)||0)+quantity));
+  }
+  return [...map].map(([variant_id,quantity])=>({variant_id,quantity})).slice(0,100);
+ }catch(e){return [];}
 }
-async function init(){try{catalog=await fetchCatalog();const settings=await readSettings();render();const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;const hero=document.querySelector("[data-lang=hero]");if(hero&&settings.tagline)hero.textContent=settings.tagline;const contact=document.querySelector("#contact .panel p:nth-of-type(2)");if(contact&&(settings.phone||settings.email)){contact.textContent=[settings.phone,settings.email].filter(Boolean).join(" · ");}
-const label=document.querySelector(".notice");if(label)label.innerHTML='<strong>PRE-LAUNCH:</strong> Secure customer accounts and interest registration are available. Ordering and payment are not yet open.';}catch(e){console.error("Live catalogue unavailable",e);}
+function persist(){try{localStorage.setItem(BASKET_KEY,JSON.stringify(basket));}catch(e){console.warn("Selections could not be saved on this device",e);}}
+function categoryName(c){return language==="te"&&c.name_te?c.name_te:c.name_en;}
+function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
+function imageBlock(p,c){
+ const url=String(p.image_url||"");
+ const safeUrl=/^https:\/\/[^<>"']+$/i.test(url)?url:null;
+ return safeUrl?'<img loading="lazy" src="'+esc(safeUrl)+'" alt="'+esc(p.name_en)+'" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="fallback" style="display:none">'+esc(c?.icon||"🌾")+'</span>':'<span class="fallback">'+esc(c?.icon||"🌾")+'</span>';
+}
+function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}
+function render(){
+ if(!root||!catRoot)return;
+ catRoot.innerHTML=catalog.categories.map(c=>'<button type="button" class="cat '+(selected===c.id?"selected":"")+'" data-filter="'+c.id+'" aria-pressed="'+(selected===c.id)+'"><span>'+esc(c.icon)+'</span><b>'+esc(categoryName(c))+'</b></button>').join("");
+ catRoot.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{const id=Number(b.dataset.filter);selected=selected===id?-1:id;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}));
+ root.innerHTML=catalog.products.filter(p=>p.active&&(selected<0||p.category_id===selected)).map(p=>{
+  const category=catalog.categories.find(c=>c.id===p.category_id);
+  const vs=catalog.variants.filter(v=>v.product_id===p.id);
+  const priced=vs.filter(v=>v.price!==null&&v.price!==undefined);
+  const lowest=priced.length?Math.min(...priced.map(v=>Number(v.price))):null;
+  const choices=vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.size)+' · '+esc(money(v.price))+'</option>').join("");
+  const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
+  return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(p.description||"Product details and availability will be confirmed before launch.")+'</p><label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
+ }).join("")||'<div class="panel">No products available in this category right now.</div>';
+ root.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
+  const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
+  if(!id||!catalog.variants.some(v=>v.id===id))return;
+  const saved=basket.find(row=>row.variant_id===id);
+  if(saved)saved.quantity=Math.min(1000,saved.quantity+1);else basket.push({variant_id:id,quantity:1});
+  persist();renderBasket();flash(w("added"));
+ }));
+}
+function renderBasket(){
+ if(!cartRoot)return;
+ basket=basket.filter(row=>catalog.variants.some(v=>v.id===row.variant_id));
+ cartRoot.innerHTML=basket.length?basket.map(row=>{
+  const variant=catalog.variants.find(v=>v.id===row.variant_id);
+  const product=catalog.products.find(p=>p.id===variant.product_id);
+  return '<div class="item"><span><b>'+esc(productName(product||{name_en:"Product"}))+'</b><br>'+esc(variant.size)+' · '+esc(money(variant.price))+'</span><label style="font-size:12px">Qty <input style="width:70px;margin-left:5px" type="number" min="1" max="1000" step="1" value="'+row.quantity+'" data-quantity="'+esc(row.variant_id)+'" aria-label="Quantity for '+esc(productName(product||{name_en:"Product"}))+'"></label><button type="button" class="button outline small" data-remove="'+esc(row.variant_id)+'">'+esc(w("remove"))+'</button></div>';
+ }).join(""):'<p>'+esc(w("empty"))+'</p>';
+ cartRoot.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{basket=basket.filter(row=>row.variant_id!==b.dataset.remove);persist();renderBasket();}));
+ cartRoot.querySelectorAll("[data-quantity]").forEach(input=>input.addEventListener("change",()=>{
+  const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>1000){input.value=String(basket.find(x=>x.variant_id===input.dataset.quantity)?.quantity||1);flash("Enter a whole quantity between 1 and 1000.");return;}
+  const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(row)row.quantity=n;persist();
+ }));
+ const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+". No order or payment will be created.":w("empty");
+ if(registerLink)registerLink.textContent=w("register");
+}
+async function init(){
+ language=["en","te","hi"].includes(document.querySelector("#language")?.value)?document.querySelector("#language").value:"en";
+ basket=readBasket();
+ try{
+  catalog=await fetchCatalog();
+  const settings=await readSettings();
+  render();renderBasket();
+  const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;
+  const hero=document.querySelector("[data-lang=hero]");if(hero&&settings.tagline&&language==="en")hero.textContent=settings.tagline;
+  const contact=document.querySelector("#contact .panel p:nth-of-type(2)");if(contact&&(settings.phone||settings.email))contact.textContent=[settings.phone,settings.email].filter(Boolean).join(" · ");
+  const notice=document.querySelector(".notice");if(notice)notice.innerHTML="<strong>PRE-LAUNCH:</strong> Browse products and register your interest. Online orders and payment are not yet available.";
+ }catch(e){
+  console.error("Live catalogue unavailable",e);
+  if(root)root.innerHTML='<div class="panel" role="alert">Live product catalogue is temporarily unavailable. Please try again later.</div>';
+  if(catRoot)catRoot.innerHTML='<p>Categories are temporarily unavailable.</p>';
+  if(cartRoot)cartRoot.innerHTML='<p>Interest list unavailable until catalogue loads.</p>';
+ }
+ window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(catalog.products.length){render();renderBasket();}});
 }
 init();

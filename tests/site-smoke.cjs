@@ -99,6 +99,19 @@ test('customer login and prelaunch registration are wired',()=>{
   assert.match(register,/onConflict:"user_id"/);
   assert.doesNotMatch(register,/from\("interest_lines"\)\.delete\(\)/);
 });
+test('owner and delivery dashboards are not advertised in public navigation',()=>{
+ const home=read('index.html'),account=read('account.html');
+ const nav=home.match(/<nav class="navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+ const accountNav=account.match(/<nav class="actions"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+ assert.ok(nav,'homepage navigation missing');
+ assert.ok(accountNav,'account navigation missing');
+ for(const html of [nav,accountNav]){
+  assert.doesNotMatch(html,/href="owner\.html"/i);
+  assert.doesNotMatch(html,/href="delivery\.html"/i);
+ }
+ assert.match(account,/if\(r==="owner"\).*?owner\.html/s);
+ assert.match(account,/if\(r==="delivery"\).*?delivery\.html/s);
+});
 test('owner and driver access are role guarded',()=>{
   assert.match(read('owner-app.js'),/requireRole\("owner"\)/);
   assert.match(read('delivery.html'),/requireRole\("delivery"\)/);

@@ -33,4 +33,4 @@ existing={...existing,...row,id};$("#document").required=false;$("#documentHelp"
 }catch(e){message("Registration not completed: "+err(e),"error")}finally{setBusy(btn,false);}});
 $("#saveResponse").addEventListener("click",async()=>{if(!existing)return;const response=$("#response").value||null;const {error}=await supabase.from("registrations").update({response,updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)message(err(error),"error");else message("Response saved. No order or payment was created.");});
 init();
-</script></body></html>
+</script><script type="module" src="./logo-live.js"></script></body></html>

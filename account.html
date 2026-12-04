@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css"></head><body>
+<header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="register.html">Pre-launch Registration</a><a href="owner.html">Owner</a><a href="delivery.html">Delivery</a></nav></header>
+<main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Create one customer account for pre-launch interest, saved information and future orders. Ordering and payments remain closed until the owner opens the shop.</p></div>
+<div id="message" class="hide" role="status"></div>
+<section id="anonymous"><div class="columns">
+<div class="card"><h2>Sign in</h2><form id="login" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form></div>
+<div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button></form></div>
+</div></section>
+<section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
+<div class="card"><h3>Your current orders</h3><p class="muted">Online ordering is closed until launch.</p><div id="orders"></div></div>
+<div class="card"><h3>Subscription and trial</h3><p class="muted">7-day paid trial, 30-day and annual plans will be available once the owner configures prices. There are no automatic payments or renewals.</p><div id="subscriptions"></div></div>
+</section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
+<script type="module">
+import {supabase,$,esc,session,role,message,err,registerLogout,setBusy} from "./farm-core.js";
+const next=new URLSearchParams(location.search).get("next");
+function goNext(){if(["owner.html","delivery.html","register.html"].includes(next))location.href=next;}
+async function show(){
+const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
+if(!user)return;
+$("#userEmail").textContent=user.email||"Signed in";
+const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
+if(error)message(err(error),"error");else if(data){for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"]){$("#profile").elements[key].value=data[key]||"";}}
+const r=await role();const l=$("#dashLink");
+if(r==="owner"){l.classList.remove("hide");l.href="owner.html";l.textContent="Owner dashboard";} else if(r==="delivery"){l.classList.remove("hide");l.href="delivery.html";l.textContent="Delivery dashboard";}
+const [orders,subs]=await Promise.all([supabase.from("orders").select("id,created_at,status,total_amount,payment_status,delivery_date").order("created_at",{ascending:false}).limit(15),supabase.from("subscriptions").select("plan,status,start_date,end_date,payment_status").order("created_at",{ascending:false}).limit(10)]);
+if(!orders.error&&orders.data?.length)$("#orders").innerHTML=orders.data.map(o=>'<div class="item"><span>'+esc(new Date(o.created_at).toLocaleDateString("en-IN"))+' · '+esc(o.status)+' · '+esc(o.payment_status)+'</span><strong>₹'+Number(o.total_amount).toFixed(2)+'</strong></div>').join("");
+if(!subs.error&&subs.data?.length)$("#subscriptions").innerHTML=subs.data.map(s=>'<div class="item">'+esc(s.plan)+' · '+esc(s.status)+' · '+esc(s.start_date)+' to '+esc(s.end_date)+'</div>').join("");
+goNext();
+}
+$("#login").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {error}=await supabase.auth.signInWithPassword({email:fd.get("email"),password:fd.get("password")});if(error)throw error;message("Signed in.");await show();}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
+$("#signup").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {data,error}=await supabase.auth.signUp({email:fd.get("email"),password:fd.get("password"),options:{data:{first_name:String(fd.get("first_name")).trim(),last_name:String(fd.get("last_name")).trim()}}});if(error)throw error;message(data.session?"Account created. You are signed in.":"Account request received. Check your email for a confirmation link before signing in.");await show();}catch(e){message(err(e),"error")}finally{setBusy(b,false)}});
+$("#profile").addEventListener("submit",async e=>{e.preventDefault();const u=await session();if(!u){message("Sign in first.","error");return;}const b=e.target.querySelector('button[type="submit"]'),fd=new FormData(e.target);const record={};for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"])record[key]=String(fd.get(key)||"").trim()||null;record.first_name??="";record.last_name??="";setBusy(b,true);try{const {error}=await supabase.from("profiles").upsert({id:u.id,...record},{onConflict:"id"});if(error)throw error;message("Profile saved securely.");}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
+registerLogout();show();
+</script></body></html>

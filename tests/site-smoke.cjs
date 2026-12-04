@@ -22,12 +22,15 @@ function checkModule(name,code) {
 for(const p of pages){
   test(p+' exists and is responsive',()=>{
     const html=read(p);
+    // Inline JavaScript can contain dynamic HTML strings with interpolated hrefs.
+    // Validate links only in actual markup, not script or style source.
+    const markup=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'');
     assert.match(html,/<meta name="viewport"/);
     assert.match(html,/<!doctype html>/i);
     assert.match(html,/<\/html>/i);
-    const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+    const ids=[...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
     assert.equal(new Set(ids).size,ids.length,'duplicate HTML IDs');
-    for(const m of html.matchAll(/\b(?:src|href)="([^"]+)"/g)){
+    for(const m of markup.matchAll(/\b(?:src|href)="([^"]+)"/g)){
       const raw=m[1];
       if(/^(?:https?:|mailto:|tel:|#|data:|javascript:)/i.test(raw))continue;
       const target=raw.split(/[?#]/)[0];

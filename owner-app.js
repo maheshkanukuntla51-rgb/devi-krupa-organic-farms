@@ -18,6 +18,76 @@ selected=id;await loadCatalog();message("Product saved. Website catalogue can no
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
 function formSettings(s){S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("trialPrice").value=s.trial_price??"";S("monthPrice").value=s.monthly_price??"";S("yearPrice").value=s.annual_price??"";S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 
+const LOGO_BUCKET="product-images";
+const LOGO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/product-images/branding/";
+function ownedLogoPath(url){
+ if(!url||!String(url).startsWith(LOGO_PREFIX))return null;
+ try{const u=new URL(url);
+  if(u.origin!=="https://vtvephfhepofkqvvsjwz.supabase.co"||u.search||u.hash)return null;
+  const path=decodeURIComponent(u.pathname.slice(new URL(LOGO_PREFIX).pathname.length));
+  if(!path||path.includes("/")||path.includes(".."))return null;
+  return "branding/"+path;
+ }catch(e){return null;}
+}
+function formLogo(s){
+ const box=S("logoPreview");
+ box.replaceChildren();
+ const url=String(s.logo_url||"");
+ if(url&&ownedLogoPath(url)){
+  const img=document.createElement("img");img.src=url;img.alt="Current Devi Krupa logo";
+  img.style.cssText="max-width:140px;max-height:100px;object-fit:contain;border-radius:9px";
+  img.onerror=()=>{img.remove();box.append(document.createTextNode("Logo could not load. Upload a replacement."));};
+  const label=document.createElement("span");label.textContent="Current logo on your website";
+  box.append(img,label);
+ }else{
+  box.textContent="🌱  Default Devi Krupa farm logo";
+ }
+ S("logoFile").value="";
+ S("resetLogo").disabled=!ownedLogoPath(url);
+}
+async function cleanupOwnedLogo(url){
+ const path=ownedLogoPath(url);if(!path)return;
+ const {error}=await supabase.storage.from(LOGO_BUCKET).remove([path]);
+ if(error)console.warn("Old logo file was not removed",error);
+}
+async function saveLogo(e){
+ e.preventDefault();
+ const btn=S("saveLogo"),file=S("logoFile").files?.[0];
+ setBusy(btn,true);let path=null;
+ try{
+  validUpload(file,["image/png","image/jpeg","image/webp"]);
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  path="branding/"+crypto.randomUUID()+"."+ext;
+  const uploaded=await supabase.storage.from(LOGO_BUCKET).upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+  if(uploaded.error)throw uploaded.error;
+  const url=supabase.storage.from(LOGO_BUCKET).getPublicUrl(path).data?.publicUrl;
+  if(!ownedLogoPath(url))throw Error("Could not verify the uploaded logo URL.");
+  const old=settings?.logo_url||null;
+  const changed=await supabase.from("settings").update({logo_url:url}).eq("id",1).select("id").single();
+  if(changed.error)throw changed.error;
+  settings=await readSettings();
+  formLogo(settings);path=null;
+  await cleanupOwnedLogo(old);
+  message("Logo updated! Refresh the website to see your new brand image.");
+ }catch(e){
+  if(path)await supabase.storage.from(LOGO_BUCKET).remove([path]);
+  message("Logo could not be saved: "+err(e),"error");
+ }finally{setBusy(btn,false);}
+}
+async function resetLogo(){
+ const old=settings?.logo_url;
+ if(!old){message("The default logo is already in use.");return;}
+ if(!confirm("Restore the original sprout logo on the website?"))return;
+ const btn=S("resetLogo");setBusy(btn,true);
+ try{
+  const changed=await supabase.from("settings").update({logo_url:null}).eq("id",1).select("id").single();
+  if(changed.error)throw changed.error;
+  settings=await readSettings();formLogo(settings);
+  await cleanupOwnedLogo(old);
+  message("Default Devi Krupa logo restored.");
+ }catch(e){message(err(e),"error");}finally{setBusy(btn,false);}
+}
+
 const FARM_VIDEO_BUCKET="farm-videos";
 const FARM_VIDEO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/farm-videos/";
 function videoUrlValid(raw){
@@ -130,13 +200,15 @@ S("ordersTable").querySelectorAll("[data-verify]").forEach(b=>b.addEventListener
 S("ordersTable").querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.assign;const drv=S("ordersTable").querySelector('[data-driver="'+id+'"]').value,vehicle=S("ordersTable").querySelector('[data-vehicle="'+id+'"]').value;const o=orders.find(x=>x.id===id);if(!drv||!vehicle){message("Assign both a driver and vehicle.","error");return;}if(!["verified","paid_cash"].includes(o.payment_status)){message("Verify payment before assigning the driver.","error");return;}const r=await supabase.from("orders").update({driver_id:drv,vehicle_id:vehicle,status:"assigned"}).eq("id",id);if(r.error)message(err(r.error),"error");else{message("Driver and vehicle assigned.");loadOrders();}}));}
 async function staff(){const [pr,rs,vs]=await Promise.all([supabase.from("profiles").select("id,email,first_name,last_name"),supabase.from("user_roles").select("*"),supabase.from("vehicles").select("*")]);for(const x of [pr,rs,vs])if(x.error){message(err(x.error),"error");return;}profiles=pr.data||[];drivers=(rs.data||[]).filter(x=>x.role==="delivery");vehicles=vs.data||[];S("staffUser").innerHTML='<option value="">Select verified staff account</option>'+profiles.filter(p=>!(rs.data||[]).some(r=>r.user_id===p.id)).map(p=>'<option value="'+esc(p.id)+'">'+esc((p.email||"")+" "+(p.first_name||""))+'</option>').join("");S("staffList").innerHTML='<h3>Existing delivery staff</h3>'+(drivers.map(d=>'<div class="item">'+esc(profiles.find(p=>p.id===d.user_id)?.email||d.user_id)+'</div>').join("")||'<p class="muted">No delivery staff yet.</p>');S("vehicleList").innerHTML='<h3>Registered vehicles</h3>'+(vehicles.map(v=>'<div class="item"><span>'+esc(v.plate_number)+' · '+esc(v.description||"")+'</span><span class="tag">'+(v.active?"Active":"Inactive")+'</span></div>').join("")||'<p class="muted">No vehicles yet.</p>');}
 async function reports(){const [a,b,c]=await Promise.all([supabase.from("interest_lines").select("variant_id,quantity"),supabase.from("registrations").select("area,pin_code"),supabase.from("payments").select("amount,status")]);if(a.error||b.error||c.error){message("Unable to load reports.","error");return;}const quantities=new Map();for(const r of a.data||[]){quantities.set(r.variant_id,(quantities.get(r.variant_id)||0)+Number(r.quantity));}S("reportStats").innerHTML=[["Registrations",(b.data||[]).length],["Interest units",[...quantities.values()].reduce((s,x)=>s+x,0)],["Verified revenue",money((c.data||[]).filter(p=>p.status==="verified").reduce((s,p)=>s+Number(p.amount),0))]].map(x=>'<div class="stat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join("");const demand=[...quantities].sort((a,b)=>b[1]-a[1]).map(([id,qty])=>{const v=catalog.variants.find(x=>x.id===id),p=catalog.products.find(x=>x.id===v?.product_id);return '<div class="item">'+esc(p?.name_en||"Product")+' · '+esc(v?.size||"")+' <strong>'+qty+'</strong></div>'}).join("");S("demand").innerHTML='<h3>Product demand</h3>'+(demand||'<p class="muted">No registrations yet.</p>');}
-async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);formVideo(s)}),metrics()]);}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
+async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);formLogo(s);formVideo(s)}),metrics()]);}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
 S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="staff")await staff();if(b.dataset.tab==="reports")await reports();}));
 S("newProduct").addEventListener("click",()=>editProduct(null));
 S("reload").addEventListener("click",loadCatalog);
 S("productForm").addEventListener("submit",saveProduct);
 S("deactivate").addEventListener("click",deactivate);
 S("settingsForm").addEventListener("submit",saveSettings);
+S("logoForm").addEventListener("submit",saveLogo);
+S("resetLogo").addEventListener("click",resetLogo);
 S("dailyVideoForm").addEventListener("submit",saveDailyVideo);
 S("removeDailyVideo").addEventListener("click",removeDailyVideo);
 S("loadRegistrations").addEventListener("click",loadRegistrations);

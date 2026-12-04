@@ -1,0 +1,98 @@
+// No network, browser, credentials or test customer accounts required.
+// Run: node tests/site-smoke.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
+const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
+const modules = ['farm-core.js','catalog-live.js','daily-video.js','owner-app.js'];
+let assertions = 0;
+function test(name, fn) {
+  try { fn(); assertions++; console.log('PASS',name); }
+  catch(e) { console.error('FAIL',name,'\n',e.stack||e); process.exitCode = 1; }
+}
+function checkModule(name,code) {
+  const p=spawnSync(process.execPath,['--input-type=module','--check'],{
+    input:code,encoding:'utf8',maxBuffer:1024*1024
+  });
+  assert.equal(p.status,0, name+': '+p.stderr);
+}
+for(const p of pages){
+  test(p+' exists and is responsive',()=>{
+    const html=read(p);
+    assert.match(html,/<meta name="viewport"/);
+    assert.match(html,/<!doctype html>/i);
+    assert.match(html,/<\/html>/i);
+    const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(new Set(ids).size,ids.length,'duplicate HTML IDs');
+    for(const m of html.matchAll(/\b(?:src|href)="([^"]+)"/g)){
+      const raw=m[1];
+      if(/^(?:https?:|mailto:|tel:|#|data:|javascript:)/i.test(raw))continue;
+      const target=raw.split(/[?#]/)[0];
+      if(target && !target.startsWith('/')){
+        const destination=path.join(root,target);
+        if(!fs.existsSync(destination)){
+          assert.fail('broken relative resource link: '+raw);
+        }
+      }
+    }
+  });
+}
+for(const m of modules)test(m+' parses as JavaScript module',()=>checkModule(m,read(m)));
+for(const p of pages)test(p+' inline scripts parse',()=>{
+  const html=read(p);
+  let n=0;
+  for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
+    if(match[1].includes('src='))continue;
+    if(!match[2].trim())continue;
+    checkModule(p+' inline script '+(++n),match[2]);
+  }
+});
+test('farm video lives in the right-hand homepage hero',()=>{
+  const html=read('index.html');
+  const hero=html.match(/<section class="hero" id="home">([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(hero,'hero section missing');
+  assert.match(hero,/class="hero-copy"/);
+  assert.match(hero,/id="dailyVideoPlayer"/);
+  assert.match(hero,/id="dailyVideoSection"/);
+  assert.match(html,/\.hero-inner\{display:grid;/);
+  assert.match(html,/@media\(max-width:980px\)/);
+});
+test('video owner controls and publisher agree',()=>{
+  const html=read('owner.html'),script=read('owner-app.js'),player=read('daily-video.js');
+  for(const id of ['dailyVideoForm','dailyVideoFile','dailyVideoUrl','dailyVideoEnabled','saveDailyVideo','removeDailyVideo'])
+    assert.ok(html.includes('id="'+id+'"'),id+' missing');
+  assert.match(script,/saveDailyVideo/);
+  assert.match(script,/removeDailyVideo/);
+  assert.match(player,/muted=true/);
+  assert.match(player,/loop=true/);
+});
+test('customer login and prelaunch registration are wired',()=>{
+  const account=read('account.html'),register=read('register.html');
+  for(const id of ['signup','login','profile','signedIn'])
+    assert.ok(account.includes('id="'+id+'"'),id+' missing');
+  assert.match(account,/signUp\(/);
+  assert.match(account,/signInWithPassword\(/);
+  assert.match(register,/replace_registration_interests/);
+  assert.match(register,/onConflict:"user_id"/);
+  assert.doesNotMatch(register,/from\("interest_lines"\)\.delete\(\)/);
+});
+test('owner and driver access are role guarded',()=>{
+  assert.match(read('owner-app.js'),/requireRole\("owner"\)/);
+  assert.match(read('delivery.html'),/requireRole\("delivery"\)/);
+});
+test('public website does not contain server secrets or customer checkout',()=>{
+  for(const p of [...pages,...modules]){
+    const code=read(p);
+    assert.doesNotMatch(code,/sb_secret_|service_role|supabase_service_role_key/i,p+' contains a privileged credential marker');
+    assert.doesNotMatch(code,/supabase\.from\(["']orders["']\)\.insert\(/i,p+' enables direct order creation');
+  }
+  assert.match(read('register.html'),/no online purchase, payment/i);
+});
+test('portal mobile styles exist',()=>{
+  assert.match(read('portal.css'),/@media\(max-width:720px\)/);
+});
+console.log('Smoke checks passed:',assertions);
+if(process.exitCode)process.exit(1);

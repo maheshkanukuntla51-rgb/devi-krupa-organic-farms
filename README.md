@@ -20,6 +20,17 @@ Only a **Supabase publishable API key** belongs in browser code. Never publish s
 
 The database has 15 predefined categories, 15 starter products and 38 variants. All prices are unset and checkout is **disabled**. The word "Organic" is the business name, not a verified government certification.
 
+## Daily Farm Video on the homepage
+
+The homepage has a **Daily Farm Video** section directly below its hero when a video is enabled. Video is initially muted, attempts autoplay, loops continuously, and has playback/sound controls; browsers may block autoplay. If no video is enabled, the section and its navigation link stay hidden.
+
+Once the verified owner account has been assigned, open [Owner Dashboard](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html), then **Daily Video**:
+1. Enter a heading and paste a YouTube / YouTube Shorts link, or an HTTPS MP4/WebM link; alternatively upload a new MP4/WebM file (25 MB maximum).
+2. Choose whether to show the video. Click **Save / Publish daily video**.
+3. Revisit this tab on subsequent days to upload or link a replacement. The latest video replaces the previous one on the homepage; previously uploaded videos are removed from storage after replacement. **Remove current video** clears and hides it.
+
+No video has been published yet. Videos uploaded through the dashboard go to a public Supabase Storage bucket (`farm-videos`); **only the verified owner role can upload or delete** using RLS. Uploaded videos are publicly viewable because they appear on the homepage. Larger videos should use YouTube to conserve storage and bandwidth. Video content must be owned by or authorized for the business to publish.
+
 ## Customer pre-launch interest list
 
 On the homepage, select a product size and choose **Add to interest list**. Selections and quantities are stored in this browser only (`dko_interest_v1`), not submitted as orders. Under **Interest List**, review quantities and select **Continue to registration**. After sign-in, the new registration form prefills these product selections, and the list is cleared only after successfully saving the registration. Previously submitted registrations keep their saved selections until you edit them.

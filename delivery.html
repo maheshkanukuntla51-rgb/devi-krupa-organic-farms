@@ -21,4 +21,4 @@ $("#assigned").querySelectorAll("[data-save]").forEach(b=>b.addEventListener("cl
 }
 async function init(){const u=await requireRole("delivery");$("#loading").classList.add("hide");if(!u){$("#loading").classList.remove("hide");$("#loading").innerHTML='<h2>Delivery staff login required</h2><p class="muted">Sign in using an account that the owner has assigned the delivery-staff role.</p><a class="button" href="account.html?next=delivery.html">Sign in</a>';return;}currentUser=u;$("#authorized").classList.remove("hide");await load();}
 $("#refresh").addEventListener("click",load);registerLogout();init();
-</script></body></html>
+</script><script type="module" src="./logo-live.js"></script></body></html>

@@ -1,17 +1,73 @@
-# DEVI KRUPA ORGANIC FARMS
+# DEVI KRUPA ORGANIC FARMS — Website & Business Portal
 
-Mobile-friendly pre-launch catalogue for Mancherial, Telangana.
+**Public website:** https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/
 
-## Free preview hosting
+**Website:** `index.html` — dynamic shared product catalogue, based on Supabase data, with prices and photos editable by the owner.
 
-Repository: https://github.com/maheshkanukuntla51-rgb/devi-krupa-organic-farms
+**Customer login:** [account.html](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html)
 
-Intended GitHub Pages URL: https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/
+**Pre-launch interest registration:** [register.html](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/register.html)
 
-To activate, open the repository **Settings > Pages**, under **Build and deployment** set **Source: GitHub Actions**. The provided workflow will deploy on `main`. Check **Actions > Publish website to GitHub Pages** for a green successful run, and confirm the Pages site is reachable.
+**Owner dashboard:** [owner.html](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html)
 
-**This is a static pre-launch catalogue, not an order-taking or payment website.** Registration, user login, dashboard, checkout, paid trials and delivery proof require a secure hosted backend, authentication, file storage, and compliance checks. Please do not enter or request personal documentation until the backend is enabled. Product prices have not been set and no organic certification is claimed.
+**Delivery staff dashboard:** [delivery.html](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/delivery.html)
 
-The brand/domain can be connected later through a domain registrar and GitHub Pages or a full-stack host. A custom domain is not required for the free preview.
+## Architecture
 
-GitHub Pages deployment: configured with Actions. Publish workflow on `main`.
+GitHub Pages provides free static HTTPS hosting. The shared Supabase project `vtvephfhepofkqvvsjwz` provides PostgreSQL, auth and storage, configured with row-level security. Product images are public; registration documents, location attachments and delivery proofs are private.
+
+Only a **Supabase publishable API key** belongs in browser code. Never publish service-role keys, database passwords or secrets.
+
+The database has 15 predefined categories, 15 starter products and 38 variants. All prices are unset and checkout is **disabled**. The word "Organic" is the business name, not a verified government certification.
+
+## REQUIRED: configure email confirmation links
+
+In [Supabase Authentication URL Configuration](https://supabase.com/dashboard/project/vtvephfhepofkqvvsjwz/auth/url-configuration), set:
+
+* **Site URL:** `https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/`
+* **Additional Redirect URLs:** `https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/**`
+
+Save. This is necessary for email confirmation and account login to route back to the published site. Supabase's free SMTP/email rate limits may apply.
+
+## REQUIRED: secure first owner account
+
+1. Register your personal owner email at the **Customer login** page. Confirm it via email if requested.
+2. In Supabase Dashboard → **Authentication → Users**, verify the account exists and its email is confirmed.
+3. Using the Supabase **SQL Editor** with project owner privileges, run the following after replacing the placeholder with the exact verified email:
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'owner'
+from auth.users
+where lower(email) = lower('YOUR_VERIFIED_OWNER_EMAIL')
+  and email_confirmed_at is not null
+on conflict (user_id) do update set role = excluded.role;
+```
+
+4. Sign out and sign in again. Open **Owner dashboard**.
+
+Do not share passwords, OTPs, service role credentials or SQL-editor access with customers. There is intentionally no default owner password and no public admin-registration endpoint.
+
+## Owner product management
+
+Open **Owner Dashboard → Products & Prices**. Choose product → set category, English/Telugu names, optional description and photo → set price and availability for sizes → Save. Prices are retrieved by the public site from the database. The shop remains closed until payment and checkout are fully tested.
+
+Under **Site Settings**, update business contact details, offer text, registration target, delivery charge, trial prices and registration availability. "Enable customers to reconfirm interest" does not send WhatsApp or SMS.
+
+## Customer registration and delivery
+
+Customers register using a verified account; the pre-launch form requires a private document and either a Google Maps location link or an attachment, plus delivery details and quantities. It creates no orders or payment obligations. Owner sees private records in Registrations. Delivery staff see only their assigned orders with driver-specific RLS. Driver photo proof is stored in a private bucket and is only visible to the associated customer and owner.
+
+## Explicitly incomplete / disabled
+
+* **Normal checkout / orders:** disabled until a secure server-side total-calculation and order-creation workflow is implemented and tested.
+* **Payment/UPI/Razorpay:** no external gateway or automatic verification; owner management scaffolding only.
+* **Trial reminders and WhatsApp/SMS:** no external scheduler or messaging credentials. Not sent.
+* **Live driver GPS:** not enabled. Maps links and status updates are separate.
+* **Owner role:** requires the verified one-time setup described above.
+* **Test status:** database schema and public read permissions are checked. End-to-end registration, confirmation emails, owner login and driver assignment require test accounts and browser verification before relying on them for real customers.
+* **Translation:** homepage primary navigation is switchable; additional portal translation is not complete.
+
+## Future custom domain
+
+A custom domain is optional. You can attach `devikrupaorganicfarms.in` later after purchase under GitHub Pages Settings → Custom domain, with DNS records verified. The secure database is independent of the domain.

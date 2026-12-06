@@ -45,6 +45,11 @@
 /* The exact source-image thumbnails from the owner's 60-card reference screens. */
 .product .visual .reference-photo{display:block;width:100%;height:100%;background-color:#f6f4ed;background-repeat:no-repeat;background-size:400% 300%;transition:transform .3s ease}
 .product:hover .visual .reference-photo{transform:scale(1.035)}
+
+/* Newly made crisp sample pictures for the first nine products, while preserving owner originals. */
+.product .visual .hd-photo{display:block;width:100%;height:100%;background-color:#f6f4ed;background-repeat:no-repeat;background-size:300% 300%;transition:transform .3s ease}
+.product:hover .visual .hd-photo{transform:scale(1.035)}
+@media(prefers-reduced-motion:reduce){.product .visual .hd-photo{transition:none}}
 .product .visual .photo-backup{display:none}
 @media(prefers-reduced-motion:reduce){.product .visual .reference-photo{transition:none}}
 
@@ -106,7 +111,7 @@
     <div class="farm-menu-tabs" id="categoryGrid" role="group" aria-label="Filter products by category"><p>Loading categories…</p></div>
   </div>
   <div class="farm-menu-meta">
-    <p>Product images are illustrative. Prices and availability will be confirmed before launch. Adding a product saves an interest-list selection, not an order.</p>
+    <p>Product photos are illustrative and may differ from actual farm items. Prices and availability will be confirmed before launch. Adding a product saves an interest-list selection, not an order.</p>
     <span class="farm-menu-count" id="productCount" role="status" aria-live="polite">Loading products…</span>
   </div>
   <div class="grid-products" id="productGrid" aria-live="polite"><p>Loading products…</p></div>

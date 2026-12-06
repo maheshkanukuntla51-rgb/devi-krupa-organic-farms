@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -100,13 +100,23 @@ test('all 60 screenshot-reference product pictures are available',()=>{
  const result=spawnSync(process.execPath,['--input-type=module','-e',check],{encoding:'utf8',maxBuffer:1024*1024});
  assert.equal(result.status,0,result.stderr);
  for(let i=5;i<=9;i++){
-  const f=fs.readFileSync(path.join(root,'assets','reference-products-'+i+'.webp'));
-  assert.ok(f.length>1000,'missing product pictures from screenshot '+i);
+  const f=fs.readFileSync(path.join(root,'assets','reference-products-'+i+'-hd.webp'));
+  assert.ok(f.length>50000,'product picture sheet is too compressed for a clear catalogue '+i);
   assert.equal(f.toString('ascii',0,4),'RIFF','invalid image RIFF header');
   assert.equal(f.toString('ascii',8,12),'WEBP','invalid WebP image');
  }
  assert.match(read('catalog-live.js'),/referencePhoto\(p.name_en\)/);
  assert.match(read('index.html'),/background-size:400% 300%/);
+ assert.match(read('reference-photos.js'),/'-hd.webp'/);
+ const enhanced=fs.readFileSync(path.join(root,'assets','hd-milk-dairy-oils.webp'));
+ assert.ok(enhanced.length>100000,'Missing newly made high-resolution illustrative image sheet');
+ const source2=read('hd-photos.js');
+ const url='data:text/javascript;base64,'+Buffer.from(source2).toString('base64');
+ const test='import {hdPhoto,hdPhotoCount} from '+JSON.stringify(url)+'; if(hdPhotoCount!==9||!hdPhoto("Cow Milk")||!hdPhoto("Spinach")||hdPhoto("Cucumber")) throw Error("Wrong HD photo mapping")';
+ const output=spawnSync(process.execPath,['--input-type=module','-e',test],{encoding:'utf8'});
+ assert.equal(output.status,0,output.stderr);
+ assert.match(read('catalog-live.js'),/hdPhoto\(p.name_en\)/);
+ assert.match(read('index.html'),/background-size:300% 300%/);
 });
 test('owner can replace or restore the logo without public write access',()=>{
  const dashboard=read('owner.html'),logic=read('owner-app.js'),logo=read('logo-live.js');

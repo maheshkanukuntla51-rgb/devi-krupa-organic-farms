@@ -1,4 +1,4 @@
-// Product photo references prepared from the five screenshots supplied by the owner.
+// Sharper 300px-per-tile product photo references prepared from five owner screenshots.
 // Each sheet has four columns and three rows, retaining the screenshot product order.
 // The original photo files may be uploaded later; owner photos take precedence.
 const screenshotRows={
@@ -21,7 +21,7 @@ const screenshotRows={
 const photos=new Map();
 for(const [sheet,products] of Object.entries(screenshotRows)){
  for(let i=0;i<products.length;i++)photos.set(products[i].trim().toLowerCase(),{
-  src:"./assets/reference-products-"+sheet+".webp",
+  src:"./assets/reference-products-"+sheet+"-hd.webp",
   index:i,
   sheet:Number(sheet),
   x:100*(i%4)/3,

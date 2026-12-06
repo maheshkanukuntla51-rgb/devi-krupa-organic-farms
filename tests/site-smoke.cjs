@@ -107,7 +107,7 @@ test('all 60 screenshot-reference product pictures are available',()=>{
  }
  assert.match(read('catalog-live.js'),/referencePhoto\(p.name_en\)/);
  assert.match(read('index.html'),/background-size:400% 300%/);
- assert.match(read('reference-photos.js'),/-hd\\.webp/);
+ assert.ok(read('reference-photos.js').includes('-hd.webp'));
  const enhanced=fs.readFileSync(path.join(root,'assets','hd-milk-dairy-oils.webp'));
  assert.ok(enhanced.length>100000,'Missing newly made high-resolution illustrative image sheet');
  const source2=read('hd-photos.js');

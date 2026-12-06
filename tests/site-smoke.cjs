@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','farm-art.js','reference-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -87,7 +87,7 @@ test('village illustrations render for all 15 product categories',()=>{
   const result=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8',maxBuffer:1024*1024});
   assert.equal(result.status,0,result.stderr);
   assert.match(read('catalog-live.js'),/villageArt\(p.name_en\)/);
-  assert.match(read('catalog-live.js'),/villageArt\(c.name_en\)/);
+  assert.match(read("catalog-live.js"),/getMenuGroups\(catalog.products\)/);
 });
 
 test('all 60 screenshot-reference product pictures are available',()=>{
@@ -115,6 +115,32 @@ test('owner can replace or restore the logo without public write access',()=>{
  assert.match(logic,/from\("settings"\)\.update\(\{logo_url/);
  assert.match(logo,/function validLogo\(/);
  for(const p of pages)assert.match(read(p),/src="\.\/logo-live\.js"/,p+' missing shared logo updater');
+});
+test('farm menu has 60 unique products in the requested 8 categories',()=>{
+ const source=read('farm-menu.js');
+ const moduleUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+ const script='import {FARM_MENU_GROUPS,getMenuGroups,matchesMenu,matchesSearch,menuLabel} from '+JSON.stringify(moduleUrl)+';\n'+
+   'const expected=[2,4,2,26,5,12,4,5];\n'+
+   'if(FARM_MENU_GROUPS.length!==8)throw Error("Eight category groups required");\n'+
+   'if(FARM_MENU_GROUPS.some((g,i)=>g.productNames.length!==expected[i]))throw Error("Category counts mismatch");\n'+
+   'const names=FARM_MENU_GROUPS.flatMap(g=>g.productNames);\n'+
+   'if(names.length!==60||new Set(names).size!==60)throw Error("Expected 60 unique product names");\n'+
+   'const product={name_en:"Cow Milk",name_te:"ఆవు పాలు",category_id:1,active:true};\n'+
+   'if(!matchesMenu(product,"milk")||matchesMenu(product,"vegetables"))throw Error("Category filter mismatch");\n'+
+   'if(!matchesSearch(product,"Milk")||!matchesSearch(product,"పాలు")||!matchesSearch(product,"दूध"))throw Error("Language search mismatch");\n'+
+   'if(getMenuGroups([product]).length!==9)throw Error("Other Products should be hidden when empty");\n'+
+   'if(getMenuGroups([product,{name_en:"New",category_id:99,active:true}]).length!==10)throw Error("Other Products should appear for new category");\n'+
+   'if(menuLabel(FARM_MENU_GROUPS[0])!=="Milk")throw Error("Unexpected menu order");\n';
+ const output=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8',maxBuffer:1024*1024});
+ assert.equal(output.status,0,output.stderr);
+ const html=read('index.html'),catalog=read('catalog-live.js');
+ for(const key of ['FILL YOUR BASKET','The farm menu','id="productSearch"','id="categoryGrid"','id="productCount"'])
+  assert.ok(html.includes(key),'Farm menu element missing: '+key);
+ assert.doesNotMatch(html,/id="categories"/);
+ assert.match(html,/farm-menu-tabs-scroll/);
+ assert.match(catalog,/matchesMenu\(p,selected\)/);
+ assert.match(catalog,/matchesSearch\(p,searchQuery\)/);
+ assert.match(catalog,/referencePhoto\(p.name_en\)/);
 });
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');

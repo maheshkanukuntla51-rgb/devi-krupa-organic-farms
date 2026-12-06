@@ -1,13 +1,14 @@
 import {esc,money,fetchCatalog,readSettings} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {referencePhoto} from "./reference-photos.js";
+import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js";
 
 const BASKET_KEY="dko_interest_v1";
 const root=document.querySelector("#productGrid");
 const catRoot=document.querySelector("#categoryGrid");
 const cartRoot=document.querySelector("#cartContents");
 const registerLink=document.querySelector("#registerSelected");
-let catalog={categories:[],products:[],variants:[]},selected=-1,basket=[],language="en";
+let catalog={categories:[],products:[],variants:[]},selected="all",searchQuery="",basket=[],language="en";
 const words={
 en:{sizes:"Choose a size",add:"Add to interest list",added:"Added to interest list",pending:"Price coming soon",unavailable:"Pre-launch catalogue",availability:"Subject to confirmation",empty:"Your interest list is empty. Choose a product above to begin.",register:"Continue to registration →",items:"selected size(s)",remove:"Remove"},
 te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"ఆసక్తి జాబితాకు జోడించు",added:"ఆసక్తి జాబితాకు జోడించబడింది",pending:"ధర త్వరలో",unavailable:"ప్రారంభానికి ముందు జాబితా",availability:"నిర్ధారణకు లోబడి",empty:"మీ జాబితా ఖాళీగా ఉంది. పైన ఉత్పత్తిని ఎంచుకోండి.",register:"నమోదుకు కొనసాగండి →",items:"ఎంచుకున్న పరిమాణాలు",remove:"తొలగించు"},
@@ -27,7 +28,6 @@ function readBasket(){
  }catch(e){return [];}
 }
 function persist(){try{localStorage.setItem(BASKET_KEY,JSON.stringify(basket));}catch(e){console.warn("Selections could not be saved on this device",e);}}
-function categoryName(c){return language==="te"&&c.name_te?c.name_te:c.name_en;}
 function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
 function imageBlock(p,c){
  const url=String(p.image_url||"");
@@ -51,9 +51,20 @@ function imageBlock(p,c){
 function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}
 function render(){
  if(!root||!catRoot)return;
- catRoot.innerHTML=catalog.categories.map(c=>'<button type="button" class="cat '+(selected===c.id?"selected":"")+'" data-filter="'+c.id+'" aria-pressed="'+(selected===c.id)+'" aria-label="Show '+esc(categoryName(c))+' products"><span class="cat-visual"><img src="'+esc(villageArt(c.name_en))+'" loading="lazy" decoding="async" alt=""></span><b>'+esc(categoryName(c))+'</b></button>').join("");
- catRoot.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{const id=Number(b.dataset.filter);selected=selected===id?-1:id;render();document.querySelector("#products")?.scrollIntoView({behavior:"smooth"});}));
- root.innerHTML=catalog.products.filter(p=>p.active&&(selected<0||p.category_id===selected)).map(p=>{
+ const groups=getMenuGroups(catalog.products);
+ if(!groups.some(g=>g.id===selected))selected="all";
+ catRoot.innerHTML=groups.map(g=>{
+  const on=selected===g.id;
+  return '<button type="button" class="farm-menu-pill '+(on?'selected':'')+'" data-filter="'+esc(g.id)+'" aria-pressed="'+on+'">'+esc(menuLabel(g,language))+'</button>';
+ }).join("");
+ catRoot.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{
+  selected=b.dataset.filter;
+  render();
+ }));
+ const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery));
+ const count=document.querySelector("#productCount");
+ if(count)count.textContent=visible.length+" "+(visible.length===1?"product":"products")+(searchQuery.trim()?" found":"");
+ root.innerHTML=visible.map(p=>{
   const category=catalog.categories.find(c=>c.id===p.category_id);
   const vs=catalog.variants.filter(v=>v.product_id===p.id);
   const priced=vs.filter(v=>v.price!==null&&v.price!==undefined);
@@ -61,7 +72,7 @@ function render(){
   const choices=vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.size)+' · '+esc(money(v.price))+'</option>').join("");
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
   return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(p.description||"Product details and availability will be confirmed before launch.")+'</p><label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
- }).join("")||'<div class="panel">No products available in this category right now.</div>';
+ }).join("")||'<div class="panel" role="status">No products match this filter. Choose another category or clear your search.</div>';
  root.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
   const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
   if(!id||!catalog.variants.some(v=>v.id===id))return;
@@ -86,6 +97,11 @@ function renderBasket(){
  const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+". No order or payment will be created.":w("empty");
  if(registerLink)registerLink.textContent=w("register");
 }
+const searchInput=document.querySelector("#productSearch");
+if(searchInput)searchInput.addEventListener("input",event=>{
+ searchQuery=event.target.value||"";
+ if(catalog.products.length)render();
+});
 async function init(){
  language=["en","te","hi"].includes(document.querySelector("#language")?.value)?document.querySelector("#language").value:"en";
  basket=readBasket();

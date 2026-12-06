@@ -178,5 +178,6 @@ export function matchesMenu(product,selected="all"){
 }
 export function matchesSearch(product,query=""){
   const term=String(query).trim().toLocaleLowerCase();
-  return !term||[product.name_en,product.name_te,product.description].some(v=>String(v||"").toLocaleLowerCase().includes(term));
+  const group=FARM_MENU_GROUPS.find(g=>g.categoryIds.includes(Number(product.category_id)));
+  return !term||[product.name_en,product.name_te,group?.label,group?.te,group?.hi].some(v=>String(v||"").toLocaleLowerCase().includes(term));
 }

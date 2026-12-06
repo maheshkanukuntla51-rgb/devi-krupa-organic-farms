@@ -1,6 +1,7 @@
 import {esc,money,fetchCatalog,readSettings} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {referencePhoto} from "./reference-photos.js";
+import {hdPhoto} from "./hd-photos.js";
 import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js";
 
 const BASKET_KEY="dko_interest_v1";
@@ -32,11 +33,15 @@ function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
 function imageBlock(p,c){
  const url=String(p.image_url||"");
  const safeUrl=/^https:\/\/[^<>"']+$/i.test(url)?url:null;
+ const hd=hdPhoto(p.name_en);
  const ref=referencePhoto(p.name_en);
  const icon=esc(c?.icon||"🌾");
  const illustration=villageArt(p.name_en);
  let backup;
- if(ref){
+ if(hd){
+  // These 9 portraits are new illustrated sample photographs, not farm inventory photography.
+  backup='<span class="hd-photo" role="img" aria-label="Illustrative HD picture of '+esc(p.name_en)+'" style="background-image:url('+esc(hd.src)+');background-position:'+hd.x+'% '+hd.y+'%;"></span>';
+ }else if(ref){
   // Reference images are cropped from the owner's five provided screenshots.
   backup='<span class="reference-photo" role="img" aria-label="Reference picture of '+esc(p.name_en)+'" style="background-image:url('+esc(ref.src)+');background-position:'+ref.x+'% '+ref.y+'%;"></span>';
  }else{
@@ -45,7 +50,7 @@ function imageBlock(p,c){
  if(!safeUrl)return backup;
  // Owner-provided original photography always overrides screenshot thumbnails.
  return '<img loading="lazy" decoding="async" src="'+esc(safeUrl)+'" alt="'+esc(p.name_en)+'" onerror="this.onerror=null;this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'">'+
-  backup.replace('class="reference-photo"','class="reference-photo photo-backup"').replace('<img loading','<img class="photo-backup" loading')+
+  backup.replace('class="hd-photo"','class="hd-photo photo-backup"').replace('class="reference-photo"','class="reference-photo photo-backup"').replace('<img loading','<img class="photo-backup" loading')+
   '<span class="fallback" style="display:none">'+icon+'</span>';
 }
 function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}

@@ -47,6 +47,35 @@
 .product:hover .visual .reference-photo{transform:scale(1.035)}
 .product .visual .photo-backup{display:none}
 @media(prefers-reduced-motion:reduce){.product .visual .reference-photo{transition:none}}
+
+/* Farm menu design: horizontal filter pills, live search, photo-first product grid */
+.farm-menu-section{background:#fafbf7}
+.farm-menu-head{display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;margin-bottom:20px}
+.farm-menu-head h2{font:400 clamp(34px,4.2vw,47px) Georgia,serif;color:var(--forest);margin:10px 0 0;letter-spacing:-.02em}
+.farm-menu-head .eyebrow{color:#627b62;letter-spacing:.17em}
+.farm-menu-search{display:flex;align-items:center;gap:10px;border:1px solid #d8e2d4;border-radius:12px;background:#fff;padding:0 16px;min-height:52px;min-width:min(100%,265px);max-width:380px}
+.farm-menu-search span{font-size:27px;color:#16422e;line-height:1}
+.farm-menu-search input{border:0;outline:none;background:transparent;width:100%;min-width:0;min-height:46px;font-size:14px;color:var(--forest)}
+.farm-menu-search:focus-within{outline:2px solid #689879;outline-offset:2px}
+.farm-menu-search input::placeholder{color:#7b867d}
+.farm-menu-tabs-scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#b4c4b0 transparent;margin-bottom:12px}
+.farm-menu-tabs{display:flex;align-items:center;gap:10px;width:max-content;min-width:100%;padding:8px 2px 12px}
+.farm-menu-pill{border:1px solid #d6e1d1;background:transparent;color:#193e2b;border-radius:999px;padding:12px 20px;min-height:48px;font-weight:500;font-size:14px;white-space:nowrap;flex-shrink:0;transition:background .18s,border-color .18s,color .18s}
+.farm-menu-pill:hover{border-color:#779d84;background:#eff5eb}
+.farm-menu-pill.selected,.farm-menu-pill[aria-pressed="true"]{background:var(--forest);color:#fff;border-color:var(--forest)}
+.farm-menu-pill:focus-visible{outline:3px solid #88b297;outline-offset:2px}
+.farm-menu-meta{display:flex;justify-content:space-between;align-items:center;gap:15px;margin:0 0 23px;flex-wrap:wrap}
+.farm-menu-meta p{font-size:13px;color:#627564;margin:0;line-height:1.6}
+.farm-menu-count{font-size:12px;color:#355b43;background:#e8f1e2;padding:7px 13px;border-radius:999px;white-space:nowrap}
+.farm-menu-section .grid-products{gap:16px}
+.farm-menu-section .product .visual{height:200px}
+.farm-menu-section .product .body{padding:15px}
+.farm-menu-section .product h3{font-size:18px}
+.farm-menu-section .product .summary{font-size:11px;min-height:0;margin:5px 0 8px}
+.farm-menu-section .product .te-name{margin-bottom:8px}
+.farm-menu-section .product .product-bottom .button{font-size:12px;padding:9px 11px}
+@media(max-width:760px){.farm-menu-head{align-items:stretch;gap:12px}.farm-menu-search{width:100%;max-width:100%}.farm-menu-tabs{gap:8px}.farm-menu-pill{padding:10px 16px;font-size:13px;min-height:44px}.farm-menu-section .product .visual{height:180px}}
+@media(max-width:460px){.farm-menu-section .product .visual{height:210px}.farm-menu-head h2{font-size:35px}}
 </style></head><body>
 <div class="ribbon">🌾 DEVI KRUPA ORGANIC FARMS · MANCHERIAL, TELANGANA</div>
 <div class="notice"><strong>PRE-LAUNCH CATALOGUE:</strong> Browse our farm products. Secure customer accounts and pre-launch registration are now available. Orders and payments are not yet active. Please do not share personal documents or payment information here.</div>
@@ -65,8 +94,23 @@
 </aside></div></section>
 
 <div class="trust"><div class="container"><span>🌱 Farm-first values</span><span>♻️ Reusable glass bottles</span><span>🚚 Planned delivery</span><span>🤝 Local support</span></div></div>
-<section class="section" id="categories"><div class="container"><div class="sectionhead"><div><div class="eyebrow">VILLAGE ROOTS · OUR FARM COLLECTION</div><h2 data-lang="category">Shop by Category</h2></div><p>15 familiar farm and household categories. Product photographs reproduced from your reference screenshots. Exact original-quality photos and availability will be updated ahead of launch.</p></div><div class="cats" id="categoryGrid" aria-live="polite"><p>Loading categories…</p></div></div></section>
-<section class="section soft" id="products"><div class="container"><div class="sectionhead"><div><div class="eyebrow">VILLAGE FRESH · EVERYDAY GOODNESS</div><h2 data-lang="products">Products</h2></div><span class="pill">Price coming soon · pre-launch</span></div><div class="grid-products" id="productGrid" aria-live="polite"><p>Loading products…</p></div></div></section>
+<section class="section farm-menu-section" id="products">
+<div class="container">
+  <div class="farm-menu-head">
+    <div><div class="eyebrow" data-lang="farmMenuKicker">FILL YOUR BASKET</div><h2 data-lang="farmMenuTitle">The farm menu</h2></div>
+    <label class="farm-menu-search">
+      <span aria-hidden="true">⌕</span><input id="productSearch" type="search" placeholder="Search products / తెలుగు / हिन्दी" autocomplete="off" spellcheck="false" aria-label="Search farm products by name">
+    </label>
+  </div>
+  <div class="farm-menu-tabs-scroll" aria-label="Farm product categories">
+    <div class="farm-menu-tabs" id="categoryGrid" role="group" aria-label="Filter products by category"><p>Loading categories…</p></div>
+  </div>
+  <div class="farm-menu-meta">
+    <p>Product images are illustrative. Prices and availability will be confirmed before launch. Adding a product saves an interest-list selection, not an order.</p>
+    <span class="farm-menu-count" id="productCount" role="status" aria-live="polite">Loading products…</span>
+  </div>
+  <div class="grid-products" id="productGrid" aria-live="polite"><p>Loading products…</p></div>
+</div></section>
 <section class="section" id="about"><div class="container feature"><div class="image" aria-label="Illustrative farm photo"></div><div class="text"><div class="eyebrow">A LITTLE CLOSER TO THE LAND</div><h2 data-lang="aboutTitle">Our village roots, your family table.</h2><p>DEVI KRUPA ORGANIC FARMS is preparing a neighborhood-focused farm-products service in Mancherial, Telangana. We are planning delivery around real customer demand and straightforward product information.</p><p>Photos are illustrative. “Organic” is part of the business name and does not indicate a verified government certification.</p><a class="button" href="register.html">Explore launch updates →</a></div></div></section>
 <section class="section soft"><div class="container"><div class="sectionhead"><div><div class="eyebrow">HOW IT WORKS</div><h2 data-lang="how">From interest to delivery</h2></div></div><div class="steps"><article class="step"><span class="symbol">📝</span><h3>1. Register interest</h3><p>After secure registration is activated, select farm products and quantities. No pre-launch payment is collected.</p></article><article class="step"><span class="symbol">📢</span><h3>2. Reconfirm at launch</h3><p>When ordering opens, confirm that you are still interested. Registration never becomes an order automatically.</p></article><article class="step"><span class="symbol">🚚</span><h3>3. Order and delivery</h3><p>Place orders after launch, select delivery details, verify payment, and follow delivery status.</p></article></div></div></section>
 <section class="section" id="offers"><div class="container"><div class="sectionhead"><div><div class="eyebrow">GOOD THINGS GROWING</div><h2 data-lang="offers">Offers</h2></div></div><div class="panel"><span class="pill">Coming soon</span><h3>Daily offers and farm bundles</h3><p>Offers and coupon codes will appear when the owner confirms the first product catalogue and prices.</p></div></div></section>
@@ -85,8 +129,8 @@ menu.addEventListener("click",()=>{const open=nav.classList.toggle("open");menu.
 all(".navigation a").forEach(a=>a.addEventListener("click",()=>{nav.classList.remove("open");menu.setAttribute("aria-expanded","false");}));
 const originals={};all("[data-lang]").forEach(el=>{originals[el.dataset.lang]=el.textContent;});
 const translations={
-te:{home:"హోమ్",products:"ఉత్పత్తులు",offers:"ఆఫర్లు",farmVideo:"రోజువారీ ఫార్మ్ వీడియో",about:"మా గురించి",register:"నమోదు",account:"నా ఖాతా",cart:"ఆసక్తి జాబితా",contact:"సంప్రదించండి",hero:"మా వ్యవసాయ క్షేత్రం నుండి మీ కుటుంబానికి తాజా ఉత్పత్తులు",heroSub:"మంచిర్యాల కుటుంబాల కోసం పాలు, వ్యవసాయ ఉత్పత్తులు మరియు నిత్యావసరాలు.",shop:"ఉత్పత్తులు చూడండి ↗",interest:"ఆసక్తిని నమోదు చేయండి →",category:"వర్గాల వారీగా ఉత్పత్తులు",aboutTitle:"మా గ్రామీణ మూలాలు, మీ కుటుంబ భోజనం.",how:"ఆసక్తి నుండి డెలివరీ వరకు",cta:"మా వ్యవసాయ కుటుంబంలో చేరండి"},
-hi:{home:"होम",products:"उत्पाद",offers:"ऑफ़र",farmVideo:"रोज़ का फ़ार्म वीडियो",about:"हमारे बारे में",register:"पंजीकरण",account:"मेरा खाता",cart:"रुचि सूची",contact:"संपर्क",hero:"हमारे खेत से आपके परिवार तक ताज़गी",heroSub:"मंचेरियल के परिवारों के लिए दूध, कृषि उत्पाद और रोज़मर्रा की आवश्यक चीज़ें।",shop:"उत्पाद देखें ↗",interest:"अपनी रुचि दर्ज करें →",category:"श्रेणियों के अनुसार उत्पाद",aboutTitle:"हमारे गाँव की जड़ें, आपके परिवार की थाली।",how:"रुचि से डिलीवरी तक",cta:"हमारी शुरुआत का हिस्सा बनें"}
+te:{farmMenuKicker:"మీ బుట్ట నింపండి",farmMenuTitle:"ఫార్మ్ ఉత్పత్తులు",home:"హోమ్",products:"ఉత్పత్తులు",offers:"ఆఫర్లు",farmVideo:"రోజువారీ ఫార్మ్ వీడియో",about:"మా గురించి",register:"నమోదు",account:"నా ఖాతా",cart:"ఆసక్తి జాబితా",contact:"సంప్రదించండి",hero:"మా వ్యవసాయ క్షేత్రం నుండి మీ కుటుంబానికి తాజా ఉత్పత్తులు",heroSub:"మంచిర్యాల కుటుంబాల కోసం పాలు, వ్యవసాయ ఉత్పత్తులు మరియు నిత్యావసరాలు.",shop:"ఉత్పత్తులు చూడండి ↗",interest:"ఆసక్తిని నమోదు చేయండి →",category:"వర్గాల వారీగా ఉత్పత్తులు",aboutTitle:"మా గ్రామీణ మూలాలు, మీ కుటుంబ భోజనం.",how:"ఆసక్తి నుండి డెలివరీ వరకు",cta:"మా వ్యవసాయ కుటుంబంలో చేరండి"},
+hi:{farmMenuKicker:"अपनी टोकरी भरें",farmMenuTitle:"फार्म का मेन्यू",home:"होम",products:"उत्पाद",offers:"ऑफ़र",farmVideo:"रोज़ का फ़ार्म वीडियो",about:"हमारे बारे में",register:"पंजीकरण",account:"मेरा खाता",cart:"रुचि सूची",contact:"संपर्क",hero:"हमारे खेत से आपके परिवार तक ताज़गी",heroSub:"मंचेरियल के परिवारों के लिए दूध, कृषि उत्पाद और रोज़मर्रा की आवश्यक चीज़ें।",shop:"उत्पाद देखें ↗",interest:"अपनी रुचि दर्ज करें →",category:"श्रेणियों के अनुसार उत्पाद",aboutTitle:"हमारे गाँव की जड़ें, आपके परिवार की थाली।",how:"रुचि से डिलीवरी तक",cta:"हमारी शुरुआत का हिस्सा बनें"}
 };
 function changeLanguage(lang){const selected=["en","te","hi"].includes(lang)?lang:"en";language.value=selected;const words=translations[selected]||{};all("[data-lang]").forEach(el=>{el.textContent=words[el.dataset.lang]||originals[el.dataset.lang]||"";});document.documentElement.lang=selected;try{localStorage.setItem("dko_language",selected);}catch(e){}window.dispatchEvent(new CustomEvent("farm:language",{detail:{lang:selected}}));}
 language.addEventListener("change",e=>changeLanguage(e.target.value));

@@ -144,15 +144,15 @@ test('owner can replace or restore the logo without public write access',()=>{
  assert.match(logo,/function validLogo\(/);
  for(const p of pages)assert.match(read(p),/src="\.\/logo-live\.js"/,p+' missing shared logo updater');
 });
-test('farm menu has 60 unique products in the requested 8 categories',()=>{
+test('farm menu has 61 products including Live Chicken in 8 categories',()=>{
  const source=read('farm-menu.js');
  const moduleUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
  const script='import {FARM_MENU_GROUPS,getMenuGroups,matchesMenu,matchesSearch,menuLabel} from '+JSON.stringify(moduleUrl)+';\n'+
-   'const expected=[2,4,2,26,5,12,4,5];\n'+
+   'const expected=[2,4,2,26,5,12,4,6];\n'+
    'if(FARM_MENU_GROUPS.length!==8)throw Error("Eight category groups required");\n'+
    'if(FARM_MENU_GROUPS.some((g,i)=>g.productNames.length!==expected[i]))throw Error("Category counts mismatch");\n'+
    'const names=FARM_MENU_GROUPS.flatMap(g=>g.productNames);\n'+
-   'if(names.length!==60||new Set(names).size!==60)throw Error("Expected 60 unique product names");\n'+
+   'if(names.length!==61||new Set(names).size!==61||!names.includes("Live Chicken"))throw Error("Expected 61 products including Live Chicken");\n'+
    'const product={name_en:"Cow Milk",name_te:"ఆవు పాలు",category_id:1,active:true};\n'+
    'if(!matchesMenu(product,"milk")||matchesMenu(product,"vegetables"))throw Error("Category filter mismatch");\n'+
    'if(!matchesSearch(product,"Milk")||!matchesSearch(product,"పాలు")||!matchesSearch(product,"दूध"))throw Error("Language search mismatch");\n'+
@@ -169,6 +169,43 @@ test('farm menu has 60 unique products in the requested 8 categories',()=>{
  assert.match(catalog,/matchesMenu\(p,selected\)/);
  assert.match(catalog,/matchesSearch\(p,searchQuery\)/);
  assert.match(catalog,/referencePhoto\(name\)/);
+});
+
+test('size selection and preferred dates are available across customer and owner pages',()=>{
+ const core=read('farm-core.js'),home=read('catalog-live.js'),register=read('register.html');
+ const owner=read('owner-app.js'),dashboard=read('owner.html');
+ assert.match(core,/requires_preferred_date,display_order/);
+ assert.match(core,/from\("product_available_dates"\)\.select/);
+ assert.match(core,/todayIndia/);
+ assert.match(home,/function offeredDates\(p\)/);
+ assert.match(home,/data-preferred-date/);
+ assert.match(home,/preferred_date:preferredDate/);
+ assert.match(home,/offeredDates\(product\)/);
+ assert.match(home,/function readBasket\(\)/);
+ assert.match(register,/data-interest-date/);
+ assert.match(register,/restorePreferredDate/);
+ assert.match(register,/preferred_date/);
+ assert.match(register,/replace_registration_interests/);
+ for(const id of ['dateProduct','preferredDateForm','newPreferredDate','addPreferredDate','preferredDateList','requiresPreferredDate']){
+  assert.match(dashboard,new RegExp('id="'+id+'"'));
+ }
+ assert.match(owner,/async function loadDateSchedule/);
+ assert.match(owner,/async function addPreferredDate/);
+ assert.match(owner,/from\("product_available_dates"\)\.insert/);
+ assert.match(owner,/from\("product_available_dates"\)\.delete/);
+ assert.match(owner,/data-remove-date/);
+ assert.match(owner,/l\.preferred_date/);
+ assert.match(read('index.html'),/\.preferred-date-label/);
+ assert.doesNotMatch(home,/supabase\.from\(["']orders["']\)\.insert/);
+});
+test('live chicken uses a valid country chicken photo fallback',()=>{
+ const source=read('reference-photos.js');
+ const dataUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+ const script='import {referencePhoto} from '+JSON.stringify(dataUrl)+';\n'+
+  'const a=referencePhoto("Live Chicken"),b=referencePhoto("Country Chicken");'+
+  'if(!a||a.src!==b.src||a.index!==b.index)throw Error("Live Chicken photo fallback is missing");';
+ const p=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
+ assert.equal(p.status,0,p.stderr);
 });
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');

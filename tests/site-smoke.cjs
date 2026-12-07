@@ -209,6 +209,18 @@ test('live chicken uses a valid country chicken photo fallback',()=>{
  const p=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
  assert.equal(p.status,0,p.stderr);
 });
+test('customer signup handles email quota errors and uses deployed verification links',()=>{
+ const account=read('account.html');
+ assert.match(account,/id="signupHint"/);
+ assert.match(account,/over_email_send_rate_limit/);
+ assert.match(account,/e\?\.status===429/);
+ assert.match(account,/lastSignupLimit/);
+ assert.match(account,/emailRedirectTo:verifiedSiteAccountUrl/);
+ assert.match(account,/https:\/\/maheshkanukuntla51-rgb\.github\.io\/devi-krupa-organic-farms\/account\.html/);
+ assert.match(account,/supabase\.auth\.signUp\(/);
+ assert.match(account,/supabase\.auth\.signInWithPassword\(/);
+ assert.doesNotMatch(account,/emailRedirectTo:new URL\("account\.html",window\.location\.href\)/);
+});
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');
   for(const id of ['signup','login','profile','signedIn'])

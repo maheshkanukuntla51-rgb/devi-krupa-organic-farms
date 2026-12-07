@@ -105,7 +105,7 @@ test('all 60 screenshot-reference product pictures are available',()=>{
   assert.equal(f.toString('ascii',0,4),'RIFF','invalid image RIFF header');
   assert.equal(f.toString('ascii',8,12),'WEBP','invalid WebP image');
  }
- assert.match(read('catalog-live.js'),/referencePhoto\(p.name_en\)/);
+ assert.match(read('catalog-live.js'),/referencePhoto\\(name\\)/);
  assert.match(read('index.html'),/background-size:400% 300%/);
  assert.ok(read('reference-photos.js').includes('-hd.webp'));
  const enhanced=fs.readFileSync(path.join(root,'assets','hd-milk-dairy-oils.webp'));
@@ -115,8 +115,26 @@ test('all 60 screenshot-reference product pictures are available',()=>{
  const test='import {hdPhoto,hdPhotoCount} from '+JSON.stringify(url)+'; if(hdPhotoCount!==9||!hdPhoto("Cow Milk")||!hdPhoto("Spinach")||hdPhoto("Cucumber")) throw Error("Wrong HD photo mapping")';
  const output=spawnSync(process.execPath,['--input-type=module','-e',test],{encoding:'utf8'});
  assert.equal(output.status,0,output.stderr);
- assert.match(read('catalog-live.js'),/hdPhoto\(p.name_en\)/);
+ assert.match(read('catalog-live.js'),/hdPhoto\\(name\\)/);
  assert.match(read('index.html'),/background-size:300% 300%/);
+});
+
+test('every product photo is cropped to its own correct cell and fits the card',()=>{
+ const js=read('catalog-live.js');
+ const html=read('index.html');
+ assert.match(js,/function photoCell\(name\)/);
+ assert.match(js,/referencePhoto\(name\)/);
+ assert.match(js,/hdPhoto\(name\)/);
+ assert.match(js,/const x1=Math\.round\(image\.naturalWidth\*cell\.col\/cell\.columns\)/);
+ assert.match(js,/const y1=Math\.round\(image\.naturalHeight\*cell\.row\/cell\.rows\)/);
+ assert.match(js,/ctx\.drawImage\(image,x1,y1,tile\.width,tile\.height,0,0,tile\.width,tile\.height\)/);
+ assert.match(js,/img\.dataset\.photoProduct/);
+ assert.match(js,/hydrateProductPhotos\(\);/);
+ assert.match(js,/data-owner-photo/);
+ assert.doesNotMatch(js,/style="background-image:url\(/);
+ assert.match(html,/aspect-ratio:1\/1/);
+ assert.match(html,/object-fit:contain!important/);
+ assert.match(html,/\.product:hover \.visual img\.product-photo\{transform:none!important\}/);
 });
 test('owner can replace or restore the logo without public write access',()=>{
  const dashboard=read('owner.html'),logic=read('owner-app.js'),logo=read('logo-live.js');

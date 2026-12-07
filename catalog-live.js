@@ -1,4 +1,4 @@
-import {esc,money,fetchCatalog,readSettings} from "./farm-core.js";
+import {esc,money,fetchCatalog,readSettings,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {referencePhoto} from "./reference-photos.js";
 import {hdPhoto} from "./hd-photos.js";
@@ -9,7 +9,7 @@ const root=document.querySelector("#productGrid");
 const catRoot=document.querySelector("#categoryGrid");
 const cartRoot=document.querySelector("#cartContents");
 const registerLink=document.querySelector("#registerSelected");
-let catalog={categories:[],products:[],variants:[]},selected="all",searchQuery="",basket=[],language="en";
+let catalog={categories:[],products:[],variants:[],dates:[]},selected="all",searchQuery="",basket=[],language="en";
 const words={
 en:{sizes:"Choose a size",add:"Add to interest list",added:"Added to interest list",pending:"Price coming soon",unavailable:"Pre-launch catalogue",availability:"Subject to confirmation",empty:"Your interest list is empty. Choose a product above to begin.",register:"Continue to registration →",items:"selected size(s)",remove:"Remove"},
 te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"ఆసక్తి జాబితాకు జోడించు",added:"ఆసక్తి జాబితాకు జోడించబడింది",pending:"ధర త్వరలో",unavailable:"ప్రారంభానికి ముందు జాబితా",availability:"నిర్ధారణకు లోబడి",empty:"మీ జాబితా ఖాళీగా ఉంది. పైన ఉత్పత్తిని ఎంచుకోండి.",register:"నమోదుకు కొనసాగండి →",items:"ఎంచుకున్న పరిమాణాలు",remove:"తొలగించు"},
@@ -23,13 +23,16 @@ function readBasket(){
   const map=new Map();
   for(const row of rows){const id=String(row?.variant_id||"");const quantity=Number(row?.quantity);
    if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isInteger(quantity)||quantity<1||quantity>1000)continue;
-   map.set(id,Math.min(1000,(map.get(id)||0)+quantity));
+   const date=/^\d{4}-\d{2}-\d{2}$/.test(String(row?.preferred_date||""))?row.preferred_date:null;
+   const old=map.get(id);
+   map.set(id,{variant_id:id,quantity:Math.min(1000,(old?.quantity||0)+quantity),preferred_date:date||old?.preferred_date||null});
   }
-  return [...map].map(([variant_id,quantity])=>({variant_id,quantity})).slice(0,100);
+  return [...map.values()].slice(0,100);
  }catch(e){return [];}
 }
 function persist(){try{localStorage.setItem(BASKET_KEY,JSON.stringify(basket));}catch(e){console.warn("Selections could not be saved on this device",e);}}
 function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
+function offeredDates(p){return (catalog.dates||[]).filter(d=>d.product_id===p.id&&d.available_on>=todayIndia());}
 // Decode each atlas cell into its own photo. CSS background positioning on an entire
 // atlas can stretch, shift or show a neighbouring product when the card size changes.
 const sheetLoads=new Map();
@@ -130,15 +133,23 @@ function render(){
   const priced=vs.filter(v=>v.price!==null&&v.price!==undefined);
   const lowest=priced.length?Math.min(...priced.map(v=>Number(v.price))):null;
   const choices=vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.size)+' · '+esc(money(v.price))+'</option>').join("");
+  const dates=p.requires_preferred_date?offeredDates(p):[];
+  const dateChooser=p.requires_preferred_date?'<label class="field preferred-date-label">Preferred date<select data-preferred-date="'+esc(p.id)+'" aria-label="Preferred date for '+esc(productName(p))+'" '+(dates.length?'':'disabled')+'><option value="">'+(dates.length?'Choose a date':'Dates will be announced')+'</option>'+dates.map(d=>'<option value="'+esc(d.available_on)+'">'+esc(readableDate(d.available_on))+'</option>').join("")+'</select></label><small class="date-note">'+(dates.length?'Owner-published dates · interest only':'The owner has not published dates yet')+'</small>':'';
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
-  return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(p.description||"Product details and availability will be confirmed before launch.")+'</p><label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
+  return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(p.description||"Product details and availability will be confirmed before launch.")+'</p>'+dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
  }).join("")||'<div class="panel" role="status">No products match this filter. Choose another category or clear your search.</div>';
  hydrateProductPhotos();
  root.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
   const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
   if(!id||!catalog.variants.some(v=>v.id===id))return;
+  const product=catalog.products.find(p=>p.id===button.dataset.add);
+  const preferredDate=product?.requires_preferred_date?root.querySelector('[data-preferred-date="'+button.dataset.add+'"]')?.value||null:null;
+  if(product?.requires_preferred_date&&!offeredDates(product).some(d=>d.available_on===preferredDate)){
+   flash("Select one of the owner-published preferred dates for "+product.name_en+".");return;
+  }
   const saved=basket.find(row=>row.variant_id===id);
-  if(saved)saved.quantity=Math.min(1000,saved.quantity+1);else basket.push({variant_id:id,quantity:1});
+  if(saved){saved.quantity=Math.min(1000,saved.quantity+1);saved.preferred_date=preferredDate;}
+  else basket.push({variant_id:id,quantity:1,preferred_date:preferredDate});
   persist();renderBasket();flash(w("added"));
  }));
 }
@@ -148,7 +159,7 @@ function renderBasket(){
  cartRoot.innerHTML=basket.length?basket.map(row=>{
   const variant=catalog.variants.find(v=>v.id===row.variant_id);
   const product=catalog.products.find(p=>p.id===variant.product_id);
-  return '<div class="item"><span><b>'+esc(productName(product||{name_en:"Product"}))+'</b><br>'+esc(variant.size)+' · '+esc(money(variant.price))+'</span><label style="font-size:12px">Qty <input style="width:70px;margin-left:5px" type="number" min="1" max="1000" step="1" value="'+row.quantity+'" data-quantity="'+esc(row.variant_id)+'" aria-label="Quantity for '+esc(productName(product||{name_en:"Product"}))+'"></label><button type="button" class="button outline small" data-remove="'+esc(row.variant_id)+'">'+esc(w("remove"))+'</button></div>';
+  return '<div class="item"><span><b>'+esc(productName(product||{name_en:"Product"}))+'</b><br>'+esc(variant.size)+' · '+esc(money(variant.price))+(row.preferred_date?' · Preferred '+esc(readableDate(row.preferred_date)):'')+'</span><label style="font-size:12px">Qty <input style="width:70px;margin-left:5px" type="number" min="1" max="1000" step="1" value="'+row.quantity+'" data-quantity="'+esc(row.variant_id)+'" aria-label="Quantity for '+esc(productName(product||{name_en:"Product"}))+'"></label><button type="button" class="button outline small" data-remove="'+esc(row.variant_id)+'">'+esc(w("remove"))+'</button></div>';
  }).join(""):'<p>'+esc(w("empty"))+'</p>';
  cartRoot.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{basket=basket.filter(row=>row.variant_id!==b.dataset.remove);persist();renderBasket();}));
  cartRoot.querySelectorAll("[data-quantity]").forEach(input=>input.addEventListener("change",()=>{

@@ -4,7 +4,7 @@
 <div id="message" class="hide" role="status"></div>
 <section id="anonymous"><div class="columns">
 <div class="card"><h2>Sign in</h2><form id="login" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form></div>
-<div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Create one account only. If you already signed up, use Sign in and check your email before submitting another request.</p></form></div>
+<div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Create one account only. If you already signed up, use Sign in and check your email before submitting another request.</p></form><details style="margin-top:14px"><summary>Already signed up but no verification email?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Request once only. A dedicated email service is required if the system-wide sending limit is reached.</p></form></details></div>
 </div></section>
 <section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
 <div class="card"><h3>Your current orders</h3><p class="muted">Online ordering is closed until launch.</p><div id="orders"></div></div>
@@ -64,6 +64,26 @@ $("#signup").addEventListener("submit",async e=>{
   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
   message(data.session?"Account created. You are signed in.":"Account request received. Check your email, including spam, for a confirmation link. Use Sign in if you have already verified your email.");
   await show();
+ }catch(e){
+  if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
+   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
+  }
+  message(signupIssue(e),"error");
+ }finally{setBusy(b,false)}
+});
+$("#resendConfirmation").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const b=e.target.querySelector("button"),fd=new FormData(e.target),email=String(fd.get("email")||"").trim().toLowerCase();
+ if(email===lastSignupEmail&&Date.now()-lastSignupAt<(lastSignupLimit?15*60*1000:60*1000)){
+  message(lastSignupLimit?"The email service is temporarily limited. Please do not keep requesting emails.":"A confirmation email was requested recently. Check your inbox and spam folder.","error");
+  return;
+ }
+ setBusy(b,true);
+ try{
+  const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:verifiedSiteAccountUrl}});
+  if(error)throw error;
+  lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
+  message("If your account is awaiting verification, a confirmation email has been requested. Check your inbox and spam folder.");
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
    lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;

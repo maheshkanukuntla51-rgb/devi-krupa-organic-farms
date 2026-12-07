@@ -9,15 +9,59 @@
 </div><aside class="card"><h3>How it works</h3><ul><li>One account per verified email</li><li>Secure private documents</li><li>Select sizes and quantities</li><li>Owner reviews area-wise interest</li><li>Respond to the launch announcement</li><li>Place an order only after you reconfirm</li></ul><div id="registeredBefore" class="hide"><h3>Your existing registration</h3><p id="previousStatus"></p><div id="responseBox" class="form"><label class="field">Response to launch invitation<select id="response"><option value="">Not responded</option><option value="interested">Interested</option><option value="not_interested">Not Interested</option><option value="modify_products">Modify Products</option><option value="contact_me">Contact Me</option></select></label><button class="button secondary" type="button" id="saveResponse">Save response</button></div></div></aside></div></section>
 </main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · No pre-launch payments</footer>
 <script type="module">
-import {supabase,$,esc,session,fetchCatalog,readSettings,validUpload,fileExt,message,err,setBusy} from "./farm-core.js";
+import {supabase,$,esc,session,fetchCatalog,readSettings,validUpload,fileExt,message,err,setBusy,todayIndia,readableDate} from "./farm-core.js";
 let currentUser=null,existing=null,catalog=null,settings=null;
 async function upload(bucket,file,userId){validUpload(file);const path=userId+"/"+crypto.randomUUID()+"."+fileExt(file);const {error}=await supabase.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return path;}
 function inputValue(id){return $(id).value.trim();}
-function renderInterest(){let view="";for(const p of catalog.products.filter(x=>x.active)){const vs=catalog.variants.filter(v=>v.product_id===p.id);view+='<div class="card" style="padding:14px"><strong>'+esc(p.name_en)+' <span class="muted sm">'+esc(p.name_te)+'</span></strong>';for(const v of vs){view+='<div class="item"><span>'+esc(v.size)+' · '+(v.price==null?"Price pending":"₹"+Number(v.price).toFixed(2))+'</span><label class="field" style="width:95px">Quantity<input type="number" min="0" max="1000" step="1" value="0" data-variant="'+esc(v.id)+'"></label></div>'}view+='</div>';}$("#interestList").innerHTML=view;}
-async function init(){try{currentUser=await session();$("#loading").classList.add("hide");if(!currentUser){$("#requiresLogin").classList.remove("hide");return;}settings=await readSettings();if(!settings.registration_open){$("#loading").classList.remove("hide");$("#loading").textContent="Pre-launch registration is currently closed by the owner.";return;}$("#registration").classList.remove("hide");const [profile,reg,items]=await Promise.all([supabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle(),supabase.from("registrations").select("*").eq("user_id",currentUser.id).maybeSingle(),fetchCatalog()]);if(profile.error)throw profile.error;if(reg.error)throw reg.error;existing=reg.data;catalog=items;const p=profile.data||{};$("#email").value=currentUser.email||"";for(const [id,key] of [["#firstName","first_name"],["#lastName","last_name"],["#phone","phone"],["#address","address"],["#area","area"],["#pin","pin_code"],["#maps","maps_url"]])$(id).value=p[key]||"";if(existing){$("#address").value=existing.delivery_address;$("#area").value=existing.area;$("#pin").value=existing.pin_code;$("#maps").value=existing.maps_url||"";$("#comments").value=existing.comments||"";$("#registeredBefore").classList.remove("hide");$("#previousStatus").textContent="Registered on "+new Date(existing.registered_at).toLocaleDateString("en-IN");$("#response").value=existing.response||"";$("#response").disabled=!settings.launch_announced;$("#saveResponse").disabled=!settings.launch_announced;if(!settings.launch_announced)$("#previousStatus").textContent+=" · Interest reconfirmation opens after the owner announces the launch.";$("#documentHelp").textContent="Existing private document saved. Attach another file only to replace it.";}else{$("#document").required=true;}renderInterest();if(!existing){try{const saved=JSON.parse(localStorage.getItem("dko_interest_v1")||"[]");if(Array.isArray(saved)){let filled=0;for(const item of saved){if(!/^[0-9a-f-]{36}$/i.test(String(item?.variant_id||"")))continue;const quantity=Number(item.quantity);if(!Number.isInteger(quantity)||quantity<1||quantity>1000)continue;const input=document.querySelector('[data-variant="'+item.variant_id+'"]');if(input){input.value=String(quantity);filled++;}}if(filled){const note=document.createElement("div");note.className="notice";note.textContent=filled+" selected product size(s) were filled from your interest list. Review quantities before saving.";$("#interestList").prepend(note);}}}catch(e){console.warn("Saved product selections could not be loaded",e);}}if(existing){const {data,error}=await supabase.from("interest_lines").select("variant_id,quantity").eq("registration_id",existing.id);if(error)throw error;(data||[]).forEach(row=>{const el=document.querySelector('[data-variant="'+row.variant_id+'"]');if(el)el.value=row.quantity;});}}catch(e){$("#loading").classList.remove("hide");message(err(e),"error");$("#loading").textContent="Registration could not load.";}}
+function renderInterest(){
+ let view="";
+ for(const p of catalog.products.filter(x=>x.active)){
+  const vs=catalog.variants.filter(v=>v.product_id===p.id);
+  const dates=p.requires_preferred_date?(catalog.dates||[]).filter(d=>d.product_id===p.id&&d.available_on>=todayIndia()):[];
+  view+='<div class="card" style="padding:14px;margin:10px 0"><strong>'+
+    esc(p.name_en)+' <span class="muted sm">'+esc(p.name_te)+'</span></strong>';
+  if(p.requires_preferred_date){
+   view+='<label class="field" style="margin:10px 0">Preferred date'+
+    '<select data-interest-date="'+esc(p.id)+'" '+(dates.length?"":"disabled")+'>'+
+    '<option value="">'+(dates.length?"Choose an available date":"Owner will publish dates soon")+'</option>'+
+    dates.map(d=>'<option value="'+esc(d.available_on)+'">'+esc(readableDate(d.available_on))+'</option>').join("")+
+    '</select></label><p class="muted sm">This is a preferred date request, not a confirmed booking.</p>';
+  }
+  for(const v of vs){
+   view+='<div class="item"><span>'+esc(v.size)+' · '+(v.price==null?"Price pending":"₹"+Number(v.price).toFixed(2))+
+    '</span><label class="field" style="width:95px">Quantity'+
+    '<input type="number" min="0" max="1000" step="1" value="0" data-variant="'+esc(v.id)+'" '+
+    (p.requires_preferred_date&&!dates.length?"disabled":"")+'></label></div>';
+  }
+  view+='</div>';
+ }
+ $("#interestList").innerHTML=view;
+}
+function restorePreferredDate(variantId,date){
+ if(!date)return;
+ const v=catalog.variants.find(x=>x.id===variantId);
+ const p=catalog.products.find(x=>x.id===v?.product_id);
+ if(!p?.requires_preferred_date)return;
+ const chooser=document.querySelector('[data-interest-date="'+p.id+'"]');
+ if(chooser&&[...chooser.options].some(o=>o.value===date))chooser.value=date;
+}
+async function init(){try{currentUser=await session();$("#loading").classList.add("hide");if(!currentUser){$("#requiresLogin").classList.remove("hide");return;}settings=await readSettings();if(!settings.registration_open){$("#loading").classList.remove("hide");$("#loading").textContent="Pre-launch registration is currently closed by the owner.";return;}$("#registration").classList.remove("hide");const [profile,reg,items]=await Promise.all([supabase.from("profiles").select("*").eq("id",currentUser.id).maybeSingle(),supabase.from("registrations").select("*").eq("user_id",currentUser.id).maybeSingle(),fetchCatalog()]);if(profile.error)throw profile.error;if(reg.error)throw reg.error;existing=reg.data;catalog=items;const p=profile.data||{};$("#email").value=currentUser.email||"";for(const [id,key] of [["#firstName","first_name"],["#lastName","last_name"],["#phone","phone"],["#address","address"],["#area","area"],["#pin","pin_code"],["#maps","maps_url"]])$(id).value=p[key]||"";if(existing){$("#address").value=existing.delivery_address;$("#area").value=existing.area;$("#pin").value=existing.pin_code;$("#maps").value=existing.maps_url||"";$("#comments").value=existing.comments||"";$("#registeredBefore").classList.remove("hide");$("#previousStatus").textContent="Registered on "+new Date(existing.registered_at).toLocaleDateString("en-IN");$("#response").value=existing.response||"";$("#response").disabled=!settings.launch_announced;$("#saveResponse").disabled=!settings.launch_announced;if(!settings.launch_announced)$("#previousStatus").textContent+=" · Interest reconfirmation opens after the owner announces the launch.";$("#documentHelp").textContent="Existing private document saved. Attach another file only to replace it.";}else{$("#document").required=true;}renderInterest();if(!existing){try{const saved=JSON.parse(localStorage.getItem("dko_interest_v1")||"[]");if(Array.isArray(saved)){let filled=0;for(const item of saved){if(!/^[0-9a-f-]{36}$/i.test(String(item?.variant_id||"")))continue;const quantity=Number(item.quantity);if(!Number.isInteger(quantity)||quantity<1||quantity>1000)continue;const input=document.querySelector('[data-variant="'+item.variant_id+'"]');if(input){input.value=String(quantity);restorePreferredDate(item.variant_id,item.preferred_date);filled++;}}if(filled){const note=document.createElement("div");note.className="notice";note.textContent=filled+" selected product size(s) were filled from your interest list. Review quantities before saving.";$("#interestList").prepend(note);}}}catch(e){console.warn("Saved product selections could not be loaded",e);}}if(existing){const {data,error}=await supabase.from("interest_lines").select("variant_id,quantity,preferred_date").eq("registration_id",existing.id);if(error)throw error;(data||[]).forEach(row=>{const el=document.querySelector('[data-variant="'+row.variant_id+'"]');if(el)el.value=row.quantity;restorePreferredDate(row.variant_id,row.preferred_date);});}}catch(e){$("#loading").classList.remove("hide");message(err(e),"error");$("#loading").textContent="Registration could not load.";}}
 $("#registrationForm").addEventListener("submit",async ev=>{ev.preventDefault();if(!currentUser)return;const btn=$("#submit");setBusy(btn,true);try{
-const selected=[...document.querySelectorAll("[data-variant]")].map(e=>({variant_id:e.dataset.variant,quantity:Number(e.value)})).filter(x=>x.quantity>0);
-if(!selected.length)throw Error("Select a quantity for at least one product.");if(selected.some(x=>!Number.isInteger(x.quantity)||x.quantity>1000))throw Error("Quantity must be a whole number up to 1000.");
+const selected=[...document.querySelectorAll("[data-variant]")].map(e=>{
+ const variant=catalog.variants.find(v=>v.id===e.dataset.variant);
+ const product=catalog.products.find(p=>p.id===variant?.product_id);
+ const preferred_date=product?.requires_preferred_date?
+   document.querySelector('[data-interest-date="'+product.id+'"]')?.value||null:null;
+ return {variant_id:e.dataset.variant,quantity:Number(e.value),preferred_date};
+}).filter(x=>x.quantity>0);
+if(!selected.length)throw Error("Select a quantity for at least one product.");
+for(const line of selected){
+ const variant=catalog.variants.find(v=>v.id===line.variant_id);
+ const product=catalog.products.find(p=>p.id===variant?.product_id);
+ if(product?.requires_preferred_date&&!((catalog.dates||[]).some(d=>
+   d.product_id===product.id&&d.available_on===line.preferred_date&&d.available_on>=todayIndia())))
+   throw Error("Choose an owner-published preferred date for "+product.name_en+".");
+}if(selected.some(x=>!Number.isInteger(x.quantity)||x.quantity>1000))throw Error("Quantity must be a whole number up to 1000.");
 const f=$("#document").files?.[0],lf=$("#locationFile").files?.[0];
 if(!existing&&!f)throw Error("A document attachment is mandatory.");
 if(!inputValue("#maps")&&!lf&&!existing?.location_path)throw Error("Provide a Maps link or a location file.");if(inputValue("#maps")&&!/^https:\/\/(maps\.google\.com\/|www\.google\.com\/maps|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i.test(inputValue("#maps")))throw Error("Use a valid Google Maps sharing URL.");

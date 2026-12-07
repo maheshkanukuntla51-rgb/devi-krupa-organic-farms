@@ -18,6 +18,11 @@ const next=new URLSearchParams(location.search).get("next");
 // Keep confirmation links on the deployed website; localhost is not a public login URL.
 const verifiedSiteAccountUrl="https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html";
 let lastSignupEmail="",lastSignupAt=0,lastSignupLimit=false;
+// Limit repeated requests in this browser session as well as relying on Supabase limits.
+const AUTH_EMAIL_PAUSE_KEY="dko_auth_email_pause_until";
+function emailPaused(){try{return Number(sessionStorage.getItem(AUTH_EMAIL_PAUSE_KEY)||0)>Date.now();}catch{return false;}}
+function pauseEmailRequests(milliseconds){try{sessionStorage.setItem(AUTH_EMAIL_PAUSE_KEY,String(Date.now()+milliseconds));}catch{}}
+
 function signupIssue(e){
  const code=String(e?.code||"").toLowerCase();
  if(e?.status===429||code==="over_email_send_rate_limit"){
@@ -87,6 +92,7 @@ $("#login").addEventListener("submit",async e=>{e.preventDefault();const b=e.tar
 $("#signup").addEventListener("submit",async e=>{
  e.preventDefault();
  const b=e.target.querySelector("button"),fd=new FormData(e.target),email=String(fd.get("email")||"").trim().toLowerCase();
+  if(emailPaused()){message("Email requests were recently sent from this browser. Please check your inbox or try again after the sending limit resets.","error");return;}
  const elapsed=Date.now()-lastSignupAt;
  if(email===lastSignupEmail&&elapsed<(lastSignupLimit?15*60*1000:60*1000)){
   message(lastSignupLimit
@@ -105,11 +111,13 @@ $("#signup").addEventListener("submit",async e=>{
   });
   if(error)throw error;
   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
+  pauseEmailRequests(60*1000);
   message(data.session?"Account created. You are signed in.":"Account request received. Check your email, including spam, for a confirmation link. Use Sign in if you have already verified your email.");
   await show();
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
    lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
+   pauseEmailRequests(15*60*1000);
   }
   message(signupIssue(e),"error");
  }finally{setBusy(b,false)}
@@ -121,15 +129,18 @@ $("#resendConfirmation").addEventListener("submit",async e=>{
   message(lastSignupLimit?"The email service is temporarily limited. Please do not keep requesting emails.":"A confirmation email was requested recently. Check your inbox and spam folder.","error");
   return;
  }
+  if(emailPaused()){message("Email requests were recently sent from this browser. Please check your inbox or try again after the sending limit resets.","error");return;}
  setBusy(b,true);
  try{
   const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:verifiedSiteAccountUrl}});
   if(error)throw error;
   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
+  pauseEmailRequests(60*1000);
   message("If your account is awaiting verification, a confirmation email has been requested. Check your inbox and spam folder.");
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
    lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
+   pauseEmailRequests(15*60*1000);
   }
   message(signupIssue(e),"error");
  }finally{setBusy(b,false)}
@@ -143,15 +154,18 @@ $("#passwordRecoveryRequest").addEventListener("submit",async e=>{
  if(email===lastSignupEmail&&Date.now()-lastSignupAt<(lastSignupLimit?15*60*1000:60*1000)){
   message("A message was requested recently. Please check your inbox or try again after the sending limit resets.","error");return;
  }
+  if(emailPaused()){message("Email requests were recently sent from this browser. Please check your inbox or try again after the sending limit resets.","error");return;}
  setBusy(b,true);
  try{
   const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:verifiedSiteAccountUrl});
   if(error)throw error;
   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
+  pauseEmailRequests(60*1000);
   message("If an account exists for that address, a password reset link has been requested. Check your inbox and spam.");
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
    lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
+   pauseEmailRequests(15*60*1000);
   }
   message(signupIssue(e),"error");
  }finally{setBusy(b,false)}

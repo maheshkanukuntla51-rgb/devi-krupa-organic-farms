@@ -3,15 +3,17 @@
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Create one customer account for pre-launch interest, saved information and future orders. Ordering and payments remain closed until the owner opens the shop.</p></div>
 <div id="message" class="hide" role="status"></div>
 <section id="anonymous"><div class="columns">
-<div class="card"><h2>Sign in</h2><form id="login" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form></div>
+<div class="card"><h2>Sign in</h2><form id="login" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><details style="margin-top:14px"><summary>Forgot your password?</summary><form id="passwordRecoveryRequest" class="form" style="margin-top:12px"><label class="field">Registered email<input type="email" name="email" autocomplete="email" required></label><button type="submit" class="button secondary">Send password reset link</button><p class="muted sm">Email delivery is subject to the configured provider’s limits.</p></form></details></div>
 <div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Create one account only. If you already signed up, use Sign in and check your email before submitting another request.</p></form><details style="margin-top:14px"><summary>Already signed up but no verification email?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Request once only. A dedicated email service is required if the system-wide sending limit is reached.</p></form></details></div>
 </div></section>
+<section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
 <section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
+<div class="card"><div class="actions" style="justify-content:space-between"><h3>My saved pre-launch interest</h3><a class="button secondary" href="register.html">View / Edit interest</a></div><div id="savedInterest" aria-live="polite"><p class="muted">Loading your saved product choices…</p></div></div>
 <div class="card"><h3>Your current orders</h3><p class="muted">Online ordering is closed until launch.</p><div id="orders"></div></div>
 <div class="card"><h3>Subscription and trial</h3><p class="muted">7-day paid trial, 30-day and annual plans will be available once the owner configures prices. There are no automatic payments or renewals.</p><div id="subscriptions"></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
 <script type="module">
-import {supabase,$,esc,session,role,message,err,registerLogout,setBusy} from "./farm-core.js";
+import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate} from "./farm-core.js";
 const next=new URLSearchParams(location.search).get("next");
 // Keep confirmation links on the deployed website; localhost is not a public login URL.
 const verifiedSiteAccountUrl="https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html";
@@ -27,20 +29,61 @@ function signupIssue(e){
  return err(e);
 }
 function goNext(){if(["owner.html","delivery.html","register.html"].includes(next))location.href=next;}
+
+let recoveringPassword=false;
+function emailError(e){
+ const code=String(e?.code||"").toLowerCase();
+ if(code==="email_not_confirmed")return "Please verify your email before signing in. Check your inbox or use Resend verification email.";
+ if(code==="invalid_credentials")return "Email or password is incorrect. If you have forgotten your password, use the reset option below.";
+ return signupIssue(e);
+}
+async function showSavedInterest(userId){
+ const box=$("#savedInterest");if(!box)return;
+ try{
+  const reg=await supabase.from("registrations").select("id,updated_at").eq("user_id",userId).maybeSingle();
+  if(reg.error)throw reg.error;
+  if(!reg.data){
+   box.innerHTML='<p class="muted">No registration saved yet. Browse the products and register your interest when ready. This is not an order.</p>';
+   return;
+  }
+  const [interest,catalog]=await Promise.all([
+   supabase.from("interest_lines").select("variant_id,quantity,preferred_date").eq("registration_id",reg.data.id),
+   fetchCatalog()
+  ]);
+  if(interest.error)throw interest.error;
+  const byVariant=new Map(catalog.variants.map(v=>[v.id,v]));
+  const byProduct=new Map(catalog.products.map(p=>[p.id,p]));
+  const items=(interest.data||[]).map(l=>{
+   const v=byVariant.get(l.variant_id),p=byProduct.get(v?.product_id);
+   return '<div class="item"><span><strong>'+esc(p?.name_en||"Product")+'</strong> · '+
+    esc(v?.size||"Size unavailable")+' × '+esc(l.quantity)+
+    (l.preferred_date?' · Preferred '+esc(readableDate(l.preferred_date)):'')+
+    '</span></div>';
+  }).join("");
+  box.innerHTML='<p class="muted sm">Saved '+esc(new Date(reg.data.updated_at).toLocaleDateString("en-IN"))+
+   ' · Registration only; no payment or order created.</p>'+
+   (items||'<p class="muted">No saved sizes. Use View / Edit interest to choose products.</p>');
+ }catch(e){
+  box.textContent="Could not load your saved interest. You can still review it on the registration page.";
+  console.warn("Saved interest unavailable",e);
+ }
+}
+
 async function show(){
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(!user)return;
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
-if(error)message(err(error),"error");else if(data){for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"]){$("#profile").elements[key].value=data[key]||"";}}
+if(error)message(err(error),"error");else {for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"]){$("#profile").elements[key].value=data?.[key]||(key==="first_name"||key==="last_name"?user.user_metadata?.[key]:"")||"";}}
 const r=await role();const l=$("#dashLink");
 if(r==="owner"){l.classList.remove("hide");l.href="owner.html";l.textContent="Owner dashboard";} else if(r==="delivery"){l.classList.remove("hide");l.href="delivery.html";l.textContent="Delivery dashboard";}
 const [orders,subs]=await Promise.all([supabase.from("orders").select("id,created_at,status,total_amount,payment_status,delivery_date").order("created_at",{ascending:false}).limit(15),supabase.from("subscriptions").select("plan,status,start_date,end_date,payment_status").order("created_at",{ascending:false}).limit(10)]);
 if(!orders.error&&orders.data?.length)$("#orders").innerHTML=orders.data.map(o=>'<div class="item"><span>'+esc(new Date(o.created_at).toLocaleDateString("en-IN"))+' · '+esc(o.status)+' · '+esc(o.payment_status)+'</span><strong>₹'+Number(o.total_amount).toFixed(2)+'</strong></div>').join("");
 if(!subs.error&&subs.data?.length)$("#subscriptions").innerHTML=subs.data.map(s=>'<div class="item">'+esc(s.plan)+' · '+esc(s.status)+' · '+esc(s.start_date)+' to '+esc(s.end_date)+'</div>').join("");
+await showSavedInterest(user.id);
 goNext();
 }
-$("#login").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {error}=await supabase.auth.signInWithPassword({email:fd.get("email"),password:fd.get("password")});if(error)throw error;message("Signed in.");await show();}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
+$("#login").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {error}=await supabase.auth.signInWithPassword({email:fd.get("email"),password:fd.get("password")});if(error)throw error;message("Signed in.");await show();}catch(e){message(emailError(e),"error");}finally{setBusy(b,false)}});
 $("#signup").addEventListener("submit",async e=>{
  e.preventDefault();
  const b=e.target.querySelector("button"),fd=new FormData(e.target),email=String(fd.get("email")||"").trim().toLowerCase();
@@ -91,6 +134,53 @@ $("#resendConfirmation").addEventListener("submit",async e=>{
   message(signupIssue(e),"error");
  }finally{setBusy(b,false)}
 });
-$("#profile").addEventListener("submit",async e=>{e.preventDefault();const u=await session();if(!u){message("Sign in first.","error");return;}const b=e.target.querySelector('button[type="submit"]'),fd=new FormData(e.target);const record={};for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"])record[key]=String(fd.get(key)||"").trim()||null;record.first_name??="";record.last_name??="";setBusy(b,true);try{const {error}=await supabase.from("profiles").upsert({id:u.id,...record},{onConflict:"id"});if(error)throw error;message("Profile saved securely.");}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
+$("#profile").addEventListener("submit",async e=>{e.preventDefault();const u=await session();if(!u){message("Sign in first.","error");return;}const b=e.target.querySelector('button[type="submit"]'),fd=new FormData(e.target);const record={};for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"])record[key]=String(fd.get(key)||"").trim()||null;record.first_name??="";record.last_name??="";setBusy(b,true);try{const {error}=await supabase.from("profiles").upsert({id:u.id,email:u.email,...record},{onConflict:"id"});if(error)throw error;message("Profile saved securely.");}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
+
+$("#passwordRecoveryRequest").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const b=e.target.querySelector("button"),fd=new FormData(e.target),
+  email=String(fd.get("email")||"").trim().toLowerCase();
+ if(email===lastSignupEmail&&Date.now()-lastSignupAt<(lastSignupLimit?15*60*1000:60*1000)){
+  message("A message was requested recently. Please check your inbox or try again after the sending limit resets.","error");return;
+ }
+ setBusy(b,true);
+ try{
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:verifiedSiteAccountUrl});
+  if(error)throw error;
+  lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
+  message("If an account exists for that address, a password reset link has been requested. Check your inbox and spam.");
+ }catch(e){
+  if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
+   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
+  }
+  message(signupIssue(e),"error");
+ }finally{setBusy(b,false)}
+});
+supabase.auth.onAuthStateChange(event=>{
+ if(event==="PASSWORD_RECOVERY"){
+  recoveringPassword=true;
+  $("#resetPassword").classList.remove("hide");
+  $("#anonymous").classList.add("hide");
+  message("Password reset link verified. Choose a new password below.");
+ }
+});
+$("#setNewPassword").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const b=e.target.querySelector("button"),fd=new FormData(e.target),
+  pass=String(fd.get("password")||""),confirmPass=String(fd.get("confirm_password")||"");
+ if(pass.length<8||pass!==confirmPass){
+  message("Enter matching passwords with at least 8 characters.","error");return;
+ }
+ setBusy(b,true);
+ try{
+  const {error}=await supabase.auth.updateUser({password:pass});
+  if(error)throw error;
+  recoveringPassword=false;$("#resetPassword").classList.add("hide");
+  e.target.reset();
+  message("Password changed successfully. Your account is ready to use.");
+  await show();
+ }catch(e){message(emailError(e),"error");}finally{setBusy(b,false)}
+});
+
 registerLogout();show();
 </script><script type="module" src="./logo-live.js"></script></body></html>

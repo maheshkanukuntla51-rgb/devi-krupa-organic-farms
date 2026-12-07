@@ -105,7 +105,7 @@ test('all 60 screenshot-reference product pictures are available',()=>{
   assert.equal(f.toString('ascii',0,4),'RIFF','invalid image RIFF header');
   assert.equal(f.toString('ascii',8,12),'WEBP','invalid WebP image');
  }
- assert.match(read('catalog-live.js'),/referencePhoto\\(name\\)/);
+ assert.match(read('catalog-live.js'),/referencePhoto\(name\)/);
  assert.match(read('index.html'),/background-size:400% 300%/);
  assert.ok(read('reference-photos.js').includes('-hd.webp'));
  const enhanced=fs.readFileSync(path.join(root,'assets','hd-milk-dairy-oils.webp'));
@@ -115,7 +115,7 @@ test('all 60 screenshot-reference product pictures are available',()=>{
  const test='import {hdPhoto,hdPhotoCount} from '+JSON.stringify(url)+'; if(hdPhotoCount!==9||!hdPhoto("Cow Milk")||!hdPhoto("Spinach")||hdPhoto("Cucumber")) throw Error("Wrong HD photo mapping")';
  const output=spawnSync(process.execPath,['--input-type=module','-e',test],{encoding:'utf8'});
  assert.equal(output.status,0,output.stderr);
- assert.match(read('catalog-live.js'),/hdPhoto\\(name\\)/);
+ assert.match(read('catalog-live.js'),/hdPhoto\(name\)/);
  assert.match(read('index.html'),/background-size:300% 300%/);
 });
 

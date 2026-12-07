@@ -168,7 +168,7 @@ test('farm menu has 60 unique products in the requested 8 categories',()=>{
  assert.match(html,/farm-menu-tabs-scroll/);
  assert.match(catalog,/matchesMenu\(p,selected\)/);
  assert.match(catalog,/matchesSearch\(p,searchQuery\)/);
- assert.match(catalog,/referencePhoto\(p.name_en\)/);
+ assert.match(catalog,/referencePhoto\(name\)/);
 });
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');

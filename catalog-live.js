@@ -30,28 +30,83 @@ function readBasket(){
 }
 function persist(){try{localStorage.setItem(BASKET_KEY,JSON.stringify(basket));}catch(e){console.warn("Selections could not be saved on this device",e);}}
 function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
+// Decode each atlas cell into its own photo. CSS background positioning on an entire
+// atlas can stretch, shift or show a neighbouring product when the card size changes.
+const sheetLoads=new Map();
+const tileLoads=new Map();
+function sheetImage(url){
+ if(!sheetLoads.has(url)){
+  sheetLoads.set(url,new Promise((resolve,reject)=>{
+   const img=new Image();
+   img.onload=()=>resolve(img);
+   img.onerror=()=>reject(Error("Photo sheet could not load: "+url));
+   img.src=url;
+  }));
+ }
+ return sheetLoads.get(url);
+}
+function photoCell(name){
+ const hd=hdPhoto(name);
+ if(hd)return {url:hd.src,columns:3,rows:3,col:Math.round(hd.x/50),row:Math.round(hd.y/50)};
+ const ref=referencePhoto(name);
+ if(ref)return {url:ref.src,columns:4,rows:3,col:ref.index%4,row:Math.floor(ref.index/4)};
+ return null;
+}
+function individualPhoto(name){
+ const cell=photoCell(name);
+ if(!cell)return Promise.resolve(null);
+ const key=[cell.url,cell.columns,cell.rows,cell.col,cell.row].join("|");
+ if(!tileLoads.has(key)){
+  const task=sheetImage(cell.url).then(image=>{
+   // Use exact source-pixel boundaries, not percentages of a responsive card.
+   const x1=Math.round(image.naturalWidth*cell.col/cell.columns);
+   const x2=Math.round(image.naturalWidth*(cell.col+1)/cell.columns);
+   const y1=Math.round(image.naturalHeight*cell.row/cell.rows);
+   const y2=Math.round(image.naturalHeight*(cell.row+1)/cell.rows);
+   const tile=document.createElement("canvas");
+   tile.width=x2-x1;tile.height=y2-y1;
+   const ctx=tile.getContext("2d",{alpha:false});
+   if(!ctx)throw Error("Image cropping is unavailable.");
+   ctx.drawImage(image,x1,y1,tile.width,tile.height,0,0,tile.width,tile.height);
+   return tile.toDataURL("image/webp",0.88);
+  }).catch(e=>{console.warn("Using product artwork fallback",e);return null;});
+  tileLoads.set(key,task);
+ }
+ return tileLoads.get(key);
+}
 function imageBlock(p,c){
  const url=String(p.image_url||"");
  const safeUrl=/^https:\/\/[^<>"']+$/i.test(url)?url:null;
- const hd=hdPhoto(p.name_en);
- const ref=referencePhoto(p.name_en);
- const icon=esc(c?.icon||"🌾");
- const illustration=villageArt(p.name_en);
- let backup;
- if(hd){
-  // These 9 portraits are new illustrated sample photographs, not farm inventory photography.
-  backup='<span class="hd-photo" role="img" aria-label="Illustrative HD picture of '+esc(p.name_en)+'" style="background-image:url('+esc(hd.src)+');background-position:'+hd.x+'% '+hd.y+'%;"></span>';
- }else if(ref){
-  // Reference images are cropped from the owner's five provided screenshots.
-  backup='<span class="reference-photo" role="img" aria-label="Reference picture of '+esc(p.name_en)+'" style="background-image:url('+esc(ref.src)+');background-position:'+ref.x+'% '+ref.y+'%;"></span>';
- }else{
-  backup='<img loading="lazy" decoding="async" src="'+esc(illustration)+'" alt="Illustrative village artwork: '+esc(p.name_en)+'">';
- }
- if(!safeUrl)return backup;
- // Owner-provided original photography always overrides screenshot thumbnails.
- return '<img loading="lazy" decoding="async" src="'+esc(safeUrl)+'" alt="'+esc(p.name_en)+'" onerror="this.onerror=null;this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'">'+
-  backup.replace('class="hd-photo"','class="hd-photo photo-backup"').replace('class="reference-photo"','class="reference-photo photo-backup"').replace('<img loading','<img class="photo-backup" loading')+
-  '<span class="fallback" style="display:none">'+icon+'</span>';
+ // Use an explicit product name; never use the card's position in a filtered list.
+ const fallback=villageArt(p.name_en);
+ const initial=safeUrl||fallback;
+ return '<img class="product-photo" loading="lazy" decoding="async"'+
+  ' src="'+esc(initial)+'" data-photo-product="'+esc(p.name_en)+'"'+
+  ' data-owner-photo="'+(safeUrl?"true":"false")+'"'+
+  ' alt="'+esc(p.name_en)+'" title="'+esc(p.name_en)+'">';
+}
+function hydrateProductPhotos(){
+ root?.querySelectorAll('img[data-photo-product]').forEach(img=>{
+  const name=img.dataset.photoProduct;
+  const useTile=()=>{
+   individualPhoto(name).then(data=>{
+    // Ignore results for discarded cards after filtering or searching.
+    if(!img.isConnected)return;
+    if(data)img.src=data;
+    else img.src=villageArt(name);
+   });
+  };
+  // Owner-uploaded original photographs always take priority.
+  if(img.dataset.ownerPhoto==="true"){
+   img.addEventListener("error",useTile,{once:true});
+  }else{
+   useTile();
+  }
+  img.addEventListener("error",()=>{
+   img.onerror=null;
+   if(img.isConnected)img.src=villageArt(name);
+  },{once:true});
+ });
 }
 function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}
 function render(){
@@ -78,6 +133,7 @@ function render(){
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
   return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(p.description||"Product details and availability will be confirmed before launch.")+'</p><label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
  }).join("")||'<div class="panel" role="status">No products match this filter. Choose another category or clear your search.</div>';
+ hydrateProductPhotos();
  root.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
   const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
   if(!id||!catalog.variants.some(v=>v.id===id))return;

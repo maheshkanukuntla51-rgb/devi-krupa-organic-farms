@@ -185,7 +185,7 @@ test('size selection and preferred dates are available across customer and owner
  assert.match(register,/data-interest-date/);
  assert.match(register,/restorePreferredDate/);
  assert.match(register,/preferred_date/);
- assert.match(register,/replace_registration_interests/);
+ assert.match(register,/save_prelaunch_registration/);
  for(const id of ['dateProduct','preferredDateForm','newPreferredDate','addPreferredDate','preferredDateList','requiresPreferredDate']){
   assert.match(dashboard,new RegExp('id="'+id+'"'));
  }
@@ -223,13 +223,47 @@ test('customer signup handles email quota errors and uses deployed verification 
  assert.match(account,/supabase\.auth\.signInWithPassword\(/);
  assert.doesNotMatch(account,/emailRedirectTo:new URL\("account\.html",window\.location\.href\)/);
 });
+
+test('customer can search sizes, recover password, and review saved pre-launch interest',()=>{
+ const account=read('account.html'),registration=read('register.html');
+ const css=read('portal.css');
+ for(const id of ['interestSearch','interestSummary','interestList']){
+  assert.ok(registration.includes('id="'+id+'"'),id+' is missing from the registration page');
+ }
+ for(const id of ['savedInterest','resetPassword','setNewPassword','passwordRecoveryRequest']){
+  assert.ok(account.includes('id="'+id+'"'),id+' is missing from My Account');
+ }
+ assert.match(registration,/class="card interest-product"/);
+ assert.match(registration,/updateInterestSummary\(\)/);
+ assert.match(registration,/closest\("details"\)/);
+ assert.match(registration,/restorePreferredDate/);
+ assert.match(registration,/selected.length>100/);
+ assert.match(registration,/rpc\("save_prelaunch_registration"/);
+ assert.doesNotMatch(registration,/from\("registrations"\)\.upsert\(/);
+ assert.match(registration,/registeredBefore/);
+ assert.match(account,/async function showSavedInterest\(userId\)/);
+ assert.match(account,/from\("interest_lines"\)\.select\("variant_id,quantity,preferred_date"\)/);
+ assert.match(account,/await showSavedInterest\(user.id\)/);
+ assert.match(account,/auth\.resetPasswordForEmail/);
+ assert.match(account,/event==="PASSWORD_RECOVERY"/);
+ assert.match(account,/auth\.updateUser\(\{password:pass\}\)/);
+ assert.match(account,/email:u.email/);
+ assert.match(css,/\.interest-product\[hidden\]/);
+});
+test('customer ordering and payments remain disabled on frontend',()=>{
+ const account=read('account.html'),registration=read('register.html');
+ assert.match(account,/Online ordering is closed until launch/);
+ assert.match(registration,/No online purchase, payment or automatic subscription/);
+ assert.doesNotMatch(registration,/from\("orders"\)\.insert\(/);
+ assert.doesNotMatch(registration,/from\("payments"\)\.insert\(/);
+});
 test('customer login and prelaunch registration are wired',()=>{
   const account=read('account.html'),register=read('register.html');
   for(const id of ['signup','login','profile','signedIn'])
     assert.ok(account.includes('id="'+id+'"'),id+' missing');
   assert.match(account,/signUp\(/);
   assert.match(account,/signInWithPassword\(/);
-  assert.match(register,/replace_registration_interests/);
+  assert.match(register,/save_prelaunch_registration/);
   assert.match(register,/onConflict:"user_id"/);
   assert.doesNotMatch(register,/from\("interest_lines"\)\.delete\(\)/);
 });

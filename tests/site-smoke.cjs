@@ -193,6 +193,8 @@ test('size selection and preferred dates are available across customer and owner
  assert.match(owner,/async function addPreferredDate/);
  assert.match(owner,/from\("product_available_dates"\)\.insert/);
  assert.match(owner,/from\("product_available_dates"\)\.delete/);
+ assert.match(owner,/from\("product_available_dates"\)\.update\(\{available_on:changed\}\)/);
+ assert.match(owner,/data-edit-date/);
  assert.match(owner,/data-remove-date/);
  assert.match(owner,/l\.preferred_date/);
  assert.match(read('index.html'),/\.preferred-date-label/);

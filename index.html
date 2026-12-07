@@ -81,6 +81,18 @@
 .farm-menu-section .product .product-bottom .button{font-size:12px;padding:9px 11px}
 @media(max-width:760px){.farm-menu-head{align-items:stretch;gap:12px}.farm-menu-search{width:100%;max-width:100%}.farm-menu-tabs{gap:8px}.farm-menu-pill{padding:10px 16px;font-size:13px;min-height:44px}.farm-menu-section .product .visual{height:180px}}
 @media(max-width:460px){.farm-menu-section .product .visual{height:210px}.farm-menu-head h2{font-size:35px}}
+
+/* Full, non-sliding product photography: always one centred photo per fixed square. */
+.farm-menu-section .product{display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden}
+.farm-menu-section .product .visual,
+.product .visual{width:100%;height:auto!important;aspect-ratio:1/1;min-height:0;overflow:hidden;background:#f6f5ef;display:flex;align-items:center;justify-content:center;position:relative;isolation:isolate}
+.product .visual img.product-photo,
+.farm-menu-section .product .visual img.product-photo{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain!important;object-position:center center!important;transform:none!important;transition:none!important}
+.product:hover .visual img.product-photo,
+.farm-menu-section .product:hover .visual img.product-photo{transform:none!important}
+.farm-menu-section .product .body{display:flex;flex-direction:column;flex:1}
+.farm-menu-section .product .product-bottom{margin-top:auto}
+@media(max-width:460px){.farm-menu-section .product .visual{height:auto!important;aspect-ratio:1/1}}
 </style></head><body>
 <div class="ribbon">🌾 DEVI KRUPA ORGANIC FARMS · MANCHERIAL, TELANGANA</div>
 <div class="notice"><strong>PRE-LAUNCH CATALOGUE:</strong> Browse our farm products. Secure customer accounts and pre-launch registration are now available. Orders and payments are not yet active. Please do not share personal documents or payment information here.</div>

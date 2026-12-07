@@ -212,6 +212,8 @@ test('live chicken uses a valid country chicken photo fallback',()=>{
 test('customer signup handles email quota errors and uses deployed verification links',()=>{
  const account=read('account.html');
  assert.match(account,/id="signupHint"/);
+ assert.match(account,/id="resendConfirmation"/);
+ assert.match(account,/supabase\.auth\.resend\(\{type:"signup"/);
  assert.match(account,/over_email_send_rate_limit/);
  assert.match(account,/e\?\.status===429/);
  assert.match(account,/lastSignupLimit/);

@@ -153,6 +153,7 @@ export const FARM_MENU_GROUPS = Object.freeze([
     "productNames": [
       "Chicken",
       "Country Chicken",
+      "Live Chicken",
       "Mutton",
       "Fish",
       "Eggs"

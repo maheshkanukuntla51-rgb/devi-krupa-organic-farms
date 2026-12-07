@@ -264,7 +264,7 @@ test('customer login and prelaunch registration are wired',()=>{
   assert.match(account,/signUp\(/);
   assert.match(account,/signInWithPassword\(/);
   assert.match(register,/save_prelaunch_registration/);
-  assert.match(register,/onConflict:"user_id"/);
+  assert.doesNotMatch(register,/from\("registrations"\)\.upsert\(/); // now saved atomically through the RPC
   assert.doesNotMatch(register,/from\("interest_lines"\)\.delete\(\)/);
 });
 test('owner and delivery dashboards are not advertised in public navigation',()=>{

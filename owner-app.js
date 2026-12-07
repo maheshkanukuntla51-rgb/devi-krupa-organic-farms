@@ -210,11 +210,26 @@ async function loadDateSchedule(){
    const dates=catalog.dates.filter(d=>d.product_id===p.id);
    return '<h3 style="margin:16px 0 8px">'+esc(p.name_en)+'</h3>'+
      (dates.length?dates.map(d=>
-       '<div class="item"><span>'+esc(readableDate(d.available_on))+
+       '<div class="item" style="flex-wrap:wrap"><span>'+esc(readableDate(d.available_on))+
        (d.available_on<todayIndia()?' · Past':'')+'</span>'+
+       '<label class="field" style="min-width:150px">Change date<input type="date" value="'+esc(d.available_on)+'" min="'+todayIndia()+'" data-edit-date="'+esc(d.id)+'"></label>'+
+       '<button type="button" class="button secondary" data-change-date="'+esc(d.id)+'">Save change</button>'+
        '<button type="button" class="button secondary" data-remove-date="'+esc(d.id)+'">Remove</button></div>'
       ).join(""):'<p class="muted">No preferred dates published.</p>');
   }).join(""):'<p class="muted">Mark a product as requiring a preferred date under Products & Prices first.</p>';
+  S("preferredDateList").querySelectorAll("[data-change-date]").forEach(b=>b.addEventListener("click",async()=>{
+   const field=S("preferredDateList").querySelector('[data-edit-date="'+b.dataset.changeDate+'"]');
+   const changed=field?.value;
+   if(!changed||changed<todayIndia()){message("Select a date today or later.","error");return;}
+   if(!confirm("Change this published date? Existing customer interest preferences will not be changed automatically."))return;
+   setBusy(b,true);
+   try{
+    const res=await supabase.from("product_available_dates").update({available_on:changed}).eq("id",b.dataset.changeDate);
+    if(res.error)throw res.error;
+    await loadDateSchedule();
+    message("Preferred date changed for customers.");
+   }catch(e){message(err(e),"error");setBusy(b,false);}
+  }));
   S("preferredDateList").querySelectorAll("[data-remove-date]").forEach(b=>b.addEventListener("click",async()=>{
    if(!confirm("Remove this date from the website? Existing customer interest preferences will not be changed automatically."))return;
    setBusy(b,true);

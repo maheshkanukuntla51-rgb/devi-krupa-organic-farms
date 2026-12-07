@@ -28,5 +28,5 @@ for(const [sheet,products] of Object.entries(screenshotRows)){
   y:100*Math.floor(i/4)/2
  });
 }
-export function referencePhoto(name){return photos.get(String(name||"").trim().toLowerCase())||null;}
+export function referencePhoto(name){const key=String(name||"").trim().toLowerCase();return photos.get(key==="live chicken"?"country chicken":key)||null;}
 export const referencePhotoCount=photos.size;

@@ -4,7 +4,7 @@
 <div id="message" class="hide" role="status"></div>
 <section id="anonymous"><div class="columns">
 <div class="card"><h2>Sign in</h2><form id="login" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form></div>
-<div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button></form></div>
+<div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Create one account only. If you already signed up, use Sign in and check your email before submitting another request.</p></form></div>
 </div></section>
 <section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
 <div class="card"><h3>Your current orders</h3><p class="muted">Online ordering is closed until launch.</p><div id="orders"></div></div>
@@ -13,6 +13,19 @@
 <script type="module">
 import {supabase,$,esc,session,role,message,err,registerLogout,setBusy} from "./farm-core.js";
 const next=new URLSearchParams(location.search).get("next");
+// Keep confirmation links on the deployed website; localhost is not a public login URL.
+const verifiedSiteAccountUrl="https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html";
+let lastSignupEmail="",lastSignupAt=0,lastSignupLimit=false;
+function signupIssue(e){
+ const code=String(e?.code||"").toLowerCase();
+ if(e?.status===429||code==="over_email_send_rate_limit"){
+  return "Verification emails have reached the current service limit. Please do not submit repeatedly. Try again after the limit resets. The farm owner needs to set up a dedicated email provider for reliable customer registration.";
+ }
+ if(code==="email_address_not_authorized"||code==="email_address_invalid"){
+  return "The current email service rejected this address. Check its spelling. The farm owner may need to configure a dedicated provider to send customer confirmation emails.";
+ }
+ return err(e);
+}
 function goNext(){if(["owner.html","delivery.html","register.html"].includes(next))location.href=next;}
 async function show(){
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
@@ -28,7 +41,36 @@ if(!subs.error&&subs.data?.length)$("#subscriptions").innerHTML=subs.data.map(s=
 goNext();
 }
 $("#login").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {error}=await supabase.auth.signInWithPassword({email:fd.get("email"),password:fd.get("password")});if(error)throw error;message("Signed in.");await show();}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
-$("#signup").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {data,error}=await supabase.auth.signUp({email:fd.get("email"),password:fd.get("password"),options:{emailRedirectTo:new URL("account.html",window.location.href).href,data:{first_name:String(fd.get("first_name")).trim(),last_name:String(fd.get("last_name")).trim()}}});if(error)throw error;message(data.session?"Account created. You are signed in.":"Account request received. Check your email for a confirmation link before signing in.");await show();}catch(e){message(err(e),"error")}finally{setBusy(b,false)}});
+$("#signup").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const b=e.target.querySelector("button"),fd=new FormData(e.target),email=String(fd.get("email")||"").trim().toLowerCase();
+ const elapsed=Date.now()-lastSignupAt;
+ if(email===lastSignupEmail&&elapsed<(lastSignupLimit?15*60*1000:60*1000)){
+  message(lastSignupLimit
+   ?"Verification email sending is temporarily limited. Please avoid repeated attempts. Contact the farm owner if you need help."
+   :"Please check your inbox and spam folder before submitting another signup request.","error");
+  return;
+ }
+ setBusy(b,true);
+ try{
+  const {data,error}=await supabase.auth.signUp({
+   email,
+   password:fd.get("password"),
+   options:{emailRedirectTo:verifiedSiteAccountUrl,data:{
+    first_name:String(fd.get("first_name")).trim(),last_name:String(fd.get("last_name")).trim()
+   }}
+  });
+  if(error)throw error;
+  lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
+  message(data.session?"Account created. You are signed in.":"Account request received. Check your email, including spam, for a confirmation link. Use Sign in if you have already verified your email.");
+  await show();
+ }catch(e){
+  if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
+   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
+  }
+  message(signupIssue(e),"error");
+ }finally{setBusy(b,false)}
+});
 $("#profile").addEventListener("submit",async e=>{e.preventDefault();const u=await session();if(!u){message("Sign in first.","error");return;}const b=e.target.querySelector('button[type="submit"]'),fd=new FormData(e.target);const record={};for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"])record[key]=String(fd.get(key)||"").trim()||null;record.first_name??="";record.last_name??="";setBusy(b,true);try{const {error}=await supabase.from("profiles").upsert({id:u.id,...record},{onConflict:"id"});if(error)throw error;message("Profile saved securely.");}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
 registerLogout();show();
 </script><script type="module" src="./logo-live.js"></script></body></html>

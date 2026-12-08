@@ -4,17 +4,143 @@ const S=id=>document.getElementById(id),val=id=>S(id)?.value?.trim()||"";
 function resetAlert(){const a=S("message");a.className="hide";a.textContent="";}
 function renderMetrics(a,b,c,d){S("metrics").innerHTML=[["Customers",a],["Registrations",b],["Orders",c],["Verified payments",money(d)]].map(x=>'<div class="stat"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join("");}
 async function metrics(){const [a,b,c,d]=await Promise.all([supabase.from("profiles").select("id",{count:"exact",head:true}),supabase.from("registrations").select("id",{count:"exact",head:true}),supabase.from("orders").select("id",{count:"exact",head:true}),supabase.from("payments").select("amount").eq("status","verified")]);renderMetrics(a.count||0,b.count||0,c.count||0,(d.data||[]).reduce((sum,p)=>sum+Number(p.amount),0));}
-function renderProductList(){const c=S("productList");c.innerHTML=catalog.products.map(p=>'<div class="item"><span><b>'+esc(p.name_en)+'</b><br><small class="muted">'+(p.active?"Visible":"Hidden")+' · '+(p.availability?"Available":"Unavailable")+'</small></span><button class="button secondary" data-edit="'+esc(p.id)+'">Edit</button></div>').join("");c.querySelectorAll("[data-edit]").forEach(x=>x.addEventListener("click",()=>editProduct(x.dataset.edit)));}
-function editProduct(id){selected=id||null;const p=catalog.products.find(x=>x.id===id)||null;S("productTitle").textContent=p?"Edit product":"Add product";S("cat").innerHTML=catalog.categories.map(c=>'<option value="'+c.id+'">'+esc(c.name_en)+'</option>').join("");S("cat").value=p?.category_id||catalog.categories[0]?.id||"";S("nameEn").value=p?.name_en||"";S("nameTe").value=p?.name_te||"";S("description").value=p?.description||"";S("active").checked=p?.active??true;S("available").checked=p?.availability??false;S("requiresPreferredDate").checked=!!p?.requires_preferred_date;S("photo").value="";S("newSize").value="";S("newPrice").value="";S("deactivate").classList.toggle("hide",!p);S("currentImage").innerHTML=p?.image_url?'<img class="photo" style="width:150px;height:100px" src="'+esc(p.image_url)+'" alt="Product photo">':"";let variants=catalog.variants.filter(v=>v.product_id===id);S("variantEditor").innerHTML=variants.length?variants.map(v=>'<div class="item" data-variant-id="'+esc(v.id)+'"><label class="field">'+esc(v.size)+' price (₹)<input type="number" step=".01" min="0" placeholder="Not priced" value="'+esc(v.price??"")+'" data-price></label><label class="field">Available<input type="checkbox" '+(v.available?"checked":"")+' data-availability></label></div>').join(""):'<p class="muted">Create a new size below.</p>';S("productForm").scrollIntoView({behavior:"smooth",block:"center"});}
-async function loadCatalog(){catalog=await fetchCatalog();renderProductList();editProduct(selected&&catalog.products.some(p=>p.id===selected)?selected:(catalog.products[0]?.id||null));}
-async function saveProduct(e){e.preventDefault();const btn=S("saveProduct");setBusy(btn,true);try{let p=catalog.products.find(x=>x.id===selected);let image_url=p?.image_url??null;const file=S("photo").files?.[0];if(file){validUpload(file,["image/jpeg","image/png","image/webp"]);const path=crypto.randomUUID()+"."+fileExt(file);const upload=await supabase.storage.from("product-images").upload(path,file,{contentType:file.type,upsert:false});if(upload.error)throw upload.error;const result=supabase.storage.from("product-images").getPublicUrl(path);image_url=result.data.publicUrl;}
-const payload={category_id:Number(val("cat")),name_en:val("nameEn"),name_te:val("nameTe"),description:val("description")||null,image_url,active:S("active").checked,availability:S("available").checked,requires_preferred_date:S("requiresPreferredDate").checked};
-if(!payload.name_en)throw Error("Product name is required.");
-let id=selected;
-if(id){const r=await supabase.from("products").update(payload).eq("id",id).select("id").single();if(r.error)throw r.error;}else{const r=await supabase.from("products").insert(payload).select("id").single();if(r.error)throw r.error;id=r.data.id;}
-for(const row of S("variantEditor").querySelectorAll("[data-variant-id]")){const priceInput=row.querySelector("[data-price]"),available=row.querySelector("[data-availability]");const price=priceInput.value===""?null:Number(priceInput.value);if(price!==null&&(!Number.isFinite(price)||price<0))throw Error("Invalid price.");const r=await supabase.from("variants").update({price,available:price!==null&&available.checked}).eq("id",row.dataset.variantId);if(r.error)throw r.error;}
-const size=val("newSize"),raw=val("newPrice");if(size){const price=raw===""?null:Number(raw);if(price!==null&&(!Number.isFinite(price)||price<0))throw Error("Invalid new size price.");const r=await supabase.from("variants").insert({product_id:id,size,price,available:false});if(r.error)throw r.error;}
-selected=id;await loadCatalog();message("Product saved. Website catalogue can now read these updates.");}catch(e){message(err(e),"error");}finally{setBusy(btn,false);}}
+
+function filteredProducts(){
+ const search=val("productSearchOwner").toLowerCase();
+ const visibility=val("productVisibility")||"all";
+ return catalog.products.filter(p=>
+  (visibility==="all"||(visibility==="active"?p.active:!p.active))&&
+  (!search||(p.name_en+" "+(p.name_te||"")+" "+(p.description||"")).toLowerCase().includes(search))
+ );
+}
+function renderProductList(){
+ const c=S("productList"),visible=filteredProducts();
+ S("productCountOwner").textContent=visible.length+" of "+catalog.products.length+" products shown";
+ c.innerHTML=visible.map(p=>{
+  const vs=catalog.variants.filter(v=>v.product_id===p.id);
+  const priced=vs.filter(v=>v.price!==null).length;
+  return '<div class="item"><span><b>'+esc(p.name_en)+'</b><br><small class="muted">'+
+   (p.active?"Visible":"Hidden")+' · '+vs.length+' sizes · '+priced+' priced'+
+   (p.requires_preferred_date?" · Preferred date required":"")+
+   (p.image_url?" · Photo uploaded":" · Illustration")+
+   '</small></span><button type="button" class="button secondary" data-edit="'+esc(p.id)+'">Edit</button></div>';
+ }).join("")||'<p class="muted">No products match this filter.</p>';
+ c.querySelectorAll("[data-edit]").forEach(x=>x.addEventListener("click",()=>editProduct(x.dataset.edit)));
+}
+function previewProductPhoto(url,alt){
+ const slot=S("currentImage");
+ slot.replaceChildren();
+ if(!url){
+  slot.textContent="No uploaded product photo. The public catalogue uses illustrative artwork.";
+  return;
+ }
+ const img=document.createElement("img");
+ img.className="photo";
+ img.style.cssText="width:180px;height:150px;object-fit:contain;background:#f4f7f1";
+ img.src=url;
+ img.alt=alt||"Current product photo";
+ img.onerror=()=>{img.remove();slot.textContent="Photo could not be loaded. Replace or remove it below.";};
+ slot.append(img);
+}
+function editProduct(id){
+ selected=id||null;
+ const p=catalog.products.find(x=>x.id===id)||null;
+ S("productTitle").textContent=p?"Edit product: "+p.name_en:"Add product";
+ S("cat").innerHTML=catalog.categories.map(c=>'<option value="'+c.id+'">'+esc(c.name_en)+'</option>').join("");
+ S("cat").value=p?.category_id||catalog.categories[0]?.id||"";
+ S("nameEn").value=p?.name_en||"";
+ S("nameTe").value=p?.name_te||"";
+ S("description").value=p?.description||"";
+ S("active").checked=p?.active??true;
+ S("available").checked=p?.availability??false;
+ S("requiresPreferredDate").checked=!!p?.requires_preferred_date;
+ S("photo").value="";
+ S("removePhoto").checked=false;
+ S("removePhoto").disabled=!p?.image_url;
+ S("newSize").value="";S("newPrice").value="";S("newAvailable").checked=false;
+ S("deactivate").classList.toggle("hide",!p);
+ previewProductPhoto(p?.image_url||null,p?.name_en+" photo");
+ const variants=catalog.variants.filter(v=>v.product_id===id);
+ S("variantEditor").innerHTML=variants.length?variants.map(v=>
+  '<div class="item owner-variant-row" data-variant-id="'+esc(v.id)+'">'+
+  '<label class="field">Pack size<input data-size type="text" required maxlength="80" value="'+esc(v.size)+'"></label>'+
+  '<label class="field">Price (₹)<input type="number" step=".01" min="0" placeholder="Not priced" value="'+esc(v.price??"")+'" data-price></label>'+
+  '<label class="field"><span>Available</span><input type="checkbox" '+(v.available?"checked":"")+' data-availability></label>'+
+  '</div>').join(""):'<p class="muted">Add at least one size below to create the product.</p>';
+ S("productForm").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function loadCatalog(){
+ catalog=await fetchCatalog();
+ renderProductList();
+ editProduct(selected&&catalog.products.some(p=>p.id===selected)?selected:(catalog.products[0]?.id||null));
+}
+function numberOrNull(raw,label){
+ if(raw==="")return null;
+ const price=Number(raw);
+ if(!Number.isFinite(price)||price<0||!Number.isInteger(price*100))
+  throw Error(label+" must be a non-negative amount with at most two decimal places.");
+ return price;
+}
+async function saveProduct(e){
+ e.preventDefault();
+ const btn=S("saveProduct");
+ setBusy(btn,true);
+ let uploadedPath=null;
+ try{
+  const current=catalog.products.find(x=>x.id===selected);
+  const pendingFile=S("photo").files?.[0];
+  if(pendingFile&&S("removePhoto").checked)throw Error("Choose either a new photo or Remove uploaded photo, not both.");
+  const en=val("nameEn");
+  if(!en)throw Error("Enter an English product name.");
+  const payload={
+   category_id:Number(val("cat")),name_en:en,name_te:val("nameTe"),
+   description:val("description")||null,
+   image_url:S("removePhoto").checked?null:current?.image_url||null,
+   active:S("active").checked,
+   availability:S("available").checked,
+   requires_preferred_date:S("requiresPreferredDate").checked
+  };
+  const sizes=[...S("variantEditor").querySelectorAll("[data-variant-id]")].map(row=>{
+   const name=row.querySelector("[data-size]").value.trim(),
+    price=numberOrNull(row.querySelector("[data-price]").value,"Size price");
+   if(!name)throw Error("Pack size cannot be empty.");
+   return {id:row.dataset.variantId,size:name,price,
+    available:price!==null&&row.querySelector("[data-availability]").checked};
+  });
+  const newSize=val("newSize"),newPrice=numberOrNull(val("newPrice"),"New size price");
+  if(!selected&&!newSize)throw Error("Choose a size for your new product.");
+  if(!newSize&&newPrice!==null)throw Error("Enter a new size for the new price.");
+  const allNames=[...sizes.map(x=>x.size.toLowerCase()),...(newSize?[newSize.toLowerCase()]:[])];
+  if(new Set(allNames).size!==allNames.length)throw Error("Each pack size must have a unique name.");
+  if(pendingFile){
+   validUpload(pendingFile,["image/jpeg","image/png","image/webp"]);
+   uploadedPath=crypto.randomUUID()+"."+fileExt(pendingFile);
+   const uploaded=await supabase.storage.from("product-images").upload(uploadedPath,pendingFile,
+     {contentType:pendingFile.type,upsert:false});
+   if(uploaded.error)throw uploaded.error;
+   const url=supabase.storage.from("product-images").getPublicUrl(uploadedPath).data.publicUrl;
+   if(!url)throw Error("The uploaded photo link could not be created.");
+   payload.image_url=url;
+  }
+  // The database saves product metadata, edited sizes and a new size together or rolls back all changes.
+  const response=await supabase.rpc("save_owner_catalog_product",{
+   p_product_id:selected,p_product:payload,p_sizes:sizes,
+   p_new_size:newSize||null,p_new_price:newPrice,
+   p_new_available:S("newAvailable").checked
+  });
+  if(response.error)throw response.error;
+  uploadedPath=null;
+  selected=response.data;
+  await loadCatalog();
+  message("Product and all sizes saved together. Customer ordering remains closed.");
+ }catch(e){
+  if(uploadedPath){
+   const cleanup=await supabase.storage.from("product-images").remove([uploadedPath]);
+   if(cleanup.error)console.warn("Unused product image needs manual cleanup",cleanup.error);
+  }
+  message("Product not saved: "+err(e),"error");
+ }finally{setBusy(btn,false);}
+}
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
 function formSettings(s){S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("trialPrice").value=s.trial_price??"";S("monthPrice").value=s.monthly_price??"";S("yearPrice").value=s.annual_price??"";S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 

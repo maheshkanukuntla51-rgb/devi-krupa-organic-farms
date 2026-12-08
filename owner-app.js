@@ -25,7 +25,7 @@ function renderProductList(){
    (p.image_url?" · Photo uploaded":" · Illustration")+
    '</small></span><button type="button" class="button secondary" data-edit="'+esc(p.id)+'">Edit</button></div>';
  }).join("")||'<p class="muted">No products match this filter.</p>';
- c.querySelectorAll("[data-edit]").forEach(x=>x.addEventListener("click",()=>editProduct(x.dataset.edit)));
+ c.querySelectorAll("[data-edit]").forEach(x=>x.addEventListener("click",()=>editProduct(x.dataset.edit,true)));
 }
 function previewProductPhoto(url,alt){
  const slot=S("currentImage");
@@ -42,7 +42,7 @@ function previewProductPhoto(url,alt){
  img.onerror=()=>{img.remove();slot.textContent="Photo could not be loaded. Replace or remove it below.";};
  slot.append(img);
 }
-function editProduct(id){
+function editProduct(id,scrollToEditor=false){
  selected=id||null;
  const p=catalog.products.find(x=>x.id===id)||null;
  S("productTitle").textContent=p?"Edit product: "+p.name_en:"Add product";
@@ -67,7 +67,7 @@ function editProduct(id){
   '<label class="field">Price (₹)<input type="number" step=".01" min="0" placeholder="Not priced" value="'+esc(v.price??"")+'" data-price></label>'+
   '<label class="field"><span>Available</span><input type="checkbox" '+(v.available?"checked":"")+' data-availability></label>'+
   '</div>').join(""):'<p class="muted">Add at least one size below to create the product.</p>';
- S("productForm").scrollIntoView({behavior:"smooth",block:"center"});
+ if(scrollToEditor)S("productForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function loadCatalog(){
  catalog=await fetchCatalog();
@@ -77,7 +77,7 @@ async function loadCatalog(){
 function numberOrNull(raw,label){
  if(raw==="")return null;
  const price=Number(raw);
- if(!Number.isFinite(price)||price<0||!Number.isInteger(price*100))
+ if(!Number.isFinite(price)||price<0||Math.abs(price*100-Math.round(price*100))>1e-7)
   throw Error(label+" must be a non-negative amount with at most two decimal places.");
  return price;
 }
@@ -322,9 +322,22 @@ const DATE_PRODUCT_ORDER=["Mutton","Fish","Live Chicken"];
 async function loadDateSchedule(){
  try{
   if(!catalog.products.length)catalog=await fetchCatalog();
-  const fetched=await supabase.from("product_available_dates").select("id,product_id,available_on").order("available_on",{ascending:true});
+  const [fetched,interests]=await Promise.all([
+   supabase.from("product_available_dates").select("id,product_id,available_on").order("available_on",{ascending:true}),
+   supabase.from("interest_lines").select("registration_id,variant_id,preferred_date")
+  ]);
   if(fetched.error)throw fetched.error;
+  if(interests.error)throw interests.error;
   catalog.dates=fetched.data||[];
+  const variantMap=new Map(catalog.variants.map(v=>[v.id,v.product_id]));
+  const customersByDate=new Map();
+  for(const r of interests.data||[]){
+   if(!r.preferred_date)continue;
+   const key=variantMap.get(r.variant_id)+"|"+r.preferred_date;
+   if(!customersByDate.has(key))customersByDate.set(key,new Set());
+   customersByDate.get(key).add(r.registration_id);
+  }
+  const affectedCount=d=>customersByDate.get(d.product_id+"|"+d.available_on)?.size||0;
   const eligible=catalog.products.filter(p=>p.active&&p.requires_preferred_date)
    .sort((a,b)=>(DATE_PRODUCT_ORDER.indexOf(a.name_en)<0?99:DATE_PRODUCT_ORDER.indexOf(a.name_en))-
      (DATE_PRODUCT_ORDER.indexOf(b.name_en)<0?99:DATE_PRODUCT_ORDER.indexOf(b.name_en)));
@@ -337,7 +350,7 @@ async function loadDateSchedule(){
    return '<h3 style="margin:16px 0 8px">'+esc(p.name_en)+'</h3>'+
      (dates.length?dates.map(d=>
        '<div class="item" style="flex-wrap:wrap"><span>'+esc(readableDate(d.available_on))+
-       (d.available_on<todayIndia()?' · Past':'')+'</span>'+
+       (d.available_on<todayIndia()?' · Past':'')+' · '+affectedCount(d)+' customer request(s)</span>'+
        '<label class="field" style="min-width:150px">Change date<input type="date" value="'+esc(d.available_on)+'" min="'+todayIndia()+'" data-edit-date="'+esc(d.id)+'"></label>'+
        '<button type="button" class="button secondary" data-change-date="'+esc(d.id)+'">Save change</button>'+
        '<button type="button" class="button secondary" data-remove-date="'+esc(d.id)+'">Remove</button></div>'
@@ -347,7 +360,9 @@ async function loadDateSchedule(){
    const field=S("preferredDateList").querySelector('[data-edit-date="'+b.dataset.changeDate+'"]');
    const changed=field?.value;
    if(!changed||changed<todayIndia()){message("Select a date today or later.","error");return;}
-   if(!confirm("Change this published date? Existing customer interest preferences will not be changed automatically."))return;
+   const item=catalog.dates.find(d=>d.id===b.dataset.changeDate);
+   const impacted=item?affectedCount(item):0;
+   if(!confirm("Change the published date? "+impacted+" saved customer registration(s) requested the original date. Their preferences will NOT be changed automatically."))return;
    setBusy(b,true);
    try{
     const res=await supabase.from("product_available_dates").update({available_on:changed}).eq("id",b.dataset.changeDate);
@@ -357,7 +372,9 @@ async function loadDateSchedule(){
    }catch(e){message(err(e),"error");setBusy(b,false);}
   }));
   S("preferredDateList").querySelectorAll("[data-remove-date]").forEach(b=>b.addEventListener("click",async()=>{
-   if(!confirm("Remove this date from the website? Existing customer interest preferences will not be changed automatically."))return;
+   const item=catalog.dates.find(d=>d.id===b.dataset.removeDate);
+   const impacted=item?affectedCount(item):0;
+   if(!confirm("Remove this published date? "+impacted+" saved customer registration(s) requested it. Their preferences will NOT be changed automatically."))return;
    setBusy(b,true);
    try{
     const out=await supabase.from("product_available_dates").delete().eq("id",b.dataset.removeDate);
@@ -487,14 +504,14 @@ S("productVisibility").addEventListener("change",renderProductList);
 S("registrationSearch").addEventListener("input",renderRegistrations);
 S("photo").addEventListener("change",()=>{
  const file=S("photo").files?.[0];
- if(file){S("removePhoto").checked=false;previewProductPhoto(URL.createObjectURL(file),"Selected replacement photo");}
+ if(file){S("removePhoto").checked=false;const url=URL.createObjectURL(file);previewProductPhoto(url,"Selected replacement photo");S("currentImage").querySelector("img")?.addEventListener("load",()=>URL.revokeObjectURL(url),{once:true});}
  else previewProductPhoto(catalog.products.find(x=>x.id===selected)?.image_url||null,"Current product photo");
 });
 S("removePhoto").addEventListener("change",()=>{
  if(S("removePhoto").checked){S("photo").value="";previewProductPhoto(null);}
  else previewProductPhoto(catalog.products.find(x=>x.id===selected)?.image_url||null,"Current product photo");
 });
-S("newProduct").addEventListener("click",()=>editProduct(null));
+S("newProduct").addEventListener("click",()=>editProduct(null,true));
 S("reload").addEventListener("click",loadCatalog);
 S("productForm").addEventListener("submit",saveProduct);
 S("deactivate").addEventListener("click",deactivate);

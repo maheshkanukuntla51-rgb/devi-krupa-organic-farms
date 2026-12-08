@@ -1,5 +1,5 @@
 import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUpload,fileExt,downloadPrivate,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
-let catalog={categories:[],products:[],variants:[]},selected=null,settings=null,regRows=[],profiles=[],orders=[],drivers=[],vehicles=[];
+let catalog={categories:[],products:[],variants:[]},selected=null,settings=null,regRows=[],visibleRegRows=[],regInterestMap=new Map(),profiles=[],orders=[],drivers=[],vehicles=[];
 const S=id=>document.getElementById(id),val=id=>S(id)?.value?.trim()||"";
 function resetAlert(){const a=S("message");a.className="hide";a.textContent="";}
 function renderMetrics(a,b,c,d){S("metrics").innerHTML=[["Customers",a],["Registrations",b],["Orders",c],["Verified payments",money(d)]].map(x=>'<div class="stat"><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>').join("");}
@@ -381,9 +381,98 @@ async function addPreferredDate(e){
  }catch(e){message("Date not saved: "+err(e),"error");}finally{setBusy(btn,false);}
 }
 
-async function loadRegistrations(){try{const [reg,p,lines,vs]=await Promise.all([supabase.from("registrations").select("*").order("registered_at",{ascending:false}),supabase.from("profiles").select("id,first_name,last_name,email,phone"),supabase.from("interest_lines").select("registration_id,variant_id,quantity,preferred_date"),supabase.from("variants").select("id,product_id,size")]);for(const x of [reg,p,lines,vs])if(x.error)throw x.error;regRows=reg.data||[];profiles=p.data||[];const pMap=new Map(profiles.map(x=>[x.id,x]));const vMap=new Map((vs.data||[]).map(x=>[x.id,x]));const prodMap=new Map(catalog.products.map(x=>[x.id,x]));const interest=new Map();for(const l of lines.data||[]){const v=vMap.get(l.variant_id);const product=v?prodMap.get(v.product_id):null;const line=(product?.name_en||"Product")+" / "+(v?.size||"") +" × "+l.quantity+(l.preferred_date?" · Preferred "+readableDate(l.preferred_date):"");interest.set(l.registration_id,[...(interest.get(l.registration_id)||[]),line]);}S("registrationStats").innerHTML='<p><b>'+regRows.length+'</b> registrations · target <b>'+settings.registration_target+'</b></p>';S("registrationTable").innerHTML='<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Products</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+regRows.map(r=>{const pr=pMap.get(r.user_id)||{};return '<tr><td>'+esc([pr.first_name,pr.last_name].filter(Boolean).join(" "))+'<br>'+esc(pr.email||"")+'<br>'+esc(pr.phone||"")+'<br><small>'+esc(r.delivery_address)+'</small></td><td>'+esc(r.area)+'<br>'+esc(r.pin_code)+'</td><td>'+esc((interest.get(r.id)||[]).join(", "))+'</td><td>'+esc(r.response||"Not reconfirmed")+'</td><td><button class="button secondary sm" data-file="'+esc(r.document_path)+'" data-bucket="registration-documents">Document</button>'+(r.location_path?'<br><button class="button secondary sm" data-file="'+esc(r.location_path)+'" data-bucket="location-files">Location</button>':"")+(r.maps_url?'<br><a target="_blank" rel="noopener noreferrer" href="'+esc(r.maps_url)+'">Google Maps</a>':"")+'</td></tr>';}).join("")+'</tbody></table>';S("exportRegistrations").disabled=false;S("registrationTable").querySelectorAll("[data-file]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate(b.dataset.bucket,b.dataset.file);}catch(e){message(err(e),"error");}}));}catch(e){message(err(e),"error");}}
-function safeCell(value){let s=String(value??"").replace(/"/g,'""');if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s+'"';}
-function exportCSV(){const header=["Name","Email","Phone","Address","Area","PIN","Response","Registered"];const pmap=new Map(profiles.map(p=>[p.id,p]));const rows=regRows.map(r=>{const p=pmap.get(r.user_id)||{};return [[p.first_name,p.last_name].filter(Boolean).join(" "),p.email,p.phone,r.delivery_address,r.area,r.pin_code,r.response,r.registered_at]});const content="\uFEFF"+[header,...rows].map(row=>row.map(safeCell).join(",")).join("\r\n");const blob=new Blob([content],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="farm-registrations.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),250);}
+
+function registrationSearchText(r,p){
+ const choices=(regInterestMap.get(r.id)||[]).map(x=>x.label).join(" ");
+ return [p.first_name,p.last_name,p.email,p.phone,r.delivery_address,r.area,r.pin_code,
+  r.response,r.comments,choices].filter(Boolean).join(" ").toLowerCase();
+}
+function renderRegistrations(){
+ const filter=val("registrationSearch").toLowerCase();
+ const pmap=new Map(profiles.map(p=>[p.id,p]));
+ visibleRegRows=regRows.filter(r=>!filter||registrationSearchText(r,pmap.get(r.user_id)||{}).includes(filter));
+ const target=Number(settings?.registration_target||0);
+ S("registrationStats").innerHTML='<p><b>'+visibleRegRows.length+'</b> of <b>'+regRows.length+
+  '</b> pre-launch registrations shown'+(target?' · target <b>'+target+'</b>':'')+
+  ' · <b>'+regRows.filter(r=>r.response==="interested").length+'</b> reconfirmed as interested</p>';
+ S("registrationTable").innerHTML=visibleRegRows.length?
+  '<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Requested products and preferred dates</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+
+  visibleRegRows.map(r=>{
+   const pr=pmap.get(r.user_id)||{};
+   const interests=(regInterestMap.get(r.id)||[]).map(i=>i.label);
+   return '<tr><td>'+esc([pr.first_name,pr.last_name].filter(Boolean).join(" "))+
+    '<br>'+esc(pr.email||"")+'<br>'+esc(pr.phone||"")+
+    '<br><small>'+esc(r.delivery_address)+'</small></td>'+
+    '<td>'+esc(r.area)+'<br>'+esc(r.pin_code)+'</td>'+
+    '<td>'+esc(interests.join(", ")||"None saved")+'</td>'+
+    '<td>'+esc(r.response||"Not reconfirmed")+'</td>'+
+    '<td><button type="button" class="button secondary sm" data-file="'+esc(r.document_path)+
+    '" data-bucket="registration-documents">Document</button>'+
+    (r.location_path?'<br><button type="button" class="button secondary sm" data-file="'+esc(r.location_path)+
+      '" data-bucket="location-files">Location</button>':"")+
+    (r.maps_url?'<br><a target="_blank" rel="noopener noreferrer" href="'+esc(r.maps_url)+'">Google Maps</a>':"")+
+    '</td></tr>';
+  }).join("")+'</tbody></table>':'<p class="muted">No matching customer registrations.</p>';
+ S("exportRegistrations").disabled=!visibleRegRows.length;
+ S("registrationTable").querySelectorAll("[data-file]").forEach(b=>b.addEventListener("click",async()=>{
+  try{await downloadPrivate(b.dataset.bucket,b.dataset.file);}catch(e){message(err(e),"error");}
+ }));
+}
+async function loadRegistrations(){
+ try{
+  S("loadRegistrations").disabled=true;
+  const [reg,p,lines,vs]=await Promise.all([
+   supabase.from("registrations").select("*").order("registered_at",{ascending:false}),
+   supabase.from("profiles").select("id,first_name,last_name,email,phone"),
+   supabase.from("interest_lines").select("registration_id,variant_id,quantity,preferred_date"),
+   supabase.from("variants").select("id,product_id,size")
+  ]);
+  for(const r of [reg,p,lines,vs])if(r.error)throw r.error;
+  regRows=reg.data||[];
+  profiles=p.data||[];
+  regInterestMap=new Map();
+  const variants=new Map((vs.data||[]).map(v=>[v.id,v]));
+  const products=new Map(catalog.products.map(p=>[p.id,p]));
+  for(const l of lines.data||[]){
+   const v=variants.get(l.variant_id),p=products.get(v?.product_id);
+   const name=p?.name_en||"Product";
+   const label=name+" / "+(v?.size||"Size unavailable")+" × "+l.quantity+
+    (l.preferred_date?" · Preferred "+readableDate(l.preferred_date):"");
+   const list=regInterestMap.get(l.registration_id)||[];
+   list.push({label,product:name,size:v?.size||"",quantity:l.quantity,date:l.preferred_date||""});
+   regInterestMap.set(l.registration_id,list);
+  }
+  renderRegistrations();
+ }catch(e){
+  S("exportRegistrations").disabled=true;
+  message("Could not load customer registrations: "+err(e),"error");
+ }finally{S("loadRegistrations").disabled=false;}
+}
+function safeCell(value){
+ let s=String(value??"").replace(/"/g,'""');
+ if(/^[\s]*[=+\-@]/.test(s))s="'"+s;
+ return '"'+s+'"';
+}
+function exportCSV(){
+ if(!visibleRegRows.length)return;
+ const header=["Name","Email","Phone","Address","Area","PIN","Products and sizes","Preferred dates","Response","Registered"];
+ const pmap=new Map(profiles.map(p=>[p.id,p]));
+ const rows=visibleRegRows.map(r=>{
+  const p=pmap.get(r.user_id)||{},interest=regInterestMap.get(r.id)||[];
+  return [[p.first_name,p.last_name].filter(Boolean).join(" "),p.email,p.phone,
+   r.delivery_address,r.area,r.pin_code,
+   interest.map(i=>i.product+" / "+i.size+" × "+i.quantity).join("; "),
+   interest.filter(i=>i.date).map(i=>i.product+" / "+i.size+": "+i.date).join("; "),
+   r.response||"Not reconfirmed",r.registered_at];
+ });
+ const content="\uFEFF"+[header,...rows].map(row=>row.map(safeCell).join(",")).join("\r\n");
+ const blob=new Blob([content],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);
+ a.download="devi-krupa-prelaunch-interest-"+todayIndia()+".csv";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 async function loadOrders(){const [a,b,vs]=await Promise.all([supabase.from("orders").select("*").order("created_at",{ascending:false}),supabase.from("payments").select("*"),supabase.from("vehicles").select("*")]);for(const x of [a,b,vs])if(x.error){message(err(x.error),"error");return;}orders=a.data||[];vehicles=vs.data||[];const pays=b.data||[];const users=await supabase.from("user_roles").select("user_id,role").eq("role","delivery");if(users.error){message(err(users.error),"error");return;}drivers=users.data||[];
 S("ordersTable").innerHTML=orders.length?'<table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th><th>Delivery</th><th>Actions</th></tr></thead><tbody>'+orders.map(o=>{let ps=pays.filter(p=>p.order_id===o.id);return '<tr><td>'+esc(o.id.slice(0,8))+'<br>'+esc(o.status)+'</td><td>'+esc(o.delivery_address)+'<br>'+esc(o.delivery_date)+' · '+esc(o.delivery_slot)+'</td><td>'+money(o.total_amount)+'</td><td>'+esc(o.payment_status)+'<br>'+ps.map(p=>esc(p.method+' '+(p.reference||""))).join("<br>")+'</td><td><select data-driver="'+esc(o.id)+'"><option value="">Driver</option>'+drivers.map(d=>'<option value="'+esc(d.user_id)+'" '+(d.user_id===o.driver_id?"selected":"")+'>'+esc(profiles.find(p=>p.id===d.user_id)?.email||d.user_id.slice(0,8))+'</option>').join("")+'</select><select data-vehicle="'+esc(o.id)+'"><option value="">Vehicle</option>'+vehicles.map(v=>'<option value="'+esc(v.id)+'" '+(o.vehicle_id===v.id?"selected":"")+'>'+esc(v.plate_number)+'</option>').join("")+'</select></td><td><button class="button secondary sm" data-accept="'+esc(o.id)+'">Accept</button> <button class="button secondary sm" data-verify="'+esc(o.id)+'">Verify payment</button> <button class="button secondary sm" data-assign="'+esc(o.id)+'">Assign</button></td></tr>'}).join("")+'</tbody></table>':'<p>No customer orders. Ordering is currently closed.</p>';
 S("ordersTable").querySelectorAll("[data-accept]").forEach(b=>b.addEventListener("click",async()=>{const r=await supabase.from("orders").update({status:"accepted"}).eq("id",b.dataset.accept).eq("status","pending_review");if(r.error)message(err(r.error),"error");else{message("Order accepted.");loadOrders();}}));
@@ -393,6 +482,18 @@ async function staff(){const [pr,rs,vs]=await Promise.all([supabase.from("profil
 async function reports(){const [a,b,c]=await Promise.all([supabase.from("interest_lines").select("variant_id,quantity"),supabase.from("registrations").select("area,pin_code"),supabase.from("payments").select("amount,status")]);if(a.error||b.error||c.error){message("Unable to load reports.","error");return;}const quantities=new Map();for(const r of a.data||[]){quantities.set(r.variant_id,(quantities.get(r.variant_id)||0)+Number(r.quantity));}S("reportStats").innerHTML=[["Registrations",(b.data||[]).length],["Interest units",[...quantities.values()].reduce((s,x)=>s+x,0)],["Verified revenue",money((c.data||[]).filter(p=>p.status==="verified").reduce((s,p)=>s+Number(p.amount),0))]].map(x=>'<div class="stat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join("");const demand=[...quantities].sort((a,b)=>b[1]-a[1]).map(([id,qty])=>{const v=catalog.variants.find(x=>x.id===id),p=catalog.products.find(x=>x.id===v?.product_id);return '<div class="item">'+esc(p?.name_en||"Product")+' · '+esc(v?.size||"")+' <strong>'+qty+'</strong></div>'}).join("");S("demand").innerHTML='<h3>Product demand</h3>'+(demand||'<p class="muted">No registrations yet.</p>');}
 async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);formLogo(s);formVideo(s)}),metrics()]);}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
 S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="staff")await staff();if(b.dataset.tab==="reports")await reports();}));
+S("productSearchOwner").addEventListener("input",renderProductList);
+S("productVisibility").addEventListener("change",renderProductList);
+S("registrationSearch").addEventListener("input",renderRegistrations);
+S("photo").addEventListener("change",()=>{
+ const file=S("photo").files?.[0];
+ if(file){S("removePhoto").checked=false;previewProductPhoto(URL.createObjectURL(file),"Selected replacement photo");}
+ else previewProductPhoto(catalog.products.find(x=>x.id===selected)?.image_url||null,"Current product photo");
+});
+S("removePhoto").addEventListener("change",()=>{
+ if(S("removePhoto").checked){S("photo").value="";previewProductPhoto(null);}
+ else previewProductPhoto(catalog.products.find(x=>x.id===selected)?.image_url||null,"Current product photo");
+});
 S("newProduct").addEventListener("click",()=>editProduct(null));
 S("reload").addEventListener("click",loadCatalog);
 S("productForm").addEventListener("submit",saveProduct);

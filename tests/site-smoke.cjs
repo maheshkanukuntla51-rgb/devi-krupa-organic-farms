@@ -280,6 +280,42 @@ test('owner and delivery dashboards are not advertised in public navigation',()=
  assert.match(account,/if\(r==="owner"\).*?owner\.html/s);
  assert.match(account,/if\(r==="delivery"\).*?delivery\.html/s);
 });
+
+test('owner has searchable catalogue, optional photos, pack sizes and prelaunch controls',()=>{
+ const html=read('owner.html'),logic=read('owner-app.js'),css=read('portal.css');
+ for(const id of ['productSearchOwner','productVisibility','productCountOwner','removePhoto',
+  'newAvailable','registrationSearch','prelaunchStatus','exportRegistrations','variantEditor']){
+  assert.ok(html.includes('id="'+id+'"'),id+' missing from Owner Dashboard');
+ }
+ assert.match(logic,/function filteredProducts\(\)/);
+ assert.match(logic,/function renderProductList\(\)/);
+ assert.match(logic,/function previewProductPhoto\(/);
+ assert.match(logic,/function numberOrNull\(/);
+ assert.match(logic,/rpc\("save_owner_catalog_product"/);
+ assert.match(logic,/p_product_id:selected/);
+ assert.match(logic,/p_sizes:sizes/);
+ assert.match(logic,/data-size/);
+ assert.match(logic,/p_new_available:S\("newAvailable"\)\.checked/);
+ assert.match(logic,/validUpload\(pendingFile/);
+ assert.doesNotMatch(logic,/from\("products"\)\.update\(payload\)/);
+ assert.match(css,/\.owner-variant-row/);
+ assert.match(css,/#tabs\{overflow-x:auto/);
+});
+test('owner registration CSV contains interested products, dates and searchable private rows',()=>{
+ const html=read('owner.html'),logic=read('owner-app.js');
+ assert.match(html,/Store them securely and do not share them publicly/);
+ assert.match(logic,/function renderRegistrations\(\)/);
+ assert.match(logic,/function registrationSearchText\(/);
+ assert.match(logic,/function exportCSV\(\)/);
+ assert.match(logic,/visibleRegRows\.map\(/);
+ assert.match(logic,/Products and sizes","Preferred dates/);
+ assert.match(logic,/function safeCell\(/);
+ assert.match(logic,/data-bucket="registration-documents"/);
+ assert.match(logic,/function loadDateSchedule\(\)/);
+ assert.match(logic,/const affectedCount=d=>/);
+ assert.match(logic,/preferences will NOT be changed automatically/);
+ assert.match(logic,/requireRole\("owner"\)/);
+});
 test('owner and driver access are role guarded',()=>{
   assert.match(read('owner-app.js'),/requireRole\("owner"\)/);
   assert.match(read('delivery.html'),/requireRole\("delivery"\)/);

@@ -15,3 +15,25 @@
 #interestSummary{margin:10px 0}
 #savedInterest .item{font-size:14px;line-height:1.6}
 @media(max-width:720px){.interest-product{padding:12px}.interest-product summary .tag{margin-left:0}.interest-product .item{flex-wrap:wrap;align-items:center}}
+
+
+/* Owner dashboard: catalogue controls and editing remain usable on small screens. */
+#productList{max-height:540px;overflow-y:auto;scrollbar-gutter:stable;padding-right:4px}
+#productList .item{gap:12px}
+#productList .item>span{min-width:0;overflow-wrap:anywhere;flex:1}
+#productSearchOwner,#registrationSearch{width:100%}
+#currentImage{min-height:44px;margin:10px 0;color:var(--muted);font-size:13px}
+.owner-variant-row{display:grid;grid-template-columns:minmax(105px,1fr) minmax(100px,1fr) 90px;gap:12px;align-items:end}
+.owner-variant-row .field{min-width:0}
+.owner-variant-row input[type=checkbox]{width:20px;height:20px;margin:10px auto}
+#registrationStats{padding:8px 0}
+#registrationTable{max-height:640px;overflow:auto}
+#registrationTable td{min-width:120px;line-height:1.55}
+#prelaunchStatus{font-size:14px}
+#tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px;scrollbar-width:thin}
+#tabs button{white-space:nowrap;flex-shrink:0}
+@media(max-width:720px){
+ .owner-variant-row{grid-template-columns:1fr 1fr}
+ .owner-variant-row .field:last-child{grid-column:1/-1}
+ #productList{max-height:400px}
+}

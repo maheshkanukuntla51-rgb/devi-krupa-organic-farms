@@ -1,4 +1,5 @@
 import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUpload,fileExt,downloadPrivate,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
+import {villagePhoto} from "./village-photos.js";
 let catalog={categories:[],products:[],variants:[]},selected=null,settings=null,regRows=[],visibleRegRows=[],regInterestMap=new Map(),profiles=[],orders=[],drivers=[],vehicles=[];
 const S=id=>document.getElementById(id),val=id=>S(id)?.value?.trim()||"";
 function resetAlert(){const a=S("message");a.className="hide";a.textContent="";}
@@ -30,17 +31,21 @@ function renderProductList(){
 function previewProductPhoto(url,alt){
  const slot=S("currentImage");
  slot.replaceChildren();
+ const selectedProduct=catalog.products.find(p=>p.id===selected);
+ const isIllustrative=!url;
+ url=url||villagePhoto(selectedProduct?.name_en);
  if(!url){
-  slot.textContent="No uploaded product photo. The public catalogue uses illustrative artwork.";
+  slot.textContent="No uploaded product photo. The public catalogue uses illustrative artwork for this product.";
   return;
  }
  const img=document.createElement("img");
  img.className="photo";
  img.style.cssText="width:180px;height:150px;object-fit:contain;background:#f4f7f1";
  img.src=url;
- img.alt=alt||"Current product photo";
+ img.alt=isIllustrative?(selectedProduct?.name_en||"Product")+" illustrative village photo":alt||"Current product photo";
  img.onerror=()=>{img.remove();slot.textContent="Photo could not be loaded. Replace or remove it below.";};
  slot.append(img);
+ if(isIllustrative){const caption=document.createElement("p");caption.className="muted sm";caption.textContent="Current village-style illustration. Upload your actual product photo to replace it.";slot.append(caption);}
 }
 function editProduct(id,scrollToEditor=false){
  selected=id||null;

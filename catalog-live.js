@@ -1,7 +1,6 @@
 import {esc,money,fetchCatalog,readSettings,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
-import {referencePhoto} from "./reference-photos.js";
-import {hdPhoto} from "./hd-photos.js";
+import {villagePhoto} from "./village-photos.js";
 import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js";
 
 const BASKET_KEY="dko_interest_v1";
@@ -33,57 +32,15 @@ function readBasket(){
 function persist(){try{localStorage.setItem(BASKET_KEY,JSON.stringify(basket));}catch(e){console.warn("Selections could not be saved on this device",e);}}
 function productName(p){return language==="te"&&p.name_te?p.name_te:p.name_en;}
 function offeredDates(p){return (catalog.dates||[]).filter(d=>d.product_id===p.id&&d.available_on>=todayIndia());}
-// Decode each atlas cell into its own photo. CSS background positioning on an entire
-// atlas can stretch, shift or show a neighbouring product when the card size changes.
-const sheetLoads=new Map();
-const tileLoads=new Map();
-function sheetImage(url){
- if(!sheetLoads.has(url)){
-  sheetLoads.set(url,new Promise((resolve,reject)=>{
-   const img=new Image();
-   img.onload=()=>resolve(img);
-   img.onerror=()=>reject(Error("Photo sheet could not load: "+url));
-   img.src=url;
-  }));
- }
- return sheetLoads.get(url);
-}
-function photoCell(name){
- const hd=hdPhoto(name);
- if(hd)return {url:hd.src,columns:3,rows:3,col:Math.round(hd.x/50),row:Math.round(hd.y/50)};
- const ref=referencePhoto(name);
- if(ref)return {url:ref.src,columns:4,rows:3,col:ref.index%4,row:Math.floor(ref.index/4)};
- return null;
-}
-function individualPhoto(name){
- const cell=photoCell(name);
- if(!cell)return Promise.resolve(null);
- const key=[cell.url,cell.columns,cell.rows,cell.col,cell.row].join("|");
- if(!tileLoads.has(key)){
-  const task=sheetImage(cell.url).then(image=>{
-   // Use exact source-pixel boundaries, not percentages of a responsive card.
-   const x1=Math.round(image.naturalWidth*cell.col/cell.columns);
-   const x2=Math.round(image.naturalWidth*(cell.col+1)/cell.columns);
-   const y1=Math.round(image.naturalHeight*cell.row/cell.rows);
-   const y2=Math.round(image.naturalHeight*(cell.row+1)/cell.rows);
-   const tile=document.createElement("canvas");
-   tile.width=x2-x1;tile.height=y2-y1;
-   const ctx=tile.getContext("2d",{alpha:false});
-   if(!ctx)throw Error("Image cropping is unavailable.");
-   ctx.drawImage(image,x1,y1,tile.width,tile.height,0,0,tile.width,tile.height);
-   return tile.toDataURL("image/webp",0.88);
-  }).catch(e=>{console.warn("Using product artwork fallback",e);return null;});
-  tileLoads.set(key,task);
- }
- return tileLoads.get(key);
-}
+// Each catalogue photo is a standalone WebP, loaded directly by the browser.
+// The uploaded owner photo remains the first choice; illustrated artwork is a final fallback.
 function imageBlock(p,c){
  const url=String(p.image_url||"");
  const safeUrl=/^https:\/\/[^<>"']+$/i.test(url)?url:null;
- // Use an explicit product name; never use the card's position in a filtered list.
  const fallback=villageArt(p.name_en);
- const initial=safeUrl||fallback;
- return '<img class="product-photo" loading="lazy" decoding="async"'+
+ const village=villagePhoto(p.name_en);
+ const initial=safeUrl||village||fallback;
+ return '<img class="product-photo" loading="lazy" decoding="async" width="414" height="414"'+
   ' src="'+esc(initial)+'" data-photo-product="'+esc(p.name_en)+'"'+
   ' data-owner-photo="'+(safeUrl?"true":"false")+'"'+
   ' alt="'+esc(p.name_en)+'" title="'+esc(p.name_en)+'">';
@@ -91,24 +48,15 @@ function imageBlock(p,c){
 function hydrateProductPhotos(){
  root?.querySelectorAll('img[data-photo-product]').forEach(img=>{
   const name=img.dataset.photoProduct;
-  const useTile=()=>{
-   individualPhoto(name).then(data=>{
-    // Ignore results for discarded cards after filtering or searching.
-    if(!img.isConnected)return;
-    if(data)img.src=data;
-    else img.src=villageArt(name);
-   });
+  const individual=villagePhoto(name);
+  let triedIndividual=img.dataset.ownerPhoto!=="true";
+  const fallback=()=>{
+   if(!img.isConnected)return;
+   if(!triedIndividual&&individual){triedIndividual=true;img.src=individual;}
+   else{img.removeEventListener("error",fallback);img.src=villageArt(name);}
   };
-  // Owner-uploaded original photographs always take priority.
-  if(img.dataset.ownerPhoto==="true"){
-   img.addEventListener("error",useTile,{once:true});
-  }else{
-   useTile();
-  }
-  img.addEventListener("error",()=>{
-   img.onerror=null;
-   if(img.isConnected)img.src=villageArt(name);
-  },{once:true});
+  img.addEventListener("error",fallback);
+  if(img.complete&&!img.naturalWidth)fallback();
  });
 }
 function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}

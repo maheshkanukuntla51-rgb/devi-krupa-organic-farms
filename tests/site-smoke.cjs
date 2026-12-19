@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -105,7 +105,6 @@ test('all 60 screenshot-reference product pictures are available',()=>{
   assert.equal(f.toString('ascii',0,4),'RIFF','invalid image RIFF header');
   assert.equal(f.toString('ascii',8,12),'WEBP','invalid WebP image');
  }
- assert.match(read('catalog-live.js'),/referencePhoto\(name\)/);
  assert.match(read('index.html'),/background-size:400% 300%/);
  assert.ok(read('reference-photos.js').includes('-hd.webp'));
  const enhanced=fs.readFileSync(path.join(root,'assets','hd-milk-dairy-oils.webp'));
@@ -115,26 +114,39 @@ test('all 60 screenshot-reference product pictures are available',()=>{
  const test='import {hdPhoto,hdPhotoCount} from '+JSON.stringify(url)+'; if(hdPhotoCount!==9||!hdPhoto("Cow Milk")||!hdPhoto("Spinach")||hdPhoto("Cucumber")) throw Error("Wrong HD photo mapping")';
  const output=spawnSync(process.execPath,['--input-type=module','-e',test],{encoding:'utf8'});
  assert.equal(output.status,0,output.stderr);
- assert.match(read('catalog-live.js'),/hdPhoto\(name\)/);
  assert.match(read('index.html'),/background-size:300% 300%/);
 });
 
-test('every product photo is cropped to its own correct cell and fits the card',()=>{
+test('all 61 village-style product photos are standalone distinct WebP files',()=>{
+ const source=read('village-photos.js');
+ const menuSource=read('farm-menu.js');
+ const photoUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+ const menuUrl='data:text/javascript;base64,'+Buffer.from(menuSource).toString('base64');
+ const script='import {villagePhoto,villagePhotoCount} from '+JSON.stringify(photoUrl)+'; import {FARM_MENU_GROUPS} from '+JSON.stringify(menuUrl)+'; const names=FARM_MENU_GROUPS.flatMap(g=>g.productNames); if(villagePhotoCount!==61||names.some(n=>!villagePhoto(n)))throw Error("Missing catalogue photo"); const files=names.map(villagePhoto); if(new Set(files).size!==61)throw Error("Duplicate image paths"); console.log(JSON.stringify(files));';
+ const result=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+ const files=JSON.parse(result.stdout);
+ const hashes=new Set();
+ for(const file of files){
+  assert.match(file,/^\.\/assets\/village-products\/[a-z0-9-]+\.webp$/);
+  const bytes=fs.readFileSync(path.join(root,file));
+  assert.ok(bytes.length>6000,file+' is empty or excessively compressed');
+  assert.equal(bytes.toString('ascii',0,4),'RIFF',file+' invalid RIFF');
+  assert.equal(bytes.toString('ascii',8,12),'WEBP',file+' invalid WebP');
+  hashes.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
+ }
+ assert.equal(hashes.size,61,'two or more product files are identical');
  const js=read('catalog-live.js');
- const html=read('index.html');
- assert.match(js,/function photoCell\(name\)/);
- assert.match(js,/referencePhoto\(name\)/);
- assert.match(js,/hdPhoto\(name\)/);
- assert.match(js,/const x1=Math\.round\(image\.naturalWidth\*cell\.col\/cell\.columns\)/);
- assert.match(js,/const y1=Math\.round\(image\.naturalHeight\*cell\.row\/cell\.rows\)/);
- assert.match(js,/ctx\.drawImage\(image,x1,y1,tile\.width,tile\.height,0,0,tile\.width,tile\.height\)/);
- assert.match(js,/img\.dataset\.photoProduct/);
+ assert.match(js,/villagePhoto\(p\.name_en\)/);
+ assert.match(js,/safeUrl\|\|village\|\|fallback/);
  assert.match(js,/hydrateProductPhotos\(\);/);
+ assert.doesNotMatch(js,/ctx\.drawImage|toDataURL|function photoCell/);
  assert.match(js,/data-owner-photo/);
- assert.doesNotMatch(js,/style="background-image:url\(/);
+ const html=read('index.html');
  assert.match(html,/aspect-ratio:1\/1/);
  assert.match(html,/object-fit:contain!important/);
- assert.match(html,/\.product:hover \.visual img\.product-photo\{transform:none!important\}/);
+ assert.match(html,/Product photos are illustrative/);
+ assert.match(read('owner-app.js'),/villagePhoto\(selectedProduct\?\.name_en\)/);
 });
 test('owner can replace or restore the logo without public write access',()=>{
  const dashboard=read('owner.html'),logic=read('owner-app.js'),logo=read('logo-live.js');
@@ -168,7 +180,7 @@ test('farm menu has 61 products including Live Chicken in 8 categories',()=>{
  assert.match(html,/farm-menu-tabs-scroll/);
  assert.match(catalog,/matchesMenu\(p,selected\)/);
  assert.match(catalog,/matchesSearch\(p,searchQuery\)/);
- assert.match(catalog,/referencePhoto\(name\)/);
+ assert.match(catalog,/villagePhoto\(p\.name_en\)/);
 });
 
 test('size selection and preferred dates are available across customer and owner pages',()=>{
@@ -200,14 +212,11 @@ test('size selection and preferred dates are available across customer and owner
  assert.match(read('index.html'),/\.preferred-date-label/);
  assert.doesNotMatch(home,/supabase\.from\(["']orders["']\)\.insert/);
 });
-test('live chicken uses a valid country chicken photo fallback',()=>{
- const source=read('reference-photos.js');
- const dataUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
- const script='import {referencePhoto} from '+JSON.stringify(dataUrl)+';\n'+
-  'const a=referencePhoto("Live Chicken"),b=referencePhoto("Country Chicken");'+
-  'if(!a||a.src!==b.src||a.index!==b.index)throw Error("Live Chicken photo fallback is missing");';
- const p=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
- assert.equal(p.status,0,p.stderr);
+test('live chicken and country chicken have separate product photos',()=>{
+ const moduleUrl='data:text/javascript;base64,'+Buffer.from(read('village-photos.js')).toString('base64');
+ const script='import {villagePhoto} from '+JSON.stringify(moduleUrl)+'; const a=villagePhoto("Live Chicken"),b=villagePhoto("Country Chicken"); if(!a||!b||a===b)throw Error("Live chicken photo must be independent");';
+ const result=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
 });
 test('customer signup handles email quota errors and uses deployed verification links',()=>{
  const account=read('account.html');

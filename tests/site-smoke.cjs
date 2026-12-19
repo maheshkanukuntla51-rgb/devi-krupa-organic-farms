@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -318,7 +318,7 @@ test('owner registration CSV contains interested products, dates and searchable 
 });
 test('owner and driver access are role guarded',()=>{
   assert.match(read('owner-app.js'),/requireRole\("owner"\)/);
-  assert.match(read('delivery.html'),/requireRole\("delivery"\)/);
+  assert.match(read('delivery-app.js'),/requireRole\("delivery"\)/);
 });
 test('public website does not contain server secrets or customer checkout',()=>{
   for(const p of [...pages,...modules]){
@@ -331,5 +331,36 @@ test('public website does not contain server secrets or customer checkout',()=>{
 test('portal mobile styles exist',()=>{
   assert.match(read('portal.css'),/@media\(max-width:720px\)/);
 });
+
+test('assigned delivery workflow has filters, photo and failed-delivery reason',()=>{
+ const html=read('delivery.html'),driver=read('delivery-app.js');
+ for(const id of ['deliveryMetrics','deliveryFilter','deliveryDate','deliverySearch','clearFilters','assigned'])
+  assert.ok(html.includes('id="'+id+'"'),id+' missing');
+ assert.match(driver,/\.eq\("driver_id",currentUser\.id\)/);
+ assert.match(driver,/rpc\("update_assigned_delivery"/);
+ assert.match(driver,/p_expected_updated_at:o\.delivery_updated_at/);
+ assert.match(driver,/next==="delivered"/);
+ assert.match(driver,/next==="not_delivered"/);
+ assert.match(driver,/validUpload\(photo/);
+ assert.match(driver,/delivery_failure_reason/);
+ assert.doesNotMatch(driver,/from\("orders"\)\.update/);
+});
+test('owner dispatch filters, restricts assignments, and can review delivery proof',()=>{
+ const html=read('owner.html'),owner=read('owner-app.js');
+ for(const id of ['orderSearch','orderDate','orderStatus','orderMetrics','ordersTable'])
+  assert.ok(html.includes('id="'+id+'"'),id+' missing');
+ assert.match(owner,/vehicles\.filter\(v=>v\.active\)/);
+ assert.match(owner,/rpc\("assign_delivery_order"/);
+ assert.match(owner,/p_expected_updated_at:o\.delivery_updated_at/);
+ assert.match(owner,/data-order-proof/);
+ assert.match(owner,/Retry assignment/);
+});
+test('customer sees only personal order progress and delivered proof',()=>{
+ const account=read('account.html');
+ assert.match(account,/\.eq\("user_id",user\.id\)\.order\("created_at"/);
+ assert.match(account,/o\.status==="delivered"&&o\.delivery_proof_path/);
+ assert.match(account,/data-my-proof/);
+});
+
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

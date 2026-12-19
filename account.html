@@ -13,7 +13,7 @@
 <div class="card"><h3>Subscription and trial</h3><p class="muted">7-day paid trial, 30-day and annual plans will be available once the owner configures prices. There are no automatic payments or renewals.</p><div id="subscriptions"></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
 <script type="module">
-import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate} from "./farm-core.js";
+import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money} from "./farm-core.js";
 const next=new URLSearchParams(location.search).get("next");
 // Keep confirmation links on the deployed website; localhost is not a public login URL.
 const verifiedSiteAccountUrl="https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html";
@@ -82,8 +82,12 @@ const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).
 if(error)message(err(error),"error");else {for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"]){$("#profile").elements[key].value=data?.[key]||(key==="first_name"||key==="last_name"?user.user_metadata?.[key]:"")||"";}}
 const r=await role();const l=$("#dashLink");
 if(r==="owner"){l.classList.remove("hide");l.href="owner.html";l.textContent="Owner dashboard";} else if(r==="delivery"){l.classList.remove("hide");l.href="delivery.html";l.textContent="Delivery dashboard";}
-const [orders,subs]=await Promise.all([supabase.from("orders").select("id,created_at,status,total_amount,payment_status,delivery_date").order("created_at",{ascending:false}).limit(15),supabase.from("subscriptions").select("plan,status,start_date,end_date,payment_status").order("created_at",{ascending:false}).limit(10)]);
-if(!orders.error&&orders.data?.length)$("#orders").innerHTML=orders.data.map(o=>'<div class="item"><span>'+esc(new Date(o.created_at).toLocaleDateString("en-IN"))+' · '+esc(o.status)+' · '+esc(o.payment_status)+'</span><strong>₹'+Number(o.total_amount).toFixed(2)+'</strong></div>').join("");
+const [orders,subs]=await Promise.all([supabase.from("orders").select("id,created_at,status,total_amount,payment_status,delivery_date,delivery_slot,delivery_failure_reason,delivery_updated_at,delivered_at,delivery_proof_path").eq("user_id",user.id).order("created_at",{ascending:false}).limit(15),supabase.from("subscriptions").select("plan,status,start_date,end_date,payment_status").order("created_at",{ascending:false}).limit(10)]);
+if(orders.error)$("#orders").textContent="Unable to load your orders. Please refresh.";
+else {
+ $("#orders").innerHTML=(orders.data||[]).map(o=>'<div class="delivery-account"><div class="actions"><span class="tag">'+esc(o.status.replaceAll("_"," "))+'</span><strong>'+esc(money(o.total_amount))+'</strong></div><p class="muted sm">Order '+esc(o.id.slice(0,8))+' · '+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p><p>Payment: '+esc(o.payment_status.replaceAll("_"," "))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p>Delivered '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+(o.status==="delivered"&&o.delivery_proof_path?'<button class="button secondary" data-my-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>').join("")||'<p class="muted">No orders yet.</p>';
+ $("#orders").querySelectorAll("[data-my-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.myProof)}catch(e){message(err(e),"error")}}));
+}
 if(!subs.error&&subs.data?.length)$("#subscriptions").innerHTML=subs.data.map(s=>'<div class="item">'+esc(s.plan)+' · '+esc(s.status)+' · '+esc(s.start_date)+' to '+esc(s.end_date)+'</div>').join("");
 await showSavedInterest(user.id);
 goNext();

@@ -8,7 +8,7 @@ const root=document.querySelector("#productGrid");
 const catRoot=document.querySelector("#categoryGrid");
 const cartRoot=document.querySelector("#cartContents");
 const registerLink=document.querySelector("#registerSelected");
-let catalog={categories:[],products:[],variants:[],dates:[]},selected="all",searchQuery="",basket=[],language="en";
+let catalog={categories:[],products:[],variants:[],dates:[]},selected="all",searchQuery="",basket=[],language="en",orderingOpen=false;
 const words={
 en:{sizes:"Choose a size",add:"Add to interest list",added:"Added to interest list",pending:"Price coming soon",unavailable:"Pre-launch catalogue",availability:"Subject to confirmation",empty:"Your interest list is empty. Choose a product above to begin.",register:"Continue to registration →",items:"selected size(s)",remove:"Remove"},
 te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"ఆసక్తి జాబితాకు జోడించు",added:"ఆసక్తి జాబితాకు జోడించబడింది",pending:"ధర త్వరలో",unavailable:"ప్రారంభానికి ముందు జాబితా",availability:"నిర్ధారణకు లోబడి",empty:"మీ జాబితా ఖాళీగా ఉంది. పైన ఉత్పత్తిని ఎంచుకోండి.",register:"నమోదుకు కొనసాగండి →",items:"ఎంచుకున్న పరిమాణాలు",remove:"తొలగించు"},
@@ -114,8 +114,10 @@ function renderBasket(){
   const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>1000){input.value=String(basket.find(x=>x.variant_id===input.dataset.quantity)?.quantity||1);flash("Enter a whole quantity between 1 and 1000.");return;}
   const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(row)row.quantity=n;persist();
  }));
- const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+". No order or payment will be created.":w("empty");
- if(registerLink)registerLink.textContent=w("register");
+ const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
+ if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen);}
+ const checkout=document.querySelector("#checkoutSelected");if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length);
+ if(orderingOpen){const mode=document.querySelector("#basketMode"),title=document.querySelector("#basketActionTitle"),desc=document.querySelector("#basketActionDescription"),advice=document.querySelector("#catalogueAdvice");if(mode)mode.textContent="Order requests open · owner approval required";if(title)title.textContent="Request an order";if(desc)desc.textContent="Review selected products, delivery details and the total. Wait for owner approval before making any payment.";if(advice)advice.textContent="Product photos are illustrative. Adding a product selects it for your order request; no payment is taken here.";}
 }
 const searchInput=document.querySelector("#productSearch");
 if(searchInput)searchInput.addEventListener("input",event=>{
@@ -127,12 +129,12 @@ async function init(){
  basket=readBasket();
  try{
   catalog=await fetchCatalog();
-  const settings=await readSettings();
+  const settings=await readSettings();orderingOpen=!!settings.ordering_open;
   render();renderBasket();
   const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;
   const hero=document.querySelector("[data-lang=hero]");if(hero&&settings.tagline&&language==="en")hero.textContent=settings.tagline;
   const contact=document.querySelector("#contact .panel p:nth-of-type(2)");if(contact&&(settings.phone||settings.email))contact.textContent=[settings.phone,settings.email].filter(Boolean).join(" · ");
-  const notice=document.querySelector(".notice");if(notice)notice.innerHTML="<strong>PRE-LAUNCH:</strong> Browse products and register your interest. Online orders and payment are not yet available.";
+  const notice=document.querySelector(".notice");if(notice)notice.innerHTML=orderingOpen?"<strong>ORDER REQUESTS OPEN:</strong> Request an order and wait for owner approval before paying.":"<strong>PRE-LAUNCH:</strong> Browse products and register your interest. Online orders and payment are not yet available.";
  }catch(e){
   console.error("Live catalogue unavailable",e);
   if(root)root.innerHTML='<div class="panel" role="alert">Live product catalogue is temporarily unavailable. Please try again later.</div>';

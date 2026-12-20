@@ -58,3 +58,18 @@
 .owner-orders td .actions{align-items:stretch;flex-direction:column}
 .owner-orders td:last-child{min-width:155px}
 @media(max-width:720px){#deliveryMetrics,#orderMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}.delivery-heading{flex-direction:column}.delivery-details{grid-template-columns:1fr;gap:3px}.delivery-card .actions>.button{flex:1 1 auto}.delivery-update .button{width:100%}}
+
+/* Direct bank and UPI payments */
+.payment-shell{max-width:980px}.payment-fieldset{display:grid;gap:14px;border:0;padding:0;margin:0;min-width:0}.payment-fieldset:disabled{opacity:.75}
+.payment-block{border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}.payment-block h3{margin:0}
+.field.payment-check{display:flex;flex-direction:row;align-items:flex-start;gap:10px;line-height:1.5}
+.field.payment-check input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;margin:3px 0 0;padding:0}
+.qr-preview{margin:8px 0;color:var(--muted);font-size:13px}.payment-qr{display:block;width:min(100%,240px);height:auto;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:white;padding:7px}
+.payment-detail{display:grid;grid-template-columns:1fr auto;gap:5px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.payment-detail>.muted{grid-column:1;grid-row:1}.payment-detail strong{grid-column:1;grid-row:2;overflow-wrap:anywhere}
+.payment-detail button{grid-column:2;grid-row:1/3;align-self:center}
+.payment-total{display:flex;align-items:center;justify-content:space-between;padding:16px;margin:12px 0;background:#eef4e9;border-radius:12px;gap:10px;color:var(--g)}
+.payment-total b{font:700 24px Georgia,serif;white-space:nowrap}
+.payment-receipt-entry{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.payment-receipt-entry:last-child{border-bottom:0}
+@media(max-width:720px){.payment-detail{column-gap:10px}.payment-total b{font-size:21px}.payment-block{padding:12px}}

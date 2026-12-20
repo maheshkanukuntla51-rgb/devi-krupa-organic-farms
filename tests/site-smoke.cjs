@@ -6,8 +6,8 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
-const pages = ['index.html','account.html','register.html','owner.html','delivery.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js'];
+const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -329,7 +329,7 @@ test('owner and driver access are role guarded',()=>{
   assert.match(read('owner-app.js'),/requireRole\("owner"\)/);
   assert.match(read('delivery-app.js'),/requireRole\("delivery"\)/);
 });
-test('public website does not contain server secrets or customer checkout',()=>{
+test('public website does not contain server secrets or direct order inserts',()=>{
   for(const p of [...pages,...modules]){
     const code=read(p);
     assert.doesNotMatch(code,/sb_secret_|service_role|supabase_service_role_key/i,p+' contains a privileged credential marker');
@@ -371,5 +371,26 @@ test('customer sees only personal order progress and delivered proof',()=>{
  assert.match(account,/data-my-proof/);
 });
 
+test('owner-managed payment details are separate and payment reviews use guarded RPCs',()=>{
+ const html=read('owner.html'),settings=read('owner-payments.js'),owner=read('owner-app.js');
+ for(const id of ['paymentSettingsForm','payeeName','bankAccount','bankIfsc','upiId','upiQr','upiEnabled','bankEnabled','savePaymentSettings'])assert.ok(html.includes('id="'+id+'"'),id+' missing');
+ assert.match(settings,/from\("direct_payment_settings"\)/);
+ assert.match(settings,/from\("payment-qr"\)\.upload/);
+ assert.match(settings,/createSignedUrl/);
+ assert.match(owner,/rpc\("review_direct_order"/);
+ assert.match(owner,/rpc\("review_direct_payment"/);
+ assert.doesNotMatch(owner,/from\("payments"\)\.update/);
+});
+test('direct order and receipt workflows are routed through authenticated RPCs',()=>{
+ const checkout=read('checkout-app.js'),payment=read('payment-app.js');
+ assert.match(checkout,/ordering_open/);
+ assert.match(checkout,/rpc\("create_direct_order"/);
+ assert.match(checkout,/rpc\("direct_payment_methods"/);
+ assert.match(payment,/rpc\("submit_direct_payment"/);
+ assert.match(payment,/from\("payment-proofs"\)\.upload/);
+ assert.match(payment,/createSignedUrl/);
+ assert.doesNotMatch(payment,/from\("payments"\)\.insert/);
+ assert.match(read('account.html'),/payment\.html\?order=/);
+});
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

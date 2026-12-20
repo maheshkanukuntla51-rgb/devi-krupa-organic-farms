@@ -1,0 +1,53 @@
+import {supabase,$,esc,session,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
+const id=new URLSearchParams(location.search).get("order")||"";
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"};
+let user=null,order=null,canSubmit=false,busy=false;
+const method=m=>m==="manual_upi"?"UPI":m==="bank_transfer"?"Bank transfer":m;
+const label=s=>String(s||"").replaceAll("_"," ");
+function block(text){$("#paymentLoading").textContent=text;$("#paymentLoading").classList.remove("hide");$("#paymentContent").classList.add("hide");}
+function field(label,value){return '<div class="payment-detail"><span class="muted sm">'+esc(label)+'</span><strong>'+esc(value||"Not issued")+'</strong><button type="button" class="button secondary" data-copy="'+esc(value||"")+'">Copy</button></div>';}
+async function load(){
+ canSubmit=false;order=null;$("#paymentInstructions").classList.add("hide");$("#receivingDetails").replaceChildren();$("#paymentQrPreview").replaceChildren();$("#paymentContent").classList.add("hide");$("#receiptHistory").classList.add("hide");block("Loading your order…");
+ try{
+ const r=await supabase.from("orders").select("id,user_id,total_amount,delivery_fee,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
+ const [ls,ps]=await Promise.all([supabase.from("order_items").select("product_name,size,quantity,line_total").eq("order_id",id).order("id"),supabase.from("payments").select("id,amount,reference,proof_path,status,review_note,created_at,verified_at").eq("order_id",id).order("created_at",{ascending:false})]);
+ if(ls.error)throw ls.error;if(ps.error)throw ps.error;const payments=ps.data||[],pending=payments.find(p=>p.status==="unverified"),verified=payments.find(p=>p.status==="verified"),rejected=payments.find(p=>p.status==="rejected");
+ $("#paymentOrderTitle").textContent="Order "+id.slice(0,8);$("#paymentOrderStatus").textContent=label(order.status);
+ $("#paymentOrderSummary").innerHTML=(ls.data||[]).map(l=>'<div class="item"><span>'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+'</span><strong>'+esc(money(l.line_total))+'</strong></div>').join("")+'<div class="item"><span>Delivery charge</span><strong>'+esc(money(order.delivery_fee))+'</strong></div><div class="payment-total"><strong>Total payable</strong><b>'+esc(money(order.total_amount))+'</b></div><p class="muted">'+esc(readableDate(order.delivery_date))+' · '+esc(order.delivery_slot)+' · '+esc(method(order.payment_method))+'</p>';
+ const state=$("#paymentState");
+ if(order.status==="pending_review")state.textContent="Waiting for the farm owner to confirm your products, price and delivery schedule. Do not send payment yet.";
+ else if(order.status==="rejected")state.textContent="Order rejected. Do not send payment for this order.";
+ else if(verified||order.payment_status==="verified")state.textContent="Payment verified by the farm owner. Do not pay again. Follow delivery progress in My Account.";
+ else if(pending)state.textContent="Receipt received. Awaiting manual bank-credit verification. Do not send another payment.";
+ else if(order.status==="accepted"&&order.payment_status==="unverified"){state.textContent=rejected?"Your previous receipt was not verified. Review the reason below and submit corrected evidence. Do not pay again if you already transferred.":"Order accepted. The exact approved amount and receiving details are shown below.";
+ const instr=await supabase.from("order_payment_instructions").select("method,account_holder,bank_name,account_number,ifsc,upi_id,qr_path").eq("order_id",id).maybeSingle();
+ if(instr.error)throw instr.error;
+ if(instr.data&&instr.data.method===order.payment_method){
+ const i=instr.data;$("#instructionsTitle").textContent=i.method==="manual_upi"?"Pay using UPI":"Pay by bank transfer";
+ $("#receivingDetails").innerHTML=field("Payee name",i.account_holder)+(i.method==="manual_upi"?field("UPI ID",i.upi_id):field("Bank",i.bank_name)+field("Account number",i.account_number)+field("IFSC code",i.ifsc))+field("Amount (INR)",Number(order.total_amount).toFixed(2));
+ $("#receivingDetails").querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);message("Copied.");}catch{message("Copy is unavailable; select the displayed value manually.","error");}}));
+ if(i.method==="manual_upi"&&i.qr_path){const qr=await supabase.storage.from("payment-qr").createSignedUrl(i.qr_path,120);if(!qr.error){const img=document.createElement("img");img.className="payment-qr";img.alt="Owner-issued receiving UPI QR";img.src=qr.data.signedUrl;$("#paymentQrPreview").append(img);}else{$("#paymentQrPreview").textContent="QR image unavailable; use the verified UPI ID above.";}}
+ canSubmit=true;$("#paymentInstructions").classList.remove("hide");
+ }else{state.textContent="Payment details are not available. Contact the farm before sending money.";}
+ }else state.textContent="Payment submission is not available in this order's current status.";
+ if(payments.length){$("#receiptHistory").classList.remove("hide");$("#receiptList").innerHTML=payments.map(p=>'<div class="payment-receipt-entry"><div class="actions"><strong>'+esc(money(p.amount))+'</strong><span class="tag">'+esc(p.status==="unverified"?"Awaiting review":label(p.status))+'</span></div><p class="muted sm">Reference: '+esc(p.reference||"")+'</p>'+(p.review_note?'<p class="notice">'+esc(p.review_note)+'</p>':"")+(p.proof_path?'<button type="button" class="button secondary" data-receipt="'+esc(p.proof_path)+'">View my receipt</button>':"")+'</div>').join("");
+ $("#receiptList").querySelectorAll("[data-receipt]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("payment-proofs",b.dataset.receipt)}catch(e){message(err(e),"error")}}));}
+ $("#paymentLoading").classList.add("hide");$("#paymentContent").classList.remove("hide");
+ }catch(e){block("Could not load this order. Refresh or return to My Account.");message(err(e),"error");}
+}
+async function save(e){
+ e.preventDefault();if(busy||!canSubmit||!order)return;const reference=$("#transactionReference").value.trim().toUpperCase(),file=$("#receiptFile").files?.[0],b=$("#submitReceipt");
+ if(!/^[A-Z0-9][A-Z0-9/-]{5,63}$/.test(reference)){message("Enter the transaction reference (6–64 letters, numbers, slashes or hyphens).","error");return;}
+ if(!$("#paidConfirmation").checked){message("Confirm the transfer before submitting.","error");return;}
+ try{validUpload(file,Object.keys(extensions));}catch(e){message(err(e),"error");return;}
+ if(!confirm("Submit receipt for "+money(order.total_amount)+"? This does not make a payment or mark it verified."))return;
+ busy=true;setBusy(b,true);$("#refreshPayment").disabled=true;
+ try{const path=id+"/"+crypto.randomUUID()+"."+extensions[file.type];const upload=await supabase.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});if(upload.error)throw upload.error;
+ const r=await supabase.rpc("submit_direct_payment",{p_order:id,p_reference:reference,p_proof:path});if(r.error)throw r.error;
+ $("#receiptForm").reset();message("Receipt submitted. The owner will verify the actual credit. Do not pay again.");await load();
+ }catch(e){message(err(e)+" If the connection was interrupted, refresh the order before retrying.","error");}finally{busy=false;setBusy(b,false);$("#refreshPayment").disabled=false;}
+}
+async function init(){if(!uuid.test(id)){block("Open an order from My Account to view its payment status.");return;}user=await session();if(!user){block("Sign in to your account to view this order.");const a=document.createElement("a");a.className="button";a.href="account.html?next="+encodeURIComponent("payment.html?order="+id);a.textContent="Sign in";$("#paymentLoading").append(document.createElement("p"),a);return;}await load();}
+$("#receiptForm").addEventListener("submit",save);
+$("#refreshPayment").addEventListener("click",()=>{if(!busy)load();});registerLogout();init().catch(e=>{block("Unable to open payment portal.");message(err(e),"error");});

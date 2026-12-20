@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -259,9 +259,12 @@ test('customer can search sizes, recover password, and review saved pre-launch i
  assert.match(account,/email:u.email/);
  assert.match(css,/\.interest-product\[hidden\]/);
 });
-test('customer ordering and payments remain disabled on frontend',()=>{
+test('registration cannot create orders and preview checkout stays closed',()=>{
  const account=read('account.html'),registration=read('register.html');
- assert.match(account,/Online ordering is closed until launch/);
+ assert.match(account,/New order requests are closed here/);
+ assert.match(account,/storeIsOpen\(settings\)/);
+ assert.match(read('checkout-app.js'),/!isStoreHost\(\)\|\|!settings.ordering_open/);
+ assert.match(read('payment-app.js'),/if\(!isStoreHost\(\)\)/);
  assert.match(registration,/No online purchase, payment or automatic subscription/);
  assert.doesNotMatch(registration,/from\("orders"\)\.insert\(/);
  assert.doesNotMatch(registration,/from\("payments"\)\.insert\(/);
@@ -391,6 +394,30 @@ test('direct order and receipt workflows are routed through authenticated RPCs',
  assert.match(payment,/createSignedUrl/);
  assert.doesNotMatch(payment,/from\("payments"\)\.insert/);
  assert.match(read('account.html'),/payment\.html\?order=/);
+});
+test('owner can review readiness, configure slots and open or pause on production',()=>{
+ const html=read('owner.html'),launch=read('owner-launch.js');
+ for(const id of ['tab-launch','launchSummary','launchChecks','refreshLaunch','storeAction','deliverySlots','launchConfirm'])assert.ok(html.includes('id="'+id+'"'));
+ assert.match(launch,/rpc\("owner_store_readiness"/);
+ assert.match(launch,/rpc\("change_store_ordering"/);
+ assert.match(launch,/p_expected_open:state.open/);
+ assert.match(read('owner-app.js'),/delivery_slots:slots/);
+ assert.match(read('account.html'),/storeOrigin\+"\/account.html"/);
+});
+test('production hosting is restricted to the configured Netlify production build',()=>{
+ const {canonicalStore}=require('../scripts/build-store.cjs');
+ assert.equal(canonicalStore({}),"");
+ assert.equal(canonicalStore({CONTEXT:'deploy-preview',URL:'https://store.netlify.app'}),"");
+ assert.equal(canonicalStore({CONTEXT:'production',URL:'https://store.netlify.app/'}),"https://store.netlify.app");
+ for(const URL of ['https://test.github.io','https://test.github.io/shop/', 'javascript:alert(1)','https://user:pass@shop.example.org'])assert.throws(()=>canonicalStore({CONTEXT:'production',URL}));
+ assert.ok(read('store-host.js').includes('export const storeOrigin = "";'));
+ assert.match(read('netlify.toml'),/publish = "dist"/);
+});
+test('live orders use an independent basket and only available sizes',()=>{
+ const shop=read('catalog-live.js');
+ assert.match(shop,/orderingOpen\?"dko_order_basket_v1":"dko_interest_v1"/);
+ assert.match(shop,/!orderingOpen\|\|packReady\(v,p\)/);
+ assert.match(read('checkout-app.js'),/KEY="dko_order_basket_v1"/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

@@ -7,7 +7,7 @@ export function err(e){return e?.message||String(e||"Unknown error");}
 export function money(n){return n===null||n===undefined?"Price pending":"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});}
 export async function session(){const {data,error}=await supabase.auth.getUser();if(error&&error.name!=="AuthSessionMissingError")return null;return data?.user||null;}
 export async function role(){const user=await session();if(!user)return null;const {data}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();return data?.role||"customer";}
-export function backToLogin(){const to=encodeURIComponent(location.pathname.split("/").pop()||"owner.html");location.href="account.html?next="+to;}
+export function backToLogin(){const page=location.pathname.split("/").pop()||"owner.html";const to=encodeURIComponent(["owner","owner.html"].includes(page)&&location.hash==="#launch"?"owner.html#launch":page==="delivery"?"delivery.html":page==="owner"?"owner.html":page);location.href="account.html?next="+to;}
 export async function requireRole(expected){const u=await session();if(!u){backToLogin();return null;}const r=await role();if(r!==expected){message("Access denied: "+expected+" account required.","error");return null;}return u;}
 export function todayIndia(){return new Date(Date.now()+330*60*1000).toISOString().slice(0,10);}
 export function readableDate(date){return new Date(date+"T12:00:00+05:30").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});}

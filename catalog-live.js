@@ -3,7 +3,13 @@ import {villageArt} from "./farm-art.js";
 import {villagePhoto} from "./village-photos.js";
 import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js";
 
-const BASKET_KEY="dko_interest_v1";
+import {storeIsOpen} from "./store-host.js";
+let BASKET_KEY="dko_interest_v1",shopSettings=null;
+const saleWords={
+  en:{add:"Add to basket",added:"Added to basket",empty:"Your basket is empty. Choose an available pack to begin.",pending:"Unavailable",unavailable:"Unavailable",availability:"Available to order",cart:"Basket",view:"View basket →"},
+  te:{add:"బుట్టలో వేయండి",added:"బుట్టలో చేర్చబడింది",empty:"మీ బుట్ట ఖాళీగా ఉంది.",pending:"అందుబాటులో లేదు",unavailable:"అందుబాటులో లేదు",availability:"ఆర్డర్ చేయవచ్చు",cart:"బుట్ట",view:"బుట్ట చూడండి →"},
+  hi:{add:"टोकरी में डालें",added:"टोकरी में जोड़ा गया",empty:"आपकी टोकरी खाली है।",pending:"उपलब्ध नहीं",unavailable:"उपलब्ध नहीं",availability:"ऑर्डर के लिए उपलब्ध",cart:"टोकरी",view:"टोकरी देखें →"}
+};
 const root=document.querySelector("#productGrid");
 const catRoot=document.querySelector("#categoryGrid");
 const cartRoot=document.querySelector("#cartContents");
@@ -14,7 +20,50 @@ en:{sizes:"Choose a size",add:"Add to interest list",added:"Added to interest li
 te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"ఆసక్తి జాబితాకు జోడించు",added:"ఆసక్తి జాబితాకు జోడించబడింది",pending:"ధర త్వరలో",unavailable:"ప్రారంభానికి ముందు జాబితా",availability:"నిర్ధారణకు లోబడి",empty:"మీ జాబితా ఖాళీగా ఉంది. పైన ఉత్పత్తిని ఎంచుకోండి.",register:"నమోదుకు కొనసాగండి →",items:"ఎంచుకున్న పరిమాణాలు",remove:"తొలగించు"},
 hi:{sizes:"आकार चुनें",add:"रुचि सूची में जोड़ें",added:"रुचि सूची में जोड़ा गया",pending:"कीमत जल्द आएगी",unavailable:"लॉन्च से पहले की सूची",availability:"पुष्टि के अधीन",empty:"आपकी रुचि सूची खाली है। ऊपर से कोई उत्पाद चुनें।",register:"पंजीकरण जारी रखें →",items:"चुने हुए आकार",remove:"हटाएं"}
 };
-function w(k){return (words[language]||words.en)[k]||words.en[k];}
+function w(k){return (orderingOpen&&saleWords[language]?.[k])||words[language]?.[k]||words.en[k];}
+function packReady(v,p) {
+  return !!(p?.active && p.availability && v?.available && Number(v.price)>0 &&
+    (!p.requires_preferred_date || offeredDates(p).length));
+}
+function pageMode() {
+  if(!shopSettings)return;
+  const set=(q,t)=>{const el=document.querySelector(q);if(el)el.textContent=t;};
+  if(!orderingOpen){
+    if(!shopSettings.registration_open){
+      document.querySelectorAll('a[href="register.html"],#register').forEach(e=>e.classList.add("hide"));
+      set(".wide-cta p","New registrations are paused. You can still browse the catalogue.");
+      set("#basketActionTitle","Saved on this device");
+      set("#basketActionDescription","Registration and new orders are currently paused.");
+      set(".notice","Browse the catalogue. New registrations and orders are paused here.");
+    }
+    return;
+  }
+  document.querySelectorAll('[data-lang="cart"]').forEach(e=>e.textContent=w("cart"));
+  document.querySelectorAll('a[data-lang="interest"]').forEach(e=>{e.textContent=w("view");e.href="#cart";});
+  document.querySelectorAll('a[href="register.html"],#register').forEach(e=>e.classList.add("hide"));
+  set("#about .text p","We supply farm products to families in Mancherial, Telangana. Choose your preferred delivery date and slot when requesting an order.");
+  set('[data-lang="how"]',"How to order");
+  const steps=[["1. Fill your basket","Choose products, pack sizes and quantities."],["2. Request your order","Check your delivery address, select a slot and wait for the farm to approve your request."],["3. Pay and track delivery","Pay using the details in My Account. Submit your receipt and follow delivery after verification."]];
+  document.querySelectorAll(".steps .step").forEach((step,i)=>{if(steps[i]){step.querySelector("h3").textContent=steps[i][0];step.querySelector("p").textContent=steps[i][1];}});
+  set(".wide-cta h2","Ready to request an order?");
+  set(".wide-cta p","Review quantities and choose a delivery slot before submitting.");
+  set("#cart .eyebrow","YOUR SELECTIONS");
+  set("#cart .panel p","Select available packs from the catalogue. Your basket is saved on this device.");
+  set("#account .panel p","Review order requests, payment details, receipts and delivery progress.");
+  set("#contact .panel:last-child p","Delivery fee: "+money(shopSettings.delivery_fee)+" · "+(shopSettings.delivery_slots||[]).join(" · ")+". The farm confirms your delivery before payment.");
+  set(".footergrid>div:last-child p","Photos are illustrative. Organic is the business name. No government organic certification is claimed.");
+  set("footer .container:last-child","© 2026 Devi Krupa Organic Farms · Mancherial, Telangana");
+  set(".trust span:nth-child(3)","🚚 Scheduled delivery");
+  if(!shopSettings.offer_text){document.querySelectorAll('#offers,a[href="#offers"]').forEach(e=>e.classList.add("hide"));}
+  else set("#offers .pill","Current offer");
+}
+function productDescription(p){
+ const d=(p.description||"").trim();
+ if(!orderingOpen)return d||"Product details and availability will be confirmed before launch.";
+ if(d==="Illustrative product picture. Size, price and stock are subject to confirmation at launch."||d==="Product details and availability will be confirmed before launch.")return "";
+ if(d==="Live chicken. Choose an owner-published preferred date. This is a pre-launch interest enquiry only.")return "Choose a published delivery date.";
+ return d;
+}
 function readBasket(){
  try{
   const rows=JSON.parse(localStorage.getItem(BASKET_KEY)||"[]");
@@ -73,24 +122,28 @@ function render(){
   render();
  }));
  const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery));
+ const readyProducts=new Set(catalog.variants.filter(v=>packReady(v,catalog.products.find(p=>p.id===v.product_id))).map(v=>v.product_id));
+ if(orderingOpen)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
  const count=document.querySelector("#productCount");
  if(count)count.textContent=visible.length+" "+(visible.length===1?"product":"products")+(searchQuery.trim()?" found":"");
  root.innerHTML=visible.map(p=>{
   const category=catalog.categories.find(c=>c.id===p.category_id);
-  const vs=catalog.variants.filter(v=>v.product_id===p.id);
+  const vs=catalog.variants.filter(v=>v.product_id===p.id&&(!orderingOpen||packReady(v,p)));
   const priced=vs.filter(v=>v.price!==null&&v.price!==undefined);
   const lowest=priced.length?Math.min(...priced.map(v=>Number(v.price))):null;
   const choices=vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.size)+' · '+esc(money(v.price))+'</option>').join("");
   const dates=p.requires_preferred_date?offeredDates(p):[];
-  const dateChooser=p.requires_preferred_date?'<label class="field preferred-date-label">Preferred date<select data-preferred-date="'+esc(p.id)+'" aria-label="Preferred date for '+esc(productName(p))+'" '+(dates.length?'':'disabled')+'><option value="">'+(dates.length?'Choose a date':'Dates will be announced')+'</option>'+dates.map(d=>'<option value="'+esc(d.available_on)+'">'+esc(readableDate(d.available_on))+'</option>').join("")+'</select></label><small class="date-note">'+(dates.length?'Owner-published dates · interest only':'The owner has not published dates yet')+'</small>':'';
+  const dateChooser=p.requires_preferred_date?'<label class="field preferred-date-label">Preferred date<select data-preferred-date="'+esc(p.id)+'" aria-label="Preferred date for '+esc(productName(p))+'" '+(dates.length?'':'disabled')+'><option value="">'+(dates.length?'Choose a date':'Dates will be announced')+'</option>'+dates.map(d=>'<option value="'+esc(d.available_on)+'">'+esc(readableDate(d.available_on))+'</option>').join("")+'</select></label><small class="date-note">'+(dates.length?(orderingOpen?'Select your delivery date':'Owner-published dates · interest only'):'The owner has not published dates yet')+'</small>':'';
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
-  return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(p.description||"Product details and availability will be confirmed before launch.")+'</p>'+dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>Sizes coming soon</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
+  return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ (choices||'<option>'+esc(orderingOpen?w('unavailable'):'Sizes coming soon')+'</option>')+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div></div></article>';
  }).join("")||'<div class="panel" role="status">No products match this filter. Choose another category or clear your search.</div>';
  hydrateProductPhotos();
  root.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
   const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
   if(!id||!catalog.variants.some(v=>v.id===id))return;
   const product=catalog.products.find(p=>p.id===button.dataset.add);
+  if(orderingOpen&&!packReady(catalog.variants.find(v=>v.id===id&&v.product_id===product?.id),product)){flash("This size is unavailable. Refresh the catalogue.");return;}
+  if(basket.length>=100&&!basket.some(row=>row.variant_id===id)){flash("Select up to 100 different sizes.");return;}
   const preferredDate=product?.requires_preferred_date?root.querySelector('[data-preferred-date="'+button.dataset.add+'"]')?.value||null:null;
   if(product?.requires_preferred_date&&!offeredDates(product).some(d=>d.available_on===preferredDate)){
    flash("Select one of the owner-published preferred dates for "+product.name_en+".");return;
@@ -103,7 +156,15 @@ function render(){
 }
 function renderBasket(){
  if(!cartRoot)return;
- basket=basket.filter(row=>catalog.variants.some(v=>v.id===row.variant_id));
+ if(orderingOpen){
+   const before=basket.length;
+   basket=basket.filter(row=>{
+     const v=catalog.variants.find(v=>v.id===row.variant_id);
+     const p=catalog.products.find(p=>p.id===v?.product_id);
+     return packReady(v,p)&&(!p.requires_preferred_date||offeredDates(p).some(d=>d.available_on===row.preferred_date));
+   });
+   if(before!==basket.length){persist();flash("Unavailable packs or dates were removed. Review the basket before submitting.");}
+ }else basket=basket.filter(row=>catalog.variants.some(v=>v.id===row.variant_id));
  cartRoot.innerHTML=basket.length?basket.map(row=>{
   const variant=catalog.variants.find(v=>v.id===row.variant_id);
   const product=catalog.products.find(p=>p.id===variant.product_id);
@@ -115,7 +176,7 @@ function renderBasket(){
   const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(row)row.quantity=n;persist();
  }));
  const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
- if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen);}
+ if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen||shopSettings?.registration_open===false);}
  const checkout=document.querySelector("#checkoutSelected");if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length);
  if(orderingOpen){const mode=document.querySelector("#basketMode"),title=document.querySelector("#basketActionTitle"),desc=document.querySelector("#basketActionDescription"),advice=document.querySelector("#catalogueAdvice");if(mode)mode.textContent="Order requests open · owner approval required";if(title)title.textContent="Request an order";if(desc)desc.textContent="Review selected products, delivery details and the total. Wait for owner approval before making any payment.";if(advice)advice.textContent="Product photos are illustrative. Adding a product selects it for your order request; no payment is taken here.";}
 }
@@ -126,21 +187,23 @@ if(searchInput)searchInput.addEventListener("input",event=>{
 });
 async function init(){
  language=["en","te","hi"].includes(document.querySelector("#language")?.value)?document.querySelector("#language").value:"en";
- basket=readBasket();
+
  try{
   catalog=await fetchCatalog();
-  const settings=await readSettings();orderingOpen=!!settings.ordering_open;
+  const settings=await readSettings();shopSettings=settings;orderingOpen=storeIsOpen(settings);
+  BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
   const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;
   const hero=document.querySelector("[data-lang=hero]");if(hero&&settings.tagline&&language==="en")hero.textContent=settings.tagline;
   const contact=document.querySelector("#contact .panel p:nth-of-type(2)");if(contact&&(settings.phone||settings.email))contact.textContent=[settings.phone,settings.email].filter(Boolean).join(" · ");
   const notice=document.querySelector(".notice");if(notice)notice.innerHTML=orderingOpen?"<strong>ORDER REQUESTS OPEN:</strong> Request an order and wait for owner approval before paying.":"<strong>PRE-LAUNCH:</strong> Browse products and register your interest. Online orders and payment are not yet available.";
+  pageMode();
  }catch(e){
   console.error("Live catalogue unavailable",e);
   if(root)root.innerHTML='<div class="panel" role="alert">Live product catalogue is temporarily unavailable. Please try again later.</div>';
   if(catRoot)catRoot.innerHTML='<p>Categories are temporarily unavailable.</p>';
   if(cartRoot)cartRoot.innerHTML='<p>Interest list unavailable until catalogue loads.</p>';
  }
- window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(catalog.products.length){render();renderBasket();}});
+ window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(catalog.products.length){render();renderBasket();pageMode();}});
 }
 init();

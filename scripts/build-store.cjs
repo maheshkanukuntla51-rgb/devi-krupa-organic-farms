@@ -1,0 +1,40 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.resolve(__dirname, "..");
+const out = path.join(root, "dist");
+function canonicalStore(env) {
+  if (env.CONTEXT !== "production") return "";
+  if (!env.URL) throw Error("Missing Netlify production site URL");
+  const url = new URL(env.URL);
+  if (!["https:", "http:"].includes(url.protocol) || url.username || url.password ||
+      url.port || url.pathname !== "/" || url.search || url.hash ||
+      !url.hostname.includes(".") || /(^|\.)github\.io$/i.test(url.hostname)) {
+    throw Error("Invalid storefront URL");
+  }
+  url.protocol = "https:";
+  return url.origin;
+}
+function build() {
+  const origin = canonicalStore(process.env);
+  const pages = ["index","account","register","owner","delivery","checkout","payment"].map(n=>n+".html");
+  const modules = ["farm-core","farm-art","farm-menu","logo-live","daily-video","catalog-live",
+    "village-photos","owner-app","owner-payments","owner-launch","delivery-app","payment-app","checkout-app"].map(n=>n+".js");
+  const files = [...pages, ...modules, "portal.css"];
+  fs.rmSync(out, {recursive:true, force:true});
+  fs.mkdirSync(out);
+  for (const file of files) fs.copyFileSync(path.join(root,file),path.join(out,file));
+  fs.cpSync(path.join(root,"assets"),path.join(out,"assets"),{recursive:true});
+  const src=fs.readFileSync(path.join(root,"store-host.js"),"utf8");
+  if (!src.includes('export const storeOrigin = "";')) throw Error("Missing storefront origin placeholder");
+  fs.writeFileSync(path.join(out,"store-host.js"),src.replace('export const storeOrigin = "";','export const storeOrigin = '+JSON.stringify(origin)+';'));
+  // Check the actual published modules, including imports in HTML scripts.
+  for (const file of files) {
+    const body=fs.readFileSync(path.join(out,file),"utf8");
+    for (const [,name] of body.matchAll(/(?:from\s+|src=|href=)["'](?:\.\/)?([\w-]+\.(?:js|html|css))(?:[?#][^"']*)?["']/g)) {
+      if(!fs.existsSync(path.join(out,name)))throw Error(file+" references missing "+name);
+    }
+  }
+  console.log(origin ? "Production build for "+origin : "Preview build with checkout disabled");
+}
+module.exports = {canonicalStore};
+if (require.main === module) build();

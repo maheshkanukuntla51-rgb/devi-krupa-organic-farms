@@ -1,4 +1,5 @@
 import {supabase,$,esc,session,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
+import {isStoreHost} from "./store-host.js";
 const id=new URLSearchParams(location.search).get("order")||"";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"};
@@ -48,6 +49,6 @@ async function save(e){
  $("#receiptForm").reset();message("Receipt submitted. The owner will verify the actual credit. Do not pay again.");await load();
  }catch(e){message(err(e)+" If the connection was interrupted, refresh the order before retrying.","error");}finally{busy=false;setBusy(b,false);$("#refreshPayment").disabled=false;}
 }
-async function init(){if(!uuid.test(id)){block("Open an order from My Account to view its payment status.");return;}user=await session();if(!user){block("Sign in to your account to view this order.");const a=document.createElement("a");a.className="button";a.href="account.html?next="+encodeURIComponent("payment.html?order="+id);a.textContent="Sign in";$("#paymentLoading").append(document.createElement("p"),a);return;}await load();}
+async function init(){if(!isStoreHost()){block("Payments are unavailable on this preview. Open your order on the farm’s production website.");return;}if(!uuid.test(id)){block("Open an order from My Account to view its payment status.");return;}user=await session();if(!user){block("Sign in to your account to view this order.");const a=document.createElement("a");a.className="button";a.href="account.html?next="+encodeURIComponent("payment.html?order="+id);a.textContent="Sign in";$("#paymentLoading").append(document.createElement("p"),a);return;}await load();}
 $("#receiptForm").addEventListener("submit",save);
 $("#refreshPayment").addEventListener("click",()=>{if(!busy)load();});registerLogout();init().catch(e=>{block("Unable to open payment portal.");message(err(e),"error");});

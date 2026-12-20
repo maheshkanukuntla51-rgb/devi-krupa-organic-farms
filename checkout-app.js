@@ -1,5 +1,6 @@
 import {supabase,$,esc,session,readSettings,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
-const KEY="dko_interest_v1",REQUEST_KEY="dko_direct_request_v1";
+import {isStoreHost} from "./store-host.js";
+const KEY="dko_order_basket_v1",REQUEST_KEY="dko_direct_request_v1";
 let user=null,settings=null,lines=[],basketRaw="",total=null,busy=false,ready=false,requiredDate=null;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function block(text,link,label){const el=$("#checkoutLoading");el.textContent=text;el.classList.remove("hide");$("#checkoutContent").classList.add("hide");if(link){const a=document.createElement("a");a.href=link;a.className="button";a.textContent=label;el.append(document.createElement("p"),a);}}
@@ -14,7 +15,7 @@ function requestId(args){
 }
 async function load(){
  settings=await readSettings();
- if(!settings.ordering_open){block("Ordering is closed for pre-launch. You can still browse products and save your interest; no order or payment is created.","./#products","Browse farm products");return;}
+ if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");return;}
  user=await session();if(!user){block("Sign in to request an order. No payment will be requested until approval.","account.html?next=checkout.html","Sign in / create account");return;}
  lines=readBasket();if(!lines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
  const [catalog,methods,profile]=await Promise.all([fetchCatalog(),supabase.rpc("direct_payment_methods"),supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code").eq("id",user.id).maybeSingle()]);
@@ -22,7 +23,7 @@ async function load(){
  const p=profile.data||{};const errors=[];let subtotalPaise=0;const dates=new Set();
  $("#checkoutItems").innerHTML=lines.map(l=>{
   const v=catalog.variants.find(x=>x.id===l.variant_id),prod=catalog.products.find(x=>x.id===v?.product_id);
-  const amount=v?.price==null?null:Number(v.price),valid=!!(v&&prod&&prod.active&&prod.availability&&v.available&&amount!==null&&Number.isFinite(amount)&&amount>=0&&Math.abs(amount*100-Math.round(amount*100))<0.00001);
+  const amount=v?.price==null?null:Number(v.price),valid=!!(v&&prod&&prod.active&&prod.availability&&v.available&&amount!==null&&Number.isFinite(amount)&&amount>0&&Math.abs(amount*100-Math.round(amount*100))<0.00001);
   if(!valid)errors.push((prod?.name_en||"A selected product")+" is unavailable or unpriced.");else subtotalPaise+=Math.round(amount*100)*l.quantity;
   if(prod?.requires_preferred_date){if(!l.preferred_date||!catalog.dates.some(d=>d.product_id===prod.id&&d.available_on===l.preferred_date&&d.available_on>=todayIndia()))errors.push("Choose a current published date for "+prod.name_en+".");else dates.add(l.preferred_date);}
   return '<div class="item"><span><b>'+esc(prod?.name_en||"Unavailable product")+'</b><br>'+esc(v?.size||"")+' × '+esc(l.quantity)+(l.preferred_date?' · '+esc(readableDate(l.preferred_date)):'')+'</span><strong>'+esc(valid?money(amount*l.quantity):"Unavailable")+'</strong></div>';

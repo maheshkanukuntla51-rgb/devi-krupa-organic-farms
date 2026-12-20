@@ -1,3 +1,4 @@
+import {isStoreHost} from "./store-host.js";
 import {supabase,$,message,err,setBusy,validUpload} from "./farm-core.js";
 let current=null,loading=false;
 const nullable=s=>String(s||"").trim()||null;
@@ -6,6 +7,7 @@ const val=id=>nullable($("#"+id).value);
 function status(text){$("#paymentSetupStatus").textContent=text;}
 async function preview(path){const box=$("#qrCurrent");box.replaceChildren();if(!path){box.textContent="No QR image saved.";return;}try{const r=await supabase.storage.from("payment-qr").createSignedUrl(path,120);if(r.error)throw r.error;const img=document.createElement("img");img.src=r.data.signedUrl;img.alt="Saved receiving UPI QR";img.className="payment-qr";box.replaceChildren(img);}catch{box.textContent="QR preview unavailable. Refresh or upload a replacement.";}}
 export async function loadPaymentSettings(){
+ if(!isStoreHost()){status("Open Payment Settings on the production site to view or edit receiving details.");$("#receivingFields").disabled=true;$("#reloadPaymentSettings").disabled=true;return;}
  if(loading)return;loading=true;$("#receivingFields").disabled=true;status("Loading private receiving details…");
  try{const r=await supabase.from("direct_payment_settings").select("account_holder,bank_name,account_number,ifsc,upi_id,upi_enabled,bank_enabled,qr_path,updated_at").eq("id",1).single();if(r.error)throw r.error;current=r.data;
  for(const [id,key] of [["payeeName","account_holder"],["bankName","bank_name"],["bankAccount","account_number"],["bankIfsc","ifsc"],["upiId","upi_id"]])$("#"+id).value=current[key]||"";
@@ -29,7 +31,7 @@ async function save(e){
  loading=true;setBusy(b,true);$("#receivingFields").disabled=true;
  try{if(file){const path="qr/"+crypto.randomUUID()+"."+fileExts[file.type];const r=await supabase.storage.from("payment-qr").upload(path,file,{contentType:file.type,upsert:false});if(r.error)throw r.error;cfg.qr_path=path;}
  const r=await supabase.from("direct_payment_settings").update(cfg).eq("id",1).eq("updated_at",current.updated_at).select("id").maybeSingle();if(r.error)throw r.error;if(!r.data)throw Error("Receiving details changed elsewhere. Refresh before saving.");
- message("Payment settings saved. Ordering and payment activation have not changed.");
+ message("Payment settings saved. Ordering status has not changed.");
  }catch(e){message(err(e),"error");}finally{loading=false;setBusy(b,false);$("#receivingFields").disabled=false;}
  await loadPaymentSettings();
 }

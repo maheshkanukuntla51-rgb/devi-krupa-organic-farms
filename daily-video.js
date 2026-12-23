@@ -56,10 +56,13 @@ async function load(){
   if(card){
    const reading=Number(s.milk_test_reading);
    const published=s.milk_test_enabled&&s.milk_test_date===todayIndia()&&Number.isFinite(reading)&&reading>0&&reading<=100;
-   card.hidden=!published;
+   card.hidden=false;
    if(published){
     document.querySelector("#milkTestReading").textContent=reading.toLocaleString("en-IN",{maximumFractionDigits:2})+" °L";
     document.querySelector("#milkTestDate").textContent="Test date: "+s.milk_test_date;
+   }else{
+    document.querySelector("#milkTestReading").textContent="Not published yet";
+    document.querySelector("#milkTestDate").textContent="";
    }
   }
   const source=videoSource(s.daily_video_url);

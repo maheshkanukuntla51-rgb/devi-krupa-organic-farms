@@ -3,15 +3,28 @@
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
 <section id="anonymous"><div class="columns">
-<div class="card"><h2>Sign in</h2><form id="login" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><details style="margin-top:14px"><summary>Forgot your password?</summary><form id="passwordRecoveryRequest" class="form" style="margin-top:12px"><label class="field">Registered email<input type="email" name="email" autocomplete="email" required></label><button type="submit" class="button secondary">Send password reset link</button><p class="muted sm">Email delivery is subject to the configured provider’s limits.</p></form></details></div>
-<div class="card"><h2>Create account</h2><form id="signup" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Create one account only. If you already signed up, use Sign in and check your email before submitting another request.</p></form><details style="margin-top:14px"><summary>Already signed up but no verification email?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Request once only. A dedicated email service is required if the system-wide sending limit is reached.</p></form></details></div>
+<div class="card"><h2>Sign in</h2><form id="login" method="post" class="form"><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password<input name="password" type="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><details style="margin-top:14px"><summary>Forgot your password?</summary><form id="passwordRecoveryRequest" class="form" style="margin-top:12px"><label class="field">Registered email<input type="email" name="email" autocomplete="email" required></label><button type="submit" class="button secondary">Send password reset link</button><p class="muted sm">Email delivery is subject to the configured provider’s limits.</p></form></details></div>
+<div class="card"><h2>Create account</h2><form id="signup" method="post" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Already clicked your email link? Try signing in, even if the page failed to open. Each link works once.</p></form><details style="margin-top:14px"><summary>Need a new verification link?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Open only the newest link. If you’ve already verified your email, sign in with your password.</p></form></details></div>
 </div></section>
-<section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
+<section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
 <section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
 <div class="card"><div class="actions" style="justify-content:space-between"><h3>My saved pre-launch interest</h3><a class="button secondary" href="register.html">View / Edit interest</a></div><div id="savedInterest" aria-live="polite"><p class="muted">Loading your saved product choices…</p></div></div>
 <div class="card"><div class="actions"><h3>Your current orders</h3><a id="newOrderLink" class="button secondary hide" href="checkout.html">Request an order</a></div><p class="muted" id="ordersIntro">New order requests are closed here.</p><div id="orders"></div></div>
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><div id="subscriptions"></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
+<script>
+// Remember only the kind of return before the Auth client processes the fragment.
+const emailReturn=(()=>{
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const query=new URLSearchParams(location.search);
+ for(const params of [fragment,query]){
+  if(params.has("error")||params.has("error_code")){
+   return params.get("error_code")==="otp_expired"?"expired":"error";
+  }
+ }
+ return fragment.get("type")==="signup"?"signup":"";
+})();
+</script>
 <script type="module">
 import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings} from "./farm-core.js";
 const next=new URLSearchParams(location.search).get("next");
@@ -75,8 +88,40 @@ async function showSavedInterest(userId){
  }
 }
 
-async function show(){
+function prepareSignIn(email){
+ $("#login").elements.email.value=email;
+ $("#resendConfirmation").elements.email.value=email;
+ $("#resendConfirmation").closest("details").open=false;
+}
+function offerResend(email){
+ $("#resendConfirmation").elements.email.value=email;
+ $("#resendConfirmation").closest("details").open=true;
+ const link=document.createElement("a");
+ link.href="#resendConfirmation";
+ link.textContent="Request a new verification link";
+ $("#message").append(" ",link);
+}
+function explainReturn(kind,user){
+ if(kind==="expired"||kind==="error"){
+  // Never show raw provider errors or leave a failed callback on refresh.
+  const url=new URL(location.href);
+  url.hash="";
+  for(const key of ["error","error_code","error_description","error_uri"])url.searchParams.delete(key);
+  history.replaceState(history.state,"",url.pathname+url.search);
+  const reason=kind==="expired"?"This email link has expired or was already used.":"This email link couldn’t be opened.";
+  message(reason+(user?" Check the signed-in account below.":" Try signing in first. For password help, choose “Forgot your password?”"),"error");
+  if(!user)offerResend($("#login").elements.email.value);
+ }else if(kind==="signup"){
+  if(user?.email_confirmed_at){
+   message("Email verified. You’re signed in as "+user.email+".");
+  }else if(!user){
+   message("Please sign in with the email and password you used to register. If your email still needs verification, request a new link.","notice");
+  }
+ }
+}
+async function show(returnKind=""){
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
+if(returnKind)explainReturn(returnKind,user);
 if(!user)return;
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -94,7 +139,21 @@ try{const settings=await readSettings();if(storeIsOpen(settings)||!settings.regi
 await showSavedInterest(user.id);
 goNext();
 }
-$("#login").addEventListener("submit",async e=>{e.preventDefault();const b=e.target.querySelector("button"),fd=new FormData(e.target);setBusy(b,true);try{const {error}=await supabase.auth.signInWithPassword({email:fd.get("email"),password:fd.get("password")});if(error)throw error;message("Signed in.");await show();}catch(e){message(emailError(e),"error");}finally{setBusy(b,false)}});
+$("#login").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const b=e.target.querySelector("button"),fd=new FormData(e.target);
+ const email=String(fd.get("email")||"").trim();
+ setBusy(b,true);
+ try{
+  const {error}=await supabase.auth.signInWithPassword({email,password:fd.get("password")});
+  if(error)throw error;
+  message("Signed in.");
+  await show();
+ }catch(e){
+  message(emailError(e),"error");
+  if(e?.code==="email_not_confirmed")offerResend(email);
+ }finally{setBusy(b,false)}
+});
 $("#signup").addEventListener("submit",async e=>{
  e.preventDefault();
  const b=e.target.querySelector("button"),fd=new FormData(e.target),email=String(fd.get("email")||"").trim().toLowerCase();
@@ -118,7 +177,9 @@ $("#signup").addEventListener("submit",async e=>{
   if(error)throw error;
   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
   pauseEmailRequests(60*1000);
-  message(data.session?"Account created. You are signed in.":"Account request received. Check your email, including spam, for a confirmation link. Use Sign in if you have already verified your email.");
+  e.target.reset();
+  if(!data.session)prepareSignIn(email);
+  message(data.session?"Account created. You are signed in.":"Check your inbox or spam folder. Open the newest verification link once, then return here and sign in with your password, even if the link opened an error page.");
   await show();
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
@@ -142,7 +203,8 @@ $("#resendConfirmation").addEventListener("submit",async e=>{
   if(error)throw error;
   lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=false;
   pauseEmailRequests(60*1000);
-  message("If your account is awaiting verification, a confirmation email has been requested. Check your inbox and spam folder.");
+  prepareSignIn(email);
+  message("If your email needs verification, check your inbox or spam folder. Open the newest link once, then return here and sign in.");
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){
    lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
@@ -202,5 +264,5 @@ $("#setNewPassword").addEventListener("submit",async e=>{
  }catch(e){message(emailError(e),"error");}finally{setBusy(b,false)}
 });
 
-registerLogout();show();
+registerLogout();show(emailReturn);
 </script><script type="module" src="./logo-live.js"></script></body></html>

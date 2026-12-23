@@ -1,4 +1,4 @@
-import {readSettings} from "./farm-core.js";
+import {readSettings,todayIndia} from "./farm-core.js";
 
 const section=document.querySelector("#dailyVideoSection");
 const container=document.querySelector("#dailyVideoPlayer");
@@ -52,6 +52,16 @@ async function load(){
  if(!section||!container)return;
  try{
   const s=await readSettings();
+  const card=document.querySelector("#milkTestCard");
+  if(card){
+   const reading=Number(s.milk_test_reading);
+   const published=s.milk_test_enabled&&s.milk_test_date===todayIndia()&&Number.isFinite(reading)&&reading>0&&reading<=100;
+   card.hidden=!published;
+   if(published){
+    document.querySelector("#milkTestReading").textContent=reading.toLocaleString("en-IN",{maximumFractionDigits:2})+" °L";
+    document.querySelector("#milkTestDate").textContent="Test date: "+s.milk_test_date;
+   }
+  }
   const source=videoSource(s.daily_video_url);
   if(!s.daily_video_enabled||!source){
    if(updated)updated.textContent="Coming soon";

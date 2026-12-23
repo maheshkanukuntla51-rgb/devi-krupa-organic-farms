@@ -150,7 +150,7 @@ async function saveProduct(e){
  }finally{setBusy(btn,false);}
 }
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
-function formSettings(s){S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("deliverySlots").value=(s.delivery_slots||[]).join("\n");updateStoreStatus(s.ordering_open);S("trialPrice").value=s.trial_price??"";S("monthPrice").value=s.monthly_price??"";S("yearPrice").value=s.annual_price??"";S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
+function formSettings(s){formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("deliverySlots").value=(s.delivery_slots||[]).join("\n");updateStoreStatus(s.ordering_open);S("trialPrice").value=s.trial_price??"";S("monthPrice").value=s.monthly_price??"";S("yearPrice").value=s.annual_price??"";S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 
 const LOGO_BUCKET="product-images";
 const LOGO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/product-images/branding/";
@@ -569,6 +569,23 @@ S("reload").addEventListener("click",loadCatalog);
 S("productForm").addEventListener("submit",saveProduct);
 S("deactivate").addEventListener("click",deactivate);
 S("preferredDateForm").addEventListener("submit",addPreferredDate);
+function formMilkTest(s){
+ S("milkReading").value=s.milk_test_reading??"";
+ S("milkDate").value=s.milk_test_date||todayIndia();
+ S("milkEnabled").checked=!!s.milk_test_enabled;
+}
+async function saveMilkTest(e){
+ e.preventDefault();const b=e.target.querySelector('button[type="submit"]');setBusy(b,true);
+ try{
+ const enabled=S("milkEnabled").checked, raw=val("milkReading"), reading=raw===""?null:Number(raw), date=val("milkDate")||null;
+ if(reading!==null&&(!Number.isFinite(reading)||reading<=0||reading>100))throw new Error("Enter a valid lactometer reading between 0 and 100.");
+ if(enabled&&(reading===null||date!==todayIndia()))throw new Error("Enter the actual reading and today's date to publish.");
+ const result=await supabase.from("settings").update({milk_test_reading:reading,milk_test_date:date,milk_test_enabled:enabled}).eq("id",1).select("id").single();
+ if(result.error)throw result.error;
+ settings=await readSettings();formMilkTest(settings);message(enabled?"Today's milk test published.":"Milk test saved and hidden.");
+ }catch(e){message(err(e),"error");}finally{setBusy(b,false);}
+}
+S("milkTestForm").addEventListener("submit",saveMilkTest);
 S("settingsForm").addEventListener("submit",saveSettings);
 S("logoForm").addEventListener("submit",saveLogo);
 S("resetLogo").addEventListener("click",resetLogo);

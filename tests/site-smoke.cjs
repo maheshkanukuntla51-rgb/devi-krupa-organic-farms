@@ -307,7 +307,8 @@ test('owner has searchable catalogue, optional photos, pack sizes and prelaunch 
  assert.match(logic,/p_product_id:selected/);
  assert.match(logic,/p_sizes:sizes/);
  assert.match(logic,/data-size/);
- assert.match(logic,/p_new_available:S\("newAvailable"\)\.checked/);
+ assert.match(logic,/p_new_available:newPrice>0&&S\("newAvailable"\)\.checked/);
+ assert.match(logic,/available:price>0&&row\.querySelector\("\[data-availability\]"\)\.checked/);
  assert.match(logic,/validUpload\(pendingFile/);
  assert.doesNotMatch(logic,/from\("products"\)\.update\(payload\)/);
  assert.match(css,/\.owner-variant-row/);
@@ -416,7 +417,9 @@ test('production hosting is restricted to the configured Netlify production buil
 test('live orders use an independent basket and only available sizes',()=>{
  const shop=read('catalog-live.js');
  assert.match(shop,/orderingOpen\?"dko_order_basket_v1":"dko_interest_v1"/);
- assert.match(shop,/!orderingOpen\|\|packReady\(v,p\)/);
+ assert.match(shop,/const vs=catalog\.variants\.filter\(v=>v\.product_id===p\.id&&packReady\(v,p\)\)/);
+ assert.match(shop,/p\.availability && v\?\.available && Number\(v\.price\)>0/);
+ assert.doesNotMatch(shop,/!orderingOpen\|\|packReady\(v,p\)/);
  assert.match(read('checkout-app.js'),/KEY="dko_order_basket_v1"/);
 });
 console.log('Smoke checks passed:',assertions);

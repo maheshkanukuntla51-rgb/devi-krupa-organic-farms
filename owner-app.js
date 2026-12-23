@@ -73,7 +73,7 @@ function editProduct(id,scrollToEditor=false){
   '<div class="item owner-variant-row" data-variant-id="'+esc(v.id)+'">'+
   '<label class="field">Pack size<input data-size type="text" required maxlength="80" value="'+esc(v.size)+'"></label>'+
   '<label class="field">Price (₹)<input type="number" step=".01" min="0" placeholder="Not priced" value="'+esc(v.price??"")+'" data-price></label>'+
-  '<label class="field"><span>Available</span><input type="checkbox" '+(v.available?"checked":"")+' data-availability></label>'+
+  '<label class="field"><span>Show to customers (priced packs only)</span><input type="checkbox" '+(v.available?"checked":"")+' data-availability></label>'+
   '</div>').join(""):'<p class="muted">Add at least one size below to create the product.</p>';
  if(scrollToEditor)S("productForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -113,7 +113,7 @@ async function saveProduct(e){
     price=numberOrNull(row.querySelector("[data-price]").value,"Size price");
    if(!name)throw Error("Pack size cannot be empty.");
    return {id:row.dataset.variantId,size:name,price,
-    available:price!==null&&row.querySelector("[data-availability]").checked};
+    available:price>0&&row.querySelector("[data-availability]").checked};
   });
   const newSize=val("newSize"),newPrice=numberOrNull(val("newPrice"),"New size price");
   if(!selected&&!newSize)throw Error("Choose a size for your new product.");
@@ -134,7 +134,7 @@ async function saveProduct(e){
   const response=await supabase.rpc("save_owner_catalog_product",{
    p_product_id:selected,p_product:payload,p_sizes:sizes,
    p_new_size:newSize||null,p_new_price:newPrice,
-   p_new_available:S("newAvailable").checked
+   p_new_available:newPrice>0&&S("newAvailable").checked
   });
   if(response.error)throw response.error;
   uploadedPath=null;

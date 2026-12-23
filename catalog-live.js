@@ -121,14 +121,14 @@ function render(){
   selected=b.dataset.filter;
   render();
  }));
- const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery));
+ const visible=catalog.products.filter(p=>p.active&&catalog.variants.some(v=>v.product_id===p.id&&packReady(v,p))&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery));
  const readyProducts=new Set(catalog.variants.filter(v=>packReady(v,catalog.products.find(p=>p.id===v.product_id))).map(v=>v.product_id));
  if(orderingOpen)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
  const count=document.querySelector("#productCount");
  if(count)count.textContent=visible.length+" "+(visible.length===1?"product":"products")+(searchQuery.trim()?" found":"");
  root.innerHTML=visible.map(p=>{
   const category=catalog.categories.find(c=>c.id===p.category_id);
-  const vs=catalog.variants.filter(v=>v.product_id===p.id&&(!orderingOpen||packReady(v,p)));
+  const vs=catalog.variants.filter(v=>v.product_id===p.id&&packReady(v,p));
   const priced=vs.filter(v=>v.price!==null&&v.price!==undefined);
   const lowest=priced.length?Math.min(...priced.map(v=>Number(v.price))):null;
   const choices=vs.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.size)+' · '+esc(money(v.price))+'</option>').join("");
@@ -142,7 +142,7 @@ function render(){
   const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
   if(!id||!catalog.variants.some(v=>v.id===id))return;
   const product=catalog.products.find(p=>p.id===button.dataset.add);
-  if(orderingOpen&&!packReady(catalog.variants.find(v=>v.id===id&&v.product_id===product?.id),product)){flash("This size is unavailable. Refresh the catalogue.");return;}
+  if(!packReady(catalog.variants.find(v=>v.id===id&&v.product_id===product?.id),product)){flash("This size is unavailable. Refresh the catalogue.");return;}
   if(basket.length>=100&&!basket.some(row=>row.variant_id===id)){flash("Select up to 100 different sizes.");return;}
   const preferredDate=product?.requires_preferred_date?root.querySelector('[data-preferred-date="'+button.dataset.add+'"]')?.value||null:null;
   if(product?.requires_preferred_date&&!offeredDates(product).some(d=>d.available_on===preferredDate)){
@@ -156,7 +156,7 @@ function render(){
 }
 function renderBasket(){
  if(!cartRoot)return;
- if(orderingOpen){
+ {
    const before=basket.length;
    basket=basket.filter(row=>{
      const v=catalog.variants.find(v=>v.id===row.variant_id);
@@ -164,7 +164,7 @@ function renderBasket(){
      return packReady(v,p)&&(!p.requires_preferred_date||offeredDates(p).some(d=>d.available_on===row.preferred_date));
    });
    if(before!==basket.length){persist();flash("Unavailable packs or dates were removed. Review the basket before submitting.");}
- }else basket=basket.filter(row=>catalog.variants.some(v=>v.id===row.variant_id));
+ }
  cartRoot.innerHTML=basket.length?basket.map(row=>{
   const variant=catalog.variants.find(v=>v.id===row.variant_id);
   const product=catalog.products.find(p=>p.id===variant.product_id);

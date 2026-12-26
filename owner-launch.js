@@ -1,4 +1,4 @@
-import {supabase, $, esc, money, err, message} from "./farm-core.js";
+import {supabase, $, esc, money, err, message, readSettings, todayIndia} from "./farm-core.js";
 import {isStoreHost, storeOrigin} from "./store-host.js";
 
 export function readinessRows(r) {
@@ -55,6 +55,10 @@ export async function refreshLaunch() {
     if(error)throw error;
     if(typeof data?.open!=="boolean")throw Error("Missing store status.");
     show(data);
+    const settings=await readSettings();
+    $("#plannedLaunchDate").value=settings.planned_launch_date||"";
+    $("#saveLaunchPlan").disabled=false;
+    $("#launchPlanStatus").textContent=settings.planned_launch_date?"Saved planned date: "+settings.planned_launch_date:"No launch date selected.";
   } catch(e) {
     $("#launchSummary").textContent="Could not check the store. Refresh to retry.";
     message(err(e),"error");
@@ -77,6 +81,7 @@ async function changeOrdering() {
   finally {busy=false;await refreshLaunch();}
 }
 export function initLaunch() {
+  $("#launchPlanForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("#saveLaunchPlan");const date=$("#plannedLaunchDate").value||null;if(date&&date<todayIndia()){message("Choose today or a future launch date.","error");return;}b.disabled=true;try{const {data,error}=await supabase.from("settings").update({planned_launch_date:date}).eq("id",1).select("planned_launch_date").single();if(error)throw error;$("#launchPlanStatus").textContent=data.planned_launch_date?"Saved planned date: "+data.planned_launch_date:"Launch date cleared.";message("Launch plan saved. Ordering and payment status unchanged.");}catch(e){message(err(e),"error");}finally{b.disabled=false;}});
   $("#refreshLaunch").addEventListener("click",refreshLaunch);
   $("#storeAction").addEventListener("click",changeOrdering);
   $("#launchConfirm").addEventListener("change",updateAction);

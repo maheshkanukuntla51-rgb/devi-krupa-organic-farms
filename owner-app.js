@@ -421,10 +421,11 @@ async function addPreferredDate(e){
 }
 
 
+const planLabel=p=>({trial_7:"7-day trial",monthly_30:"30-day plan",quarterly:"Quarterly",occasional:"Occasional"}[p]||"Not selected");
 function registrationSearchText(r,p){
  const choices=(regInterestMap.get(r.id)||[]).map(x=>x.label).join(" ");
  return [p.first_name,p.last_name,p.email,p.phone,r.delivery_address,r.area,r.pin_code,
-  r.response,r.comments,choices].filter(Boolean).join(" ").toLowerCase();
+  r.response,r.comments,planLabel(r.plan_preference),choices].filter(Boolean).join(" ").toLowerCase();
 }
 function renderRegistrations(){
  const filter=val("registrationSearch").toLowerCase();
@@ -435,7 +436,7 @@ function renderRegistrations(){
   '</b> pre-launch registrations shown'+(target?' · target <b>'+target+'</b>':'')+
   ' · <b>'+regRows.filter(r=>r.response==="interested").length+'</b> reconfirmed as interested</p>';
  S("registrationTable").innerHTML=visibleRegRows.length?
-  '<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Requested products and preferred dates</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+
+  '<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Requested products and preferred dates</th><th>Plan preference</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+
   visibleRegRows.map(r=>{
    const pr=pmap.get(r.user_id)||{};
    const interests=(regInterestMap.get(r.id)||[]).map(i=>i.label);
@@ -444,9 +445,10 @@ function renderRegistrations(){
     '<br><small>'+esc(r.delivery_address)+'</small></td>'+
     '<td>'+esc(r.area)+'<br>'+esc(r.pin_code)+'</td>'+
     '<td>'+esc(interests.join(", ")||"None saved")+'</td>'+
+    '<td>'+esc(planLabel(r.plan_preference))+'</td>'+
     '<td>'+esc(r.response||"Not reconfirmed")+'</td>'+
-    '<td><button type="button" class="button secondary sm" data-file="'+esc(r.document_path)+
-    '" data-bucket="registration-documents">Document</button>'+
+    '<td>'+(r.document_path?'<button type="button" class="button secondary sm" data-file="'+esc(r.document_path)+
+    '" data-bucket="registration-documents">Document</button>':"No document required")+
     (r.location_path?'<br><button type="button" class="button secondary sm" data-file="'+esc(r.location_path)+
       '" data-bucket="location-files">Location</button>':"")+
     (r.maps_url?'<br><a target="_blank" rel="noopener noreferrer" href="'+esc(r.maps_url)+'">Google Maps</a>':"")+
@@ -494,7 +496,7 @@ function safeCell(value){
 }
 function exportCSV(){
  if(!visibleRegRows.length)return;
- const header=["Name","Email","Phone","Address","Area","PIN","Products and sizes","Preferred dates","Response","Registered"];
+ const header=["Name","Email","Phone","Address","Area","PIN","Products and sizes","Preferred dates","Plan preference","Response","Registered"];
  const pmap=new Map(profiles.map(p=>[p.id,p]));
  const rows=visibleRegRows.map(r=>{
   const p=pmap.get(r.user_id)||{},interest=regInterestMap.get(r.id)||[];
@@ -502,7 +504,7 @@ function exportCSV(){
    r.delivery_address,r.area,r.pin_code,
    interest.map(i=>i.product+" / "+i.size+" × "+i.quantity).join("; "),
    interest.filter(i=>i.date).map(i=>i.product+" / "+i.size+": "+i.date).join("; "),
-   r.response||"Not reconfirmed",r.registered_at];
+   planLabel(r.plan_preference),r.response||"Not reconfirmed",r.registered_at];
  });
  const content="\uFEFF"+[header,...rows].map(row=>row.map(safeCell).join(",")).join("\r\n");
  const blob=new Blob([content],{type:"text/csv;charset=utf-8"});

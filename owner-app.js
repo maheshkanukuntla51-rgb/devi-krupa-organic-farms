@@ -442,6 +442,14 @@ function renderRegistrations(){
  S("registrationStats").innerHTML='<p><b>'+visibleRegRows.length+'</b> of <b>'+regRows.length+
   '</b> pre-launch registrations shown'+(target?' · target <b>'+target+'</b>':'')+
   ' · <b>'+regRows.filter(r=>r.response==="interested").length+'</b> reconfirmed as interested</p>';
+ const planCounts=new Map(),areaCounts=new Map();
+ for(const r of visibleRegRows){
+  const plan=planLabel(r.plan_preference),area=[r.area,r.pin_code].filter(Boolean).join(" / ")||"Unspecified";
+  planCounts.set(plan,(planCounts.get(plan)||0)+1);
+  areaCounts.set(area,(areaCounts.get(area)||0)+1);
+ }
+ const summary=(counts)=>Array.from(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([name,count])=>esc(name)+" ("+count+")").join(" · ")||"None";
+ S("registrationStats").innerHTML+='<p><b>Plan demand:</b> '+summary(planCounts)+'</p><p><b>Area / PIN demand:</b> '+summary(areaCounts)+'</p><p class="muted sm">Counts reflect visible registrations, not paid subscriptions or confirmed service areas.</p>';
  S("registrationTable").innerHTML=visibleRegRows.length?
   '<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Requested products and preferred dates</th><th>Plan preference</th><th>Current price estimate</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+
   visibleRegRows.map(r=>{

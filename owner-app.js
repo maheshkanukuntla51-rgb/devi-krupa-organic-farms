@@ -357,7 +357,8 @@ async function loadDateSchedule(){
   S("newPreferredDate").min=todayIndia();
   S("preferredDateList").innerHTML=eligible.length?eligible.map(p=>{
    const dates=catalog.dates.filter(d=>d.product_id===p.id);
-   return '<h3 style="margin:16px 0 8px">'+esc(p.name_en)+'</h3>'+
+   const batch=/^(mutton|fish)$/i.test(p.name_en)?'<fieldset style="margin:8px 0;padding:12px"><legend>Publish delivery weekdays for '+esc(p.name_en)+'</legend><p class="muted sm">Choose weekdays to add dates for the next 28 days. Existing dates are retained; remove unwanted dates below.</p>'+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((day,i)=>'<label style="display:inline-block;margin:6px"><input type="checkbox" data-weekday="'+i+'" '+([0,3].includes(i)?"checked":"")+'> '+day+'</label>').join("")+'<button type="button" class="button secondary" data-publish-weekdays="'+esc(p.id)+'">Publish selected weekdays</button></fieldset>':"";
+   return '<h3 style="margin:16px 0 8px">'+esc(p.name_en)+'</h3>'+batch+
      (dates.length?dates.map(d=>
        '<div class="item" style="flex-wrap:wrap"><span>'+esc(readableDate(d.available_on))+
        (d.available_on<todayIndia()?' · Past':'')+' · '+affectedCount(d)+' customer request(s)</span>'+
@@ -366,6 +367,17 @@ async function loadDateSchedule(){
        '<button type="button" class="button secondary" data-remove-date="'+esc(d.id)+'">Remove</button></div>'
       ).join(""):'<p class="muted">No preferred dates published.</p>');
   }).join(""):'<p class="muted">Mark a product as requiring a preferred date under Products & Prices first.</p>';
+  S("preferredDateList").querySelectorAll("[data-publish-weekdays]").forEach(b=>b.addEventListener("click",async()=>{
+   const days=Array.from(b.closest("fieldset").querySelectorAll("[data-weekday]:checked")).map(x=>Number(x.dataset.weekday));
+   if(!days.length){message("Select at least one weekday.","error");return;}
+   const existing=new Set(catalog.dates.filter(d=>d.product_id===b.dataset.publishWeekdays).map(d=>d.available_on));
+   const start=new Date(todayIndia()+"T00:00:00Z"), rows=[];
+   for(let i=0;i<28;i++){const d=new Date(start.getTime()+i*86400000),date=d.toISOString().slice(0,10);if(days.includes(d.getUTCDay())&&!existing.has(date))rows.push({product_id:b.dataset.publishWeekdays,available_on:date});}
+   if(!rows.length){message("All selected dates are already published.");return;}
+   if(!confirm("Publish "+rows.length+" additional dates? Existing dates will be retained."))return;
+   setBusy(b,true);
+   try{const result=await supabase.from("product_available_dates").insert(rows);if(result.error)throw result.error;await loadDateSchedule();message("Delivery dates published.");}catch(e){message(err(e),"error");setBusy(b,false);}
+  }));
   S("preferredDateList").querySelectorAll("[data-change-date]").forEach(b=>b.addEventListener("click",async()=>{
    const field=S("preferredDateList").querySelector('[data-edit-date="'+b.dataset.changeDate+'"]');
    const changed=field?.value;

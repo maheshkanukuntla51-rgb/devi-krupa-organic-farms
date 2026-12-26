@@ -427,6 +427,13 @@ function registrationSearchText(r,p){
  return [p.first_name,p.last_name,p.email,p.phone,r.delivery_address,r.area,r.pin_code,
   r.response,r.comments,planLabel(r.plan_preference),choices].filter(Boolean).join(" ").toLowerCase();
 }
+function registrationEstimate(r){
+ const items=regInterestMap.get(r.id)||[];
+ if(!items.length||items.some(i=>i.linePaise===null))return {subtotal:null,plan:null};
+ const subtotal=items.reduce((sum,i)=>sum+i.linePaise,0)/100;
+ const days={trial_7:7,monthly_30:30,quarterly:90}[r.plan_preference];
+ return {subtotal,plan:days&&!items.some(i=>i.dateRestricted)?Math.round(subtotal*100)*days/100:null};
+}
 function renderRegistrations(){
  const filter=val("registrationSearch").toLowerCase();
  const pmap=new Map(profiles.map(p=>[p.id,p]));
@@ -436,16 +443,17 @@ function renderRegistrations(){
   '</b> pre-launch registrations shown'+(target?' · target <b>'+target+'</b>':'')+
   ' · <b>'+regRows.filter(r=>r.response==="interested").length+'</b> reconfirmed as interested</p>';
  S("registrationTable").innerHTML=visibleRegRows.length?
-  '<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Requested products and preferred dates</th><th>Plan preference</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+
+  '<table><thead><tr><th>Customer</th><th>Area / PIN</th><th>Requested products and preferred dates</th><th>Plan preference</th><th>Current price estimate</th><th>Response</th><th>Attachments</th></tr></thead><tbody>'+
   visibleRegRows.map(r=>{
    const pr=pmap.get(r.user_id)||{};
-   const interests=(regInterestMap.get(r.id)||[]).map(i=>i.label);
+   const interests=(regInterestMap.get(r.id)||[]).map(i=>i.label), estimate=registrationEstimate(r);
    return '<tr><td>'+esc([pr.first_name,pr.last_name].filter(Boolean).join(" "))+
     '<br>'+esc(pr.email||"")+'<br>'+esc(pr.phone||"")+
     '<br><small>'+esc(r.delivery_address)+'</small></td>'+
     '<td>'+esc(r.area)+'<br>'+esc(r.pin_code)+'</td>'+
     '<td>'+esc(interests.join(", ")||"None saved")+'</td>'+
     '<td>'+esc(planLabel(r.plan_preference))+'</td>'+
+    '<td>'+esc(estimate.subtotal===null?"Unavailable":money(estimate.subtotal)+" per selected set")+(estimate.plan===null?"":'<br><small>'+esc(money(estimate.plan)+" if delivered daily")+'</small>')+'<br><small>Estimate only; not payable</small></td>'+
     '<td>'+esc(r.response||"Not reconfirmed")+'</td>'+
     '<td>'+(r.document_path?'<button type="button" class="button secondary sm" data-file="'+esc(r.document_path)+
     '" data-bucket="registration-documents">Document</button>':"No document required")+
@@ -466,7 +474,7 @@ async function loadRegistrations(){
    supabase.from("registrations").select("*").order("registered_at",{ascending:false}),
    supabase.from("profiles").select("id,first_name,last_name,email,phone"),
    supabase.from("interest_lines").select("registration_id,variant_id,quantity,preferred_date"),
-   supabase.from("variants").select("id,product_id,size")
+   supabase.from("variants").select("id,product_id,size,price,available")
   ]);
   for(const r of [reg,p,lines,vs])if(r.error)throw r.error;
   regRows=reg.data||[];
@@ -480,7 +488,7 @@ async function loadRegistrations(){
    const label=name+" / "+(v?.size||"Size unavailable")+" × "+l.quantity+
     (l.preferred_date?" · Preferred "+readableDate(l.preferred_date):"");
    const list=regInterestMap.get(l.registration_id)||[];
-   list.push({label,product:name,size:v?.size||"",quantity:l.quantity,date:l.preferred_date||""});
+   list.push({label,product:name,size:v?.size||"",quantity:l.quantity,date:l.preferred_date||"",dateRestricted:!p||!!p.requires_preferred_date||!!l.preferred_date,linePaise:v?.available&&p?.active&&Number(v.price)>0&&Number(l.quantity)>0?Math.round(Number(v.price)*100)*Number(l.quantity):null});
    regInterestMap.set(l.registration_id,list);
   }
   renderRegistrations();
@@ -496,7 +504,7 @@ function safeCell(value){
 }
 function exportCSV(){
  if(!visibleRegRows.length)return;
- const header=["Name","Email","Phone","Address","Area","PIN","Products and sizes","Preferred dates","Plan preference","Response","Registered"];
+ const header=["Name","Email","Phone","Address","Area","PIN","Products and sizes","Preferred dates","Plan preference","Current selected set estimate INR","Conditional daily plan estimate INR","Response","Registered"];
  const pmap=new Map(profiles.map(p=>[p.id,p]));
  const rows=visibleRegRows.map(r=>{
   const p=pmap.get(r.user_id)||{},interest=regInterestMap.get(r.id)||[];
@@ -504,7 +512,7 @@ function exportCSV(){
    r.delivery_address,r.area,r.pin_code,
    interest.map(i=>i.product+" / "+i.size+" × "+i.quantity).join("; "),
    interest.filter(i=>i.date).map(i=>i.product+" / "+i.size+": "+i.date).join("; "),
-   planLabel(r.plan_preference),r.response||"Not reconfirmed",r.registered_at];
+   planLabel(r.plan_preference),registrationEstimate(r).subtotal??"",registrationEstimate(r).plan??"",r.response||"Not reconfirmed",r.registered_at];
  });
  const content="\uFEFF"+[header,...rows].map(row=>row.map(safeCell).join(",")).join("\r\n");
  const blob=new Blob([content],{type:"text/csv;charset=utf-8"});

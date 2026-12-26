@@ -5,7 +5,7 @@
 <section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="tabs" id="tabs"><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports</button></div>
 <div id="tab-launch" class="tabpanel hide">
  <section class="card launch-panel">
-  <div class="launch-heading"><div><h2>Open or pause orders</h2><p id="launchSummary" role="status">Checking saved settings…</p></div>
+  <div class="launch-heading"><div><h2>Owner-controlled business launch</h2><p class="muted">Registration targets are planning goals only. Reaching a target does not automatically open orders or collect payments. Review readiness and manually open ordering when you are ready.</p><p id="launchSummary" role="status">Checking saved settings…</p></div>
   <button type="button" id="refreshLaunch" class="button secondary">Refresh checks</button></div>
   <div id="launchChecks"></div>
   <div id="launchDates" class="actions hide"><span id="launchDatesText"></span><button type="button" class="button secondary" data-setup="dates">Preferred Dates</button></div>
@@ -13,7 +13,7 @@
     <strong id="launchHost"></strong>
     <p id="launchAuth" class="sm muted"></p>
     <p class="muted hide" id="pauseHint">Pausing stops new requests and approvals. Previously approved orders can still be paid, reviewed and delivered.</p>
-    <label class="field payment-check hide" id="confirmRow"><input type="checkbox" id="launchConfirm">I checked the receiving details, delivery coverage, sign-in and file uploads. I am ready to take orders.</label>
+    <label class="field payment-check hide" id="confirmRow"><input type="checkbox" id="launchConfirm">I checked receiving details, delivery coverage, sign-in and file uploads. I understand opening orders does not automatically approve subscriptions or authorize payment collection.</label>
     <button type="button" id="storeAction" class="button" disabled>Open ordering</button>
   </div>
  </section>

@@ -1,3 +1,4 @@
+import {deliveryCharge,morningWindow,upcomingSlots,shiftDate} from "./plan-billing.js?v=20261227e";
 import {esc,money,fetchCatalog,readSettings,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {villagePhoto} from "./village-photos.js";
@@ -43,14 +44,14 @@ function pageMode() {
   document.querySelectorAll('a[href="register.html"],#register').forEach(e=>e.classList.add("hide"));
   set("#about .text p","We supply farm products to families in Mancherial, Telangana. Choose your preferred delivery date and slot when requesting an order.");
   set('[data-lang="how"]',"How to order");
-  const steps=[["1. Fill your basket","Choose products, pack sizes and quantities."],["2. Request your order","Check your delivery address, select a slot and wait for the farm to approve your request."],["3. Pay and track delivery","Pay using the details in My Account. Submit your receipt and follow delivery after verification."]];
+  const steps=[["1. Fill your basket","Choose products, pack sizes and quantities."],["2. Request your order","Choose a time for one delivery or get free morning delivery with a prepaid plan. Wait for farm approval."],["3. Pay and track delivery","Pay using the details in My Account. Submit your receipt and follow delivery after verification."]];
   document.querySelectorAll(".steps .step").forEach((step,i)=>{if(steps[i]){step.querySelector("h3").textContent=steps[i][0];step.querySelector("p").textContent=steps[i][1];}});
   set(".wide-cta h2","Ready to request an order?");
-  set(".wide-cta p","Review quantities and choose a delivery slot before submitting.");
+  set(".wide-cta p","Choose one delivery or a prepaid morning plan.");
   set("#cart .eyebrow","YOUR SELECTIONS");
   set("#cart .panel p","Select available packs from the catalogue. Your basket is saved on this device.");
   set("#account .panel p","Review order requests, payment details, receipts and delivery progress.");
-  set("#contact .panel:last-child p","Delivery fee: "+money(shopSettings.delivery_fee)+" · "+(shopSettings.delivery_slots||[]).join(" · ")+". The farm confirms your delivery before payment.");
+  set("#contact .panel:last-child p","Prepaid plans include morning delivery from "+morningWindow(shopSettings)+" IST. One-time orders have "+(shopSettings.delivery_slot_minutes||60)+"-minute slots and a standard fee of "+money(shopSettings.delivery_fee)+". Review your final fee at checkout.");
   set(".footergrid>div:last-child p","Photos are illustrative. Organic is the business name. No government organic certification is claimed.");
   set("footer .container:last-child","© 2026 Devi Krupa Organic Farms · Mancherial, Telangana");
   set(".trust span:nth-child(3)","🚚 Scheduled delivery");
@@ -156,6 +157,21 @@ function render(){
   persist();renderBasket();flash(w("added"));
  }));
 }
+function showDeliveryEstimate(){
+ const hint=document.querySelector("#oneTimeOffer");
+ if(!hint)return;
+ hint.hidden=true;
+ if(!orderingOpen||!basket.length||shopSettings.delivery_fee==null)return;
+ const dates=new Set(basket.map(row=>row.preferred_date).filter(Boolean));
+ if(dates.size>1)return;
+ const today=todayIndia(),day=[...dates][0]||(upcomingSlots(shopSettings,today).length?today:shiftDate(today,1));
+ const subtotal=basket.reduce((sum,row)=>sum+row.quantity*Math.round(100*Number(catalog.variants.find(v=>v.id===row.variant_id).price)),0);
+ const {fee,remaining}=deliveryCharge("once",subtotal,Math.round(shopSettings.delivery_fee*100),shopSettings,day);
+ hint.textContent="One-time order for "+readableDate(day)+" · Products "+money(subtotal/100)+" · "+(fee?"Delivery "+money(fee/100):"Free delivery")+
+   (remaining?". Add "+money(remaining/100)+" more for free delivery.":"")+
+   (dates.size?"":" Prepaid plans include free morning delivery.");
+ hint.hidden=false;
+}
 function renderBasket(){
  if(!cartRoot)return;
  {
@@ -175,8 +191,9 @@ function renderBasket(){
  cartRoot.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{basket=basket.filter(row=>row.variant_id!==b.dataset.remove);persist();renderBasket();}));
  cartRoot.querySelectorAll("[data-quantity]").forEach(input=>input.addEventListener("change",()=>{
   const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>1000){input.value=String(basket.find(x=>x.variant_id===input.dataset.quantity)?.quantity||1);flash("Enter a whole quantity between 1 and 1000.");return;}
-  const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(row)row.quantity=n;persist();
+  const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(row)row.quantity=n;persist();showDeliveryEstimate();
  }));
+ showDeliveryEstimate();
  const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
  if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen||shopSettings?.registration_open===false);}
  const checkout=document.querySelector("#checkoutSelected");if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length);

@@ -7,7 +7,7 @@ export function shiftDate(iso,days){
  date.setUTCDate(date.getUTCDate()+days);
  return date.toISOString().slice(0,10);
 }
-export function quote(plan,interval,items,fee,prefs){
+export function quote(plan,interval,items,fee,prefs,day){
  const days={once:1,trial7:7,monthly30:30,quarterly90:90}[plan];
  if(!days||![1,2].includes(interval)||![items,fee].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("Invalid plan or amount.");
  const count=Math.ceil(days/interval);
@@ -15,7 +15,59 @@ export function quote(plan,interval,items,fee,prefs){
  const bps=Math.round(pct*100);
  if(!Number.isInteger(bps)||bps<0||bps>9999)throw Error("Invalid offer. Please contact the farm.");
  const discount=Number((BigInt(items)*BigInt(count)*BigInt(bps)+5000n)/10000n);
+ const delivery=deliveryCharge(plan,items,fee,prefs,day);
+ fee=delivery.fee;
  const total=(items+fee)*count-discount;
  if(total<=0||total>999999999999||fee*count>9999999999)throw Error("Check the quantities and delivery charges.");
- return {days,count,pct,discount,total};
+ return {days,count,pct,discount,total,fee,remaining:delivery.remaining};
+}
+
+// One-time fees use the product subtotal before delivery. Offer dates are inclusive in India.
+export function deliveryCharge(plan,subtotal,baseFee,prefs,day){
+ if(plan!=="once"||baseFee===0)return {fee:0,remaining:0};
+ const minimum=Math.round(Number(prefs.free_delivery_minimum)*100);
+ if(!Number.isSafeInteger(minimum)||minimum<=0||!day||
+    (prefs.free_delivery_from&&day<prefs.free_delivery_from)||
+    (prefs.free_delivery_until&&day>prefs.free_delivery_until))return {fee:baseFee,remaining:null};
+ const remaining=Math.max(0,minimum-subtotal);
+ return {fee:remaining?baseFee:0,remaining};
+}
+
+export function timeLabel(minutes){
+ const h=Math.floor(minutes/60);
+ return (h%12||12)+":"+String(minutes%60).padStart(2,"0")+(h<12?" AM":" PM");
+}
+export function minuteOfDay(value){
+ const m=/^(\d{1,2}):([0-5]\d)(?::00)?(?: (AM|PM))?$/.exec(value||"");
+ if(!m||Number(m[1])>23||(m[3]&&(Number(m[1])<1||Number(m[1])>12)))throw Error("Enter a valid delivery time.");
+ return (m[3]?Number(m[1])%12+(m[3]==="PM"?12:0):Number(m[1]))*60+Number(m[2]);
+}
+export function morningWindow(prefs){
+ const start=minuteOfDay(prefs.plan_delivery_start??"06:00"),end=minuteOfDay(prefs.plan_delivery_end??"09:00");
+ if(start>=end||end>720)throw Error("Choose a morning window that ends by noon.");
+ return timeLabel(start)+" - "+timeLabel(end);
+}
+export function deliverySlots(prefs){
+ const minutes=Number(prefs.delivery_slot_minutes??60);
+ if(![30,60].includes(minutes))throw Error("Choose 30 or 60 minutes.");
+ const times=(prefs.delivery_slots||[]).map(range=>{
+   const parts=range.split(" - ");
+   if(parts.length!==2)throw Error("Check the delivery windows.");
+   return parts.map(minuteOfDay);
+ }).sort((a,b)=>a[0]-b[0]);
+ if(!times.length)throw Error("Add a one-time delivery window.");
+ const slots=[];
+ let last=0;
+ for(const [start,end] of times){
+   if(start<last)throw Error("Delivery windows cannot overlap.");
+   if(end<=start||(end-start)%minutes)throw Error("Each delivery window must fit whole "+minutes+"-minute slots.");
+   for(let t=start;t<end;t+=minutes)slots.push({start:t,label:timeLabel(t)+" - "+timeLabel(t+minutes)});
+   last=end;
+ }
+ return slots;
+}
+export function upcomingSlots(prefs,day,now=Date.now()){
+ const india=new Date(now+330*60000).toISOString();
+ const today=india.slice(0,10),clock=minuteOfDay(india.slice(11,16));
+ return deliverySlots(prefs).filter(s=>day>today||(day===today&&s.start>clock));
 }

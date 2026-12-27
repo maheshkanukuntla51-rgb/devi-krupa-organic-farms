@@ -141,3 +141,21 @@
 #tab-staff .item small{display:block;color:var(--muted);font-size:.9rem;margin-top:4px}
 #tab-staff .inactive{background:#f4ead4;color:#774d03}
 @media(max-width:520px){.team-toolbar .actions,.team-toolbar .button{width:100%}.team-toolbar .actions{display:grid;gap:8px}#tab-staff .card{margin:6px 0}}
+
+/* Delivery rules and calculator */
+#tab-delivery .card{min-width:0;align-self:start}
+#tab-delivery h2,#tab-delivery h3{margin:0;color:var(--g)}
+#tab-delivery .team-toolbar p,#tab-delivery .card p{margin:0;line-height:1.5;color:#4a6253}
+#tab-delivery .field,#tab-delivery .tag{font-size:.9rem}
+#tab-delivery input,#tab-delivery select{font-size:1rem;min-width:0}
+#tab-delivery summary{font-weight:600;cursor:pointer}
+#offerDates[open] summary,#offerDates p{margin-bottom:12px}
+.rule-pair,.rule-window{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rule-window{grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end}
+.rule-preview{display:grid;gap:16px}
+#rulePreview{display:grid;gap:14px;overflow-wrap:anywhere;background:#f4f8f0;border-radius:12px;padding:18px}
+#rulePreview .payment-total{background:#e1eddb;margin:0;flex-wrap:wrap}
+#ruleStatus:empty,#slotNote:empty{display:none}
+#slotNote{margin:0;color:var(--g);line-height:1.5}
+@media(max-width:940px){#tab-delivery .columns{grid-template-columns:1fr}}
+@media(max-width:550px){.rule-pair{grid-template-columns:1fr}.rule-window{grid-template-columns:repeat(2,minmax(0,1fr))}.rule-window button{grid-column:1/-1}}

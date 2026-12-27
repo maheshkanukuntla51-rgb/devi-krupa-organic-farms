@@ -1,6 +1,6 @@
 import {supabase,$,esc,session,readSettings,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
-import {plans,registrationPlan,quote,shiftDate} from "./plan-billing.js";
+import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots} from "./plan-billing.js?v=20261227e";
 const source=new URLSearchParams(location.search);
 let creditPaise=0,applied=0,itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
 async function sourceLines(){
@@ -29,22 +29,42 @@ async function sourceLines(){
  return readBasket();
 }
 function showBill(){
- const plan=$("#orderPlan").value,recurring=plan!=="once",date=$("#orderDate");
+ const plan=$("#orderPlan").value,recurring=plan!=="once",date=$("#orderDate"),slot=$("#deliverySlot");
  $("#planOptions").classList.toggle("hide",!recurring);
- const tomorrow=shiftDate(todayIndia(),1);
- date.min=recurring?(earliest>tomorrow?earliest:tomorrow):todayIndia();
- if(!requiredDate&&(!date.value||date.value<date.min))date.value=date.min;
+ $("#slotBlock").classList.toggle("hide",recurring);
+ slot.disabled=recurring;slot.required=!recurring;
+ const today=todayIndia(),tomorrow=shiftDate(today,1);
+ date.min=recurring?(earliest>tomorrow?earliest:tomorrow):today;
  $("#requestConfirm").checked=false;
- total=null;
+ total=null;applied=0;
+ $("#checkoutTotal").replaceChildren();
+ $("#slotNote").textContent="";
  try{
-  const q=quote(plan,Number($("#planInterval").value),itemsPaise,feePaise,settings);
+  if(!recurring&&!requiredDate&&!upcomingSlots(settings,today).length)date.min=tomorrow;
+  if(!requiredDate&&(!date.value||date.value<date.min))date.value=date.min;
+  if(recurring){
+   slot.replaceChildren();
+   $("#slotNote").textContent="Free morning delivery · "+morningWindow(settings)+" IST on every scheduled day.";
+  }else{
+   const prior=slot.value,choices=upcomingSlots(settings,date.value);
+   slot.innerHTML='<option value="">Choose a delivery slot</option>'+choices.map(s=>'<option value="'+esc(s.label)+'">'+esc(s.label)+'</option>').join("");
+   if(choices.some(s=>s.label===prior))slot.value=prior;
+   if(!choices.length)throw Error(requiredDate?"No upcoming slots remain on this date. Choose another published date in the catalogue.":"Choose another delivery date.");
+  }
+  const q=quote(plan,Number($("#planInterval").value),itemsPaise,feePaise,settings,date.value);
   const term=recurring?" · through "+readableDate(shiftDate(date.value,q.days-1)):"";
+  const delivery=q.fee?money(q.fee/100):"Free";
+  $("#checkoutTotal").innerHTML='<div class="item"><span>Products per delivery</span><strong>'+esc(money(itemsPaise/100))+'</strong></div>'+
+   '<div class="item"><span>Delivery charge</span><strong>'+esc(delivery)+'</strong></div>'+
+   (q.remaining?'<p class="notice">Add '+esc(money(q.remaining/100))+' more in products for free delivery. <a href="./#products">Browse products</a></p>':"")+
+   '<div class="payment-total"><strong>Per delivery before offers</strong><b>'+esc(money((itemsPaise+q.fee)/100))+'</b></div>';
   applied=recurring?Math.min(q.total,creditPaise):0;
   total=(q.total-applied)/100;
   $("#orderMethod").disabled=total===0;
   $("#orderMethod").required=total>0;
   $("#methodBlock").classList.toggle("hide",total===0);
-  $("#finalBill").innerHTML="<strong>"+esc(plans[plan]+term)+"</strong><p>"+q.count+" × "+esc(money(itemsPaise/100))+" of products + "+esc(money(feePaise*q.count/100))+" delivery"+
+  $("#finalBill").innerHTML="<strong>"+esc(plans[plan]+term)+"</strong><p>"+q.count+" × "+esc(money(itemsPaise/100))+" of products"+
+   (q.fee?" + "+esc(delivery)+" delivery":" · Free delivery")+
    (q.discount?" − "+esc(money(q.discount/100))+" offer ("+q.pct+"%)":"")+(applied?" − "+esc(money(applied/100))+" plan credit":"")+"</p><strong>"+(total===0?"Covered by credit · owner approval required":"Due after approval · "+esc(money(total)))+"</strong>";
  }catch(e){$("#finalBill").textContent=err(e);}
  $("#submitOrder").disabled=total===null;
@@ -89,11 +109,9 @@ async function load(){
  const fee=settings.delivery_fee==null?null:Number(settings.delivery_fee);if(fee===null||!Number.isFinite(fee)||fee<0||Math.abs(fee*100-Math.round(fee*100))>0.00001)errors.push("Delivery charge is not yet configured.");
  else total=(subtotalPaise+Math.round(fee*100))/100;
  if(total===null||total<=0)errors.push("A payable order total is required.");
- $("#checkoutTotal").innerHTML='<div class="item"><span>Items subtotal</span><strong>'+esc(money(subtotalPaise/100))+'</strong></div><div class="item"><span>Delivery charge</span><strong>'+esc(fee===null?"Not configured":money(fee))+'</strong></div><div class="payment-total"><strong>Per delivery before offers</strong><b>'+esc(total===null?"Pending":money(total))+'</b></div>';
  $("#checkoutProfile").innerHTML='<p><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" ")||"Name not saved")+'</b></p><p>'+esc(p.phone||"Mobile number not saved")+'</p><p>'+esc([p.address,p.area,p.pin_code].filter(Boolean).join(", ")||"Address not saved")+'</p>';
  if(!p.first_name?.trim()||!p.phone?.trim()||p.phone.length<7||!p.address?.trim()||!p.area?.trim()||!/^[0-9]{6}$/.test(p.pin_code||""))errors.push("Complete your delivery profile with name, phone, address, area and PIN code.");
  const d=$("#orderDate");d.min=todayIndia();d.value=requiredDate||todayIndia();if(requiredDate)d.readOnly=true;
- $("#deliverySlot").innerHTML='<option value="">Choose a delivery slot</option>'+ (settings.delivery_slots||[]).map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");if(!(settings.delivery_slots||[]).length)errors.push("Delivery slots have not been set.");
  $("#orderMethod").innerHTML='<option value="">Choose a payment method</option>'+(methods.data?.upi?'<option value="manual_upi">UPI transfer (manual verification)</option>':"")+(methods.data?.bank?'<option value="bank_transfer">Direct bank transfer (manual verification)</option>':"");
  if(!methods.data?.upi&&!methods.data?.bank)errors.push("The owner has not enabled a payment method.");
  ready=errors.length===0;$("#orderFields").disabled=!ready;
@@ -105,16 +123,21 @@ async function load(){
    $("#sourceNote").textContent="Date-specific items need a one-time order. Choose other products separately for a plan.";
   }
   $("#orderPlan").value=selectedPlan;$("#planInterval").value=String(interval);showBill();
+  $("#deliverySlot").addEventListener("change",()=>{$("#requestConfirm").checked=false;});
   for(const id of ["orderPlan","planInterval","orderDate"])$("#"+id).addEventListener("change",showBill);
  }
  $("#checkoutLoading").classList.add("hide");$("#checkoutContent").classList.remove("hide");
 }
 async function submit(e){
  e.preventDefault();if(busy||!ready||!user)return;
- const date=$("#orderDate").value,slot=$("#deliverySlot").value,method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
+ const plan=$("#orderPlan").value,date=$("#orderDate").value;
+ const slot=plan==="once"?$("#deliverySlot").value:morningWindow(settings);
+ if(plan==="once"&&!upcomingSlots(settings,date).some(s=>s.label===slot)){
+  showBill();message("Choose an upcoming time slot and review your delivery date.","error");return;
+ }
+ const method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
  if(total===null||!date||date<$("#orderDate").min||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
- const plan=$("#orderPlan").value;
- if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+"? No payment is made now."))return;
+ if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+" for delivery "+date+" · "+slot+" IST? No payment is made now."))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
  if(plan!=="once"){
   args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100});

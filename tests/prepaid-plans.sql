@@ -16,7 +16,7 @@ begin
  insert into public.variants(id,product_id,size,price,available) values(v,prod,'test pack',25.50,true);
  items:=jsonb_build_array(jsonb_build_object('variant_id',v,'quantity',2));
  perform set_config('request.jwt.claim.sub',boss::text,true);
- update public.settings set ordering_open=false,delivery_fee=4,delivery_slots=array['AM'],monthly_discount_pct=10,quarterly_discount_pct=15 where id=1;
+ update public.settings set ordering_open=false,delivery_fee=4,delivery_slots=array['6:00 AM - 9:00 AM'],delivery_slot_minutes=60,plan_delivery_start='06:00',plan_delivery_end='09:00',free_delivery_minimum=51,free_delivery_from=today+1,free_delivery_until=today+1,monthly_discount_pct=10,quarterly_discount_pct=15 where id=1;
  set local role authenticated;
  update public.direct_payment_settings set account_holder='Example only',upi_id='example@demo',upi_enabled=true,qr_path=null,bank_enabled=true,bank_name='Fixture',account_number='00000000',ifsc='TEST0000001' where id=1;
  if not found then raise exception 'owner editor blocked';end if;
@@ -24,7 +24,7 @@ begin
  if exists(select from public.direct_payment_settings) then raise exception 'private settings leaked';end if;
  if (public.direct_payment_methods()->>'upi')::boolean then raise exception 'prelaunch leak';end if;
  begin
-  perform public.request_prepaid_plan(k,items,today+1,'AM','manual_upi',null,385,'trial7',1);
+  perform public.request_prepaid_plan(k,items,today+1,'6:00 AM - 9:00 AM','manual_upi',null,357,'trial7',1);
   raise exception 'closed store accepted bill';
  exception when others then if sqlerrm<>'Ordering is closed' then raise;end if;end;
  reset role;
@@ -32,12 +32,21 @@ begin
  update public.settings set ordering_open=true where id=1;
  set local role authenticated;
  perform set_config('request.jwt.claim.sub',u::text,true);
+ -- A one-time order reaches the minimum on the last eligible date.
+ inv:=public.create_direct_order(gen_random_uuid(),items,today+1,'6:00 AM - 7:00 AM','manual_upi',null,51);
+ if not exists(select from public.orders where id=inv and delivery_fee=0 and total_amount=51) then raise exception 'minimum missed';end if;
+ inv:=public.create_direct_order(gen_random_uuid(),items,today+2,'6:00 AM - 7:00 AM','manual_upi',null,55);
+ if not exists(select from public.orders where id=inv and delivery_fee=4 and total_amount=55) then raise exception 'promotion outside date';end if;
  begin
-  perform public.request_prepaid_plan(k,items,today+1,'AM','manual_upi',null,1,'trial7',1);
+  perform public.request_prepaid_plan(k,items,today+1,'6:00 AM - 7:00 AM','manual_upi',null,357,'trial7',1);
+  raise exception 'subscription accepted individual slot';
+ exception when others then if sqlerrm not like 'Check the plan, start date%' then raise;end if;end;
+ begin
+  perform public.request_prepaid_plan(k,items,today+1,'6:00 AM - 9:00 AM','manual_upi',null,1,'trial7',1);
   raise exception 'wrong amount accepted';
  exception when others then if sqlerrm not like 'The bill changed%' then raise;end if;end;
- inv:=public.request_prepaid_plan(k,items,today+1,'AM','manual_upi',null,385,'trial7',1);
- if inv<>public.request_prepaid_plan(k,items,today+1,'AM','manual_upi',null,385,'trial7',1) then raise exception 'duplicate request';end if;
+ inv:=public.request_prepaid_plan(k,items,today+1,'6:00 AM - 9:00 AM','manual_upi',null,357,'trial7',1);
+ if inv<>public.request_prepaid_plan(k,items,today+1,'6:00 AM - 9:00 AM','manual_upi',null,357,'trial7',1) then raise exception 'duplicate request';end if;
  select subscription_id into strict sid from public.orders where id=inv;
  if exists(select from public.order_payment_instructions where order_id=inv) then raise exception 'early instructions';end if;
  begin
@@ -59,7 +68,7 @@ begin
  perform set_config('request.jwt.claim.sub',boss::text,true);
  perform public.review_direct_payment(pay,true,null);
  if (select count(*) from public.orders where subscription_id=sid and payment_status='verified')<>7 or
-  (select sum(total_amount) from public.orders where subscription_id=sid)<>385 or
+  (select sum(total_amount) from public.orders where subscription_id=sid)<>357 or
   (select count(*) from public.order_items i join public.orders o on o.id=i.order_id where o.subscription_id=sid and i.quantity=2)<>7 then raise exception 'wrong packing lists or double bill';end if;
  perform public.assign_delivery_order(inv,'payment_verified',(select delivery_updated_at from public.orders where id=inv),driver,vehicle);
  perform set_config('request.jwt.claim.sub',driver::text,true);
@@ -80,7 +89,7 @@ begin
  perform set_config('request.jwt.claim.sub',u::text,true);
  if public.pause_deliveries(sid,today+1,today+2)<>2 or public.pause_deliveries(sid,today+1,today+2)<>0
   then raise exception 'duplicate skip';end if;
- if (select available_credit from public.plan_balances where user_id=u) is distinct from 110::numeric then raise exception '2 skips credit';end if;
+ if (select available_credit from public.plan_balances where user_id=u) is distinct from 102::numeric then raise exception '2 skips credit';end if;
  perform set_config('request.jwt.claim.sub',driver::text,true);
  if exists(select from public.orders where id=inv) then raise exception 'skipped route still visible';end if;
  perform set_config('request.jwt.claim.sub',boss::text,true);
@@ -96,39 +105,39 @@ begin
  if not exists(select from public.plan_progress where id=sid and phase='expired' and not trial_reminder)
   or (select count(*) from public.subscriptions where user_id=u)<>1 then raise exception 'expiry or auto renewal';end if;
  -- Verify the expired trial credits only its seven visits, including the two skips.
- if (select available_credit from public.plan_balances where user_id=u)<>385 then raise exception 'missed visits';end if;
+ if (select available_credit from public.plan_balances where user_id=u)<>357 then raise exception 'missed visits';end if;
  -- Simulate an older paid month with 25 completed deliveries at 50 each.
  insert into public.subscriptions(id,user_id,plan,status,payment_status,start_date,end_date,price,deliveries)
  values(hist,u,'monthly30','active','verified',today-40,today-11,1500,30);
  insert into public.orders(subscription_id,plan_day,user_id,delivery_address,area,pin_code,delivery_date,delivery_slot,total_amount,payment_method,status,payment_status)
- select hist,i,u,'Test only','Area','000000',today-41+i,'AM',0,'manual_upi',case when i<=25 then 'delivered' else 'not_delivered' end,'verified' from generate_series(1,30) i;
+ select hist,i,u,'Test only','Area','000000',today-41+i,'6:00 AM - 9:00 AM',0,'manual_upi',case when i<=25 then 'delivered' else 'not_delivered' end,'verified' from generate_series(1,30) i;
  if not exists(select from public.plan_progress where id=hist and credited_deliveries=5 and delivered_count=25 and earned_credit=250)
   then raise exception '25 of 30 calculation';end if;
  set local role authenticated;
  begin
-  perform public.request_prepaid_plan(gen_random_uuid(),items,today+1,'AM','bank_transfer',null,113.50,'monthly30',2);
+  perform public.request_prepaid_plan(gen_random_uuid(),items,today+1,'6:00 AM - 9:00 AM','bank_transfer',null,81.50,'monthly30',2);
   raise exception 'credit applied without review';
  exception when others then if sqlerrm not like 'Your credit changed%' then raise;end if;end;
- items:=jsonb_set(items,'{0,expected_credit}','635'::jsonb);
- renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+1,'AM','bank_transfer',null,113.50,'monthly30',2);
- if not exists(select from public.plan_progress where invoice_id=renew and deliveries=15 and discount_amount=76.50 and applied_credit=635 and phase='pending') then raise exception 'renewal total';end if;
+ items:=jsonb_set(items,'{0,expected_credit}','607'::jsonb);
+ renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+1,'6:00 AM - 9:00 AM','bank_transfer',null,81.50,'monthly30',2);
+ if not exists(select from public.plan_progress where invoice_id=renew and deliveries=15 and discount_amount=76.50 and applied_credit=607 and phase='pending') then raise exception 'renewal total';end if;
  perform set_config('request.jwt.claim.sub',boss::text,true);
  perform public.review_direct_order(renew,false);
  perform set_config('request.jwt.claim.sub',u::text,true);
- renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+2,'AM','bank_transfer',null,3626.50,'quarterly90',1);
- if not exists(select from public.plan_progress where invoice_id=renew and deliveries=90 and discount_amount=688.50 and applied_credit=635) then raise exception 'quarterly total';end if;
+ renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+2,'6:00 AM - 9:00 AM','bank_transfer',null,3294.50,'quarterly90',1);
+ if not exists(select from public.plan_progress where invoice_id=renew and deliveries=90 and discount_amount=688.50 and applied_credit=607) then raise exception 'quarterly total';end if;
  if (select available_credit from public.plan_balances where user_id=u)<>0 then raise exception 'reserved credit';end if;
  perform set_config('request.jwt.claim.sub',boss::text,true);
  perform public.review_direct_order(renew,false);
  perform set_config('request.jwt.claim.sub',u::text,true);
- items:=jsonb_build_array(jsonb_build_object('variant_id',v,'quantity',1,'expected_credit',404.25));
- renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+2,'AM','plan_credit',null,0,'monthly30',2);
+ items:=jsonb_build_array(jsonb_build_object('variant_id',v,'quantity',1,'expected_credit',344.25));
+ renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+2,'6:00 AM - 9:00 AM','plan_credit',null,0,'monthly30',2);
  if not exists(select from public.orders where id=renew and payment_method='plan_credit' and status='pending_review') then raise exception 'full credit request';end if;
  perform set_config('request.jwt.claim.sub',boss::text,true);
  perform public.review_direct_order(renew,true);
- if not exists(select from public.plan_progress where invoice_id=renew and applied_credit=404.25 and payment_status='verified' and deliveries=15)
+ if not exists(select from public.plan_progress where invoice_id=renew and applied_credit=344.25 and payment_status='verified' and deliveries=15)
   or exists(select from public.payments where order_id=renew) then raise exception 'false payment';end if;
- if (select available_credit from public.plan_balances where user_id=u)<>230.75 then raise exception 'balance carry forward';end if;
+ if (select available_credit from public.plan_balances where user_id=u)<>262.75 then raise exception 'balance carry forward';end if;
  reset role;
 end $test$;
 select 'Prepaid plan checks passed' as result;

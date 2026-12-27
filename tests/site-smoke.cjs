@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -434,7 +434,7 @@ test('owner can review readiness, configure slots and open or pause on productio
  assert.match(launch,/rpc\("owner_store_readiness"/);
  assert.match(launch,/rpc\("change_store_ordering"/);
  assert.match(launch,/p_expected_open:state.open/);
- assert.match(read('owner-app.js'),/delivery_slots:slots/);
+ assert.match(read('owner-delivery.js'),/delivery_slots:slots/);
  assert.match(read('account.html'),/storeOrigin\+"\/account.html"/);
 });
 test('production hosting is restricted to the configured Netlify production build',()=>{
@@ -476,14 +476,52 @@ test("subscription bills use full terms, whole paise, and product-only offers",(
  const {quote,shiftDate}=new Function(src+";return {quote,shiftDate}")();
  const offers={monthly_discount_pct:10,quarterly_discount_pct:15};
  assert.equal(quote("once",1,5100,400,offers).total,5500);
- assert.equal(quote("trial7",1,5100,400,offers).total,38500);
+ assert.equal(quote("trial7",1,5100,400,offers).total,35700);
  assert.equal(quote("trial7",2,5100,400,offers).count,4);
- assert.equal(quote("monthly30",2,5100,400,offers).total,74850);
- assert.equal(quote("quarterly90",1,5100,400,offers).total,426150);
+ assert.equal(quote("monthly30",2,5100,400,offers).total,68850);
+ assert.equal(quote("quarterly90",1,5100,400,offers).total,390150);
  assert.equal(quote("monthly30",2,1,0,offers).discount,2);
  assert.equal(shiftDate("2028-02-26",6),"2028-03-03");
  assert.equal(shiftDate("2026-12-31",1),"2027-01-01");
  assert.throws(()=>quote("trial7",0,5100,400,offers));
+});
+test("one-time fees use inclusive dates and exact paise, prepaid plans have free delivery",()=>{
+ const src=read("plan-billing.js").replaceAll("export ","");
+ const {quote}=new Function(src+";return {quote}")();
+ const prefs={free_delivery_minimum:199,free_delivery_from:"2027-02-03",free_delivery_until:"2027-02-05"};
+ const once=(items,date)=>quote("once",1,items,2000,prefs,date);
+ assert.equal(once(19899,"2027-02-03").remaining,1);
+ assert.equal(once(19899,"2027-02-03").total,21899);
+ assert.equal(once(19900,"2027-02-03").total,19900);
+ assert.equal(once(19901,"2027-02-05").fee,0);
+ for(const day of ["2027-02-02","2027-02-06"])assert.equal(once(19900,day).fee,2000);
+ for(const plan of ["trial7","monthly30","quarterly90"])assert.equal(quote(plan,2,1000,2000,prefs,"2027-02-06").fee,0);
+ assert.equal(quote("once",1,1000,0,prefs,"2027-02-04").remaining,0);
+ assert.equal(quote("once",1,1000,400,{},"2027-02-04").remaining,null);
+});
+test("delivery scheduling uses India time and only complete slots",()=>{
+ const src=read("plan-billing.js").replaceAll("export ","");
+ const {deliverySlots,upcomingSlots,morningWindow}=new Function(src+";return {deliverySlots,upcomingSlots,morningWindow}")();
+ const windows={delivery_slots:["4:00 PM - 7:00 PM","6:00 AM - 9:00 AM"],delivery_slot_minutes:60};
+ assert.equal(deliverySlots(windows).length,6);
+ assert.equal(deliverySlots(windows)[0].label,"6:00 AM - 7:00 AM");
+ assert.equal(upcomingSlots(windows,"2027-01-01",Date.parse("2027-01-01T00:30:00Z"))[0].label,"7:00 AM - 8:00 AM");
+ assert.equal(upcomingSlots(windows,"2027-01-01",Date.parse("2027-01-01T13:30:00Z")).length,0);
+ assert.equal(deliverySlots({...windows,delivery_slot_minutes:30}).length,12);
+ assert.throws(()=>deliverySlots({delivery_slots:["7:00 AM - 8:30 AM"],delivery_slot_minutes:60}));
+ assert.throws(()=>deliverySlots({delivery_slots:["6:00 AM - 9:00 AM","8:00 AM - 10:00 AM"]}));
+ assert.equal(morningWindow({}),"6:00 AM - 9:00 AM");
+ assert.equal(morningWindow({plan_delivery_start:"05:30:00",plan_delivery_end:"08:30:00"}),"5:30 AM - 8:30 AM");
+ assert.throws(()=>morningWindow({plan_delivery_end:"13:00"}));
+});
+test("owner rules and cart estimates share checkout scheduling and pricing",()=>{
+ assert.match(read("owner-app.js"),/location.hash==="#delivery"/);
+ assert.match(read("account.html"),/"owner.html#delivery"/);
+ assert.match(read("owner-delivery.js"),/deliveryCharge\("once"/);
+ assert.match(read("catalog-live.js"),/persist\(\);showDeliveryEstimate\(\)/);
+ assert.match(read("checkout-app.js"),/slot.disabled=recurring/);
+ assert.match(read("checkout-app.js"),/plan==="once"\?\$\("#deliverySlot"\).value:morningWindow\(settings\)/);
+ assert.match(read("scripts/build-store.cjs"),/"owner-delivery"/);
 });
 test("review and renewal reuse approval and never charge on registration",()=>{
  const checkout=read("checkout-app.js"),account=read("account.html");

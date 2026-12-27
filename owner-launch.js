@@ -6,8 +6,8 @@ export function readinessRows(r) {
   const payments=[r.payments?.upi && "UPI",r.payments?.bank && "Bank transfer"].filter(Boolean);
   return [
     [r.packs > 0,"Products & Prices",r.packs > 0 ? r.packs+" available "+(r.packs===1?"pack":"packs")+" across "+r.products+" "+(r.products===1?"product":"products") : "Price at least one pack and mark both the product and pack available.","products"],
-    [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per delivery","settings"],
-    [slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",slots.join(" · ") || "Add at least one delivery slot.","settings"],
+    [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per one-time order before any offer","delivery"],
+    [slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",slots.join(" · ") || "Add a one-time delivery window.","delivery"],
     [payments.length>0,"Payment Settings",payments.join(" · ") || "Save a payee name and enable UPI or bank transfer. You can do this before opening orders.","payments"],
     [r.drivers>0,"Delivery staff",r.drivers ? r.drivers+" delivery "+(r.drivers===1?"account":"accounts") : "Check the employee’s confirmed email and grant delivery access.","staff","staffEmail"],
     [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff","plate"]
@@ -78,8 +78,8 @@ async function saveFee(e) {
   try {amount=parseFee($("#launchFee").value);}
   catch(error){setupResult(err(error),true);return;}
   if(previous!=null && Number(previous)===amount){setupResult("This fee is already saved.");return;}
-  const label=amount===0?"free delivery":money(amount)+" per delivery";
-  await saveSetup("Set "+label+" for new requests, including each subscription visit?",async()=>{
+  const label=amount===0?"free delivery":money(amount)+" per one-time order";
+  await saveSetup("Set "+label+" for new one-time orders? Prepaid delivery stays free.",async()=>{
     let query=supabase.from("settings").update({delivery_fee:amount}).eq("id",1).eq("ordering_open",false);
     query=previous==null?query.is("delivery_fee",null):query.eq("delivery_fee",previous);
     const {data,error}=await query.select("delivery_fee").maybeSingle();

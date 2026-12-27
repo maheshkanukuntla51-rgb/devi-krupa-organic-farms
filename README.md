@@ -12,10 +12,10 @@ The production storefront is built for Netlify. GitHub Pages hosts the [catalogu
 
 ## Open or pause orders
 
-Sign in with the existing owner account at `/owner.html#launch`. The [Launch tab](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#launch) checks the saved data and links to each editor. While orders are closed, review the listed sizes and prices, then choose **Mark in stock** for each product you can supply. The change covers all enabled, priced packs of that product. Use **Edit packs** to adjust individual sizes or **Mark out of stock** to reverse availability. Enter the charge per visit and choose **Save fee**. Enter 0 only if delivery is free. These changes leave ordering closed.
+Sign in with the existing owner account at `/owner.html#launch`. The [Launch tab](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#launch) checks the saved data and links to each editor. While orders are closed, review the listed sizes and prices, then choose **Mark in stock** for each product you can supply. The change covers all enabled, priced packs of that product. Use **Edit packs** to adjust individual sizes or **Mark out of stock** to reverse availability. Enter the fee for one-time orders and choose **Save fee**. Enter 0 only if delivery is free. These changes leave ordering closed.
 
 - Under **Products & Prices**, enable a product and at least one priced pack. Use **Preferred Dates** for date-specific items. Products without a published date are unavailable for purchase until one is added.
-- Under **Site Settings**, enter the delivery charge (0 means free) and one delivery slot per line. Confirm contact information and delivery coverage.
+- Open **Delivery rules** to set times, one-time fees and a free delivery minimum. Confirm contact information and delivery coverage before launch.
 - Under **Payment Settings**, set up UPI or bank transfer and verify the payee and QR if supplied. Keep receiving details out of Git and chat.
 - Use [Staff & Vehicles](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#staff) to check a confirmed employee account and register a vehicle.
 - Refresh **Launch** and confirm the checks on the production store. Choose **Open ordering**. **Pause new orders** stops new requests and approvals. Accepted orders can still be paid and delivered. Existing order records remain intact.
@@ -31,9 +31,17 @@ Interest selections and order baskets are stored separately in the browser. Only
 
 The staff lookup requires the `verified_delivery_staff` migration. Only an owner can look up an eligible account. The database rechecks the confirmed sign-in address and account ID before assigning the delivery role. It leaves existing roles unchanged.
 
+## Delivery rules
+
+In [Delivery rules](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#delivery), enter the one-time fee and optionally set a product subtotal for free delivery. An empty minimum keeps the standard fee. A fee of 0 gives everyone free delivery. Optional start and end dates use the requested delivery date in India, including both endpoints. The basket estimate updates with quantity changes. Checkout recalculates when the date or order type changes.
+
+Enter operating windows that fit whole 30- or 60-minute slots. Windows must end on the same day and cannot overlap. Customers can choose upcoming slots for one-time orders. Prepaid plans use the saved morning window, initially 6–9 AM. Use **Try a delivery** to preview the fee and available times before saving. These controls leave checkout status unchanged.
+
+The `delivery_prices_and_windows` migration applies to new requests only. The database checks the delivery time, price and credit again when a request is submitted. Previously approved bills retain their original amounts.
+
 ## Prepaid subscriptions
 
-In Site Settings, set product discounts for 30 or 90 days. Both start at zero. The 7-day paid trial has no discount. Each visit includes the selected quantities and one delivery fee. Date-specific products require a separate one-time order.
+In Site Settings, set product discounts for 30 or 90 days. Both start at zero. The 7-day paid trial has no product discount. The trial and both prepaid subscriptions include free morning delivery. Date-specific products require a separate one-time order.
 
 On the open production store, customers can review a saved registration or choose products from the catalogue. Checkout offers one delivery, daily deliveries or deliveries every other day. The database validates the full bill using current pack prices. The owner approves the request in Orders, Payments & Delivery. Customers pay the approved amount once and submit their reference and receipt. Only verify after confirming the full bank credit.
 
@@ -43,7 +51,7 @@ The first delivery carries the bill. Verification creates the remaining prepaid 
 
 A signed-in subscriber can skip future visits on a verified plan from My Account. Select the first and last day away and confirm the affected visits. Today is determined in India time. A confirmed skip removes the delivery from the route. The next scheduled visit after the break remains in place. The customer cannot undo a confirmed skip in the portal.
 
-Each skipped visit earns its share of the plan price after offers, including the delivery fee. Other undelivered visits earn credit at expiry. The customer's next new subscription request reserves the available balance up to the bill total. A rejected request releases that reservation. A fully covered bill requires owner approval and no bank transfer. One-time purchases do not spend subscription credit. Monthly and quarterly reminders appear in My Account for the final three days. No automatic renewal is scheduled.
+Each skipped visit earns its share of the plan price after offers. Other undelivered visits earn credit at expiry. The customer's next new subscription request reserves the available balance up to the bill total. A rejected request releases that reservation. A fully covered bill requires owner approval and no bank transfer. One-time purchases do not spend subscription credit. Monthly and quarterly reminders appear in My Account for the final three days. No automatic renewal is scheduled.
 
 The Supabase migrations `20261227033633_prepaid_plans` and `20261227034523_vacation_delivery_credits` extend the existing order system. Read `plan_progress` for current dates and state in India time. To test an isolated copy after migration, run `tests/prepaid-plans.sql` as a single transaction with administrator privileges. The fixtures roll back.
 

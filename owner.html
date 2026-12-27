@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227d"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227e"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><a href="account.html">My Account</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="tabs" id="tabs"><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="tabs" id="tabs"><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports</button></div>
 <div id="tab-launch" class="tabpanel hide">
  <section class="card launch-panel">
   <div class="launch-heading"><div><h2>Prepare for launch</h2><p id="launchSummary" role="status">Checking saved settings…</p></div>
@@ -14,8 +14,8 @@
     <div id="stockLinks"></div>
   </section>
   <form id="quickFeeForm" class="hide" aria-labelledby="feeHeading">
-    <div><h3 id="feeHeading">Delivery fee</h3><p id="feeHelp">Charged once per visit, including subscription deliveries. Enter 0 for free delivery.</p></div>
-    <label class="field">Rupees per visit<input id="launchFee" type="number" min="0" step="0.01" inputmode="decimal" required aria-describedby="feeHelp" placeholder="Enter amount"></label>
+    <div><h3 id="feeHeading">Delivery fee</h3><p id="feeHelp">For one-time orders. Prepaid plans include free morning delivery. Set a free delivery minimum in Delivery rules.</p></div>
+    <label class="field">One-time fee (₹)<input id="launchFee" type="number" min="0" step="0.01" inputmode="decimal" required aria-describedby="feeHelp" placeholder="Enter amount"></label>
     <button id="saveLaunchFee" type="submit" class="button" disabled>Save fee</button>
   </form>
   <h3>Launch checks</h3>
@@ -59,7 +59,51 @@
 <label class="field" style="margin-top:14px">Find customers by name, phone, area, PIN or product<input id="registrationSearch" type="search" placeholder="Search registrations…" autocomplete="off"></label>
 <p class="muted sm">CSV exports contain private customer information, selected sizes and preferred dates. Store them securely and do not share them publicly.</p>
 <div id="registrationStats" aria-live="polite"></div><div class="tablewrap" id="registrationTable"></div></div></div>
-<div id="tab-settings" class="tabpanel hide"><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">WhatsApp number<input id="whatsapp"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Offer text<input id="offerText" maxlength="500"></label><label class="field">Delivery charge (₹)<input id="deliveryFee" type="number" step=".01" min="0"></label><label class="field wide">Delivery slots, one per line<textarea id="deliverySlots" rows="3" maxlength="1200" required></textarea></label><p class="notice wide">Plans use your current pack prices and quantities for each delivery. The 7-day trial has no discount. Offers apply to products only. Delivery fees are charged per visit. Saved changes apply to new requests.</p>
+<div id="tab-delivery" class="tabpanel hide">
+ <div class="team-toolbar">
+  <div><h2>Delivery rules</h2><p>Times are in India Standard Time. Saved changes apply to new requests.</p></div>
+  <button type="button" class="button secondary" id="rulesToLaunch">Review launch checks</button>
+ </div>
+ <div class="columns">
+  <form id="deliveryRuleForm" class="card form">
+   <h2>One-time orders</h2>
+   <div class="rule-pair">
+    <label class="field">Delivery fee (₹)<input id="deliveryFee" type="number" placeholder="Enter fee" step=".01" min="0" max="99999999.99" required></label>
+    <label class="field">Free delivery from (₹)<input id="freeMinimum" type="number" placeholder="Optional" step=".01" min=".01" max="99999999.99"></label>
+   </div>
+   <p>Enter 0 for free delivery on every order. Leave the minimum blank to charge the regular fee at every basket size.</p>
+   <details id="offerDates">
+    <summary>Limit free delivery to specific dates</summary>
+    <p>The minimum applies on the selected delivery dates, including both ends. Blank dates have no limit.</p>
+    <div class="rule-pair">
+     <label class="field">First date<input id="freeFrom" type="date"></label>
+     <label class="field">Last date<input id="freeUntil" type="date"></label>
+    </div>
+   </details>
+   <h3>Delivery slots</h3>
+   <label class="field">Length of each slot<select id="slotMinutes"><option value="60">60 minutes</option><option value="30">30 minutes</option></select></label>
+   <div id="deliverySlots" class="form"></div>
+   <button id="addWindow" class="button secondary" type="button">Add delivery window</button>
+   <h3>Prepaid plans</h3>
+   <p>The 7-day trial and 30- and 90-day plans include free delivery. Every visit uses the same morning window.</p>
+   <div class="rule-pair">
+    <label class="field">Morning start<input id="morningStart" type="time" required max="11:59"></label>
+    <label class="field">Morning end<input id="morningEnd" type="time" required max="12:00"></label>
+   </div>
+   <button class="button" id="saveDeliveryRules" type="submit" disabled>Save delivery rules</button>
+   <div role="status" id="ruleStatus"></div>
+  </form>
+  <section class="card rule-preview">
+   <h2>Try a delivery</h2><p>Test the values in this form without placing an order or saving changes.</p>
+   <div class="rule-pair">
+    <label class="field">Products total (₹)<input id="testSubtotal" type="number" step=".01" min="0.01" placeholder="Enter an amount"></label>
+    <label class="field">Delivery date<input id="testDeliveryDate" type="date"></label>
+   </div>
+   <div id="rulePreview" role="status"></div>
+  </section>
+ </div>
+</div>
+<div id="tab-settings" class="tabpanel hide"><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">WhatsApp number<input id="whatsapp"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Offer text<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
 <label class="field">30-day product discount (%)<input id="monthDiscount" type="number" step=".01" min="0" max="99.99" required></label>
 <label class="field">90-day product discount (%)<input id="quarterDiscount" type="number" step=".01" min="0" max="99.99" required></label><label class="field">Annual plan reference price (₹, optional)<input id="yearPrice" type="number" step=".01" min="0"></label><label class="field wide"><input id="registrationOpen" type="checkbox"> Allow pre-launch registrations</label><label class="field wide"><input id="reconfirmationOpen" type="checkbox"> Enable customers to reconfirm interest after I have contacted them (this does NOT send messages)</label><button type="submit" class="button wide">Save website settings</button></form></div>
 <div class="card">
@@ -139,4 +183,4 @@
 </div>
 <div id="tab-reports" class="tabpanel hide"><div class="card"><h2>Business reports</h2><p>Verified payments, registrations and demand will be reported here as records are added to the database.</p><div class="grid" id="reportStats"></div><div class="actions"><button class="button secondary" id="refreshReports">Refresh reports</button></div><div id="demand"></div></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261227d"></script><script type="module" src="./logo-live.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261227e"></script><script type="module" src="./logo-live.js"></script></body></html>

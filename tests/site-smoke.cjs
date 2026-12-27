@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -711,6 +711,34 @@ test("proof capture handles invalid photos before uploading and re-encodes valid
  const run=spawnSync(process.execPath,["--input-type=commonjs"],{input:body+fixture,encoding:"utf8"});
  assert.equal(run.status,0,run.stderr);
  assert.match(read("delivery-app.js"),/capture="environment"/);
+});
+test("customer inbox is signed-in only, reads explicit IDs and stays separate from payments",()=>{
+ const page=read("account.html"),source=read("customer-inbox.js");
+ assert(page.indexOf('id="updates"')>page.indexOf('id="signedIn"'));
+ assert.match(page,/SIGNED_OUT.*startInbox\(null\)/);
+ assert.match(source,/rpc\("customer_inbox",\{p_account:account,p_read:read/);
+ assert.match(source,/esc\(row.message\)/);
+ assert.match(source,/setInterval\(check,60000\)/);
+ assert.doesNotMatch(source,/localStorage|sessionStorage|\.insert\(|\.update\(|fetch\(/);
+ assert.match(read("scripts/build-store.cjs"),/"customer-inbox"/);
+});
+test("customer support only uses a valid Indian WhatsApp number",()=>{
+ const source=read("customer-inbox.js");
+ const phone=new Function(source.slice(source.indexOf("function supportLink"),source.indexOf("export function inboxSupport"))+";return supportLink")();
+ for(const n of ["+91 90000 00000","09000000000","9000000000"])
+  assert.equal(phone(n),"https://wa.me/919000000000");
+ for(const n of [null,"","javascript:123","12345","+91 9000000000?text=test"])assert.equal(phone(n),"");
+});
+test("inbox cards escape untrusted messages and use only local destinations",()=>{
+ const source=read("customer-inbox.js").replace(/^import .*$/gm,"").replaceAll("export ","");
+ const core=read("farm-core.js").split("\n").find(l=>l.startsWith("export const esc=")).replace("export ","");
+ const card=new Function("document",core+"\n"+source+";return card;")({addEventListener(){},getElementById(){return null}});
+ const item={kind:"launch_invitation",created_at:"2026-12-25T20:00:00Z",message:'<img onerror="fail">',id:"test"};
+ const result=card(item);
+ assert.match(result,/26 Dec 2026/);assert.match(result,/register.html#registeredBefore/);
+ assert.match(result,/&lt;img/);assert.doesNotMatch(result,/<img/);
+ assert.match(card({...item,kind:"trial_ending"}),/href="#subscriptions"/);
+ assert.doesNotMatch(card({...item,kind:"javascript:injected",read_at:"now"}),/href=|data-seen/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

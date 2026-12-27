@@ -42,6 +42,16 @@ Start the delivery before recording a handover. Photograph only the parcel and c
 
 **Finish duty** checks all due stops regardless of the view filters. Each stop needs a photo and delivery timestamp or a recorded reason for a missed delivery. Misses remain separate from successful deliveries. New due assignments and retries reopen the driver’s duty. Future, skipped and expired credited visits stay out of the tally. The owner sees completion times under Dispatch by area.
 
+## Customer updates
+
+Sign in to [My updates](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html#updates) to check the unread count, filter the inbox and mark individual updates or a page of ten as read. Reading a message never confirms interest or changes a bill. The latest page checks for changes every minute while visible. Use Refresh to check immediately.
+
+A saved pre-launch registration creates a private confirmation. In Owner Desk settings, enable interest reconfirmation while registration is open to invite registered customers who have not replied. A saved response replaces the invitation. Opening orders creates a launch update for interested customers. Neither step sends external messages. The farm’s WhatsApp link opens a chat only when a customer selects it.
+
+Order requests, payment decisions and delivery changes appear after the database saves them. Each prepaid bill produces one payment confirmation. Trial and subscription reminders appear on each of the final three days in India time when the customer checks the inbox. Pending renewals and newer verified plans suppress old reminders. Plans never renew automatically.
+
+The `customer_notification_inbox` migration uses the existing notifications table. Run `node tests/customer-inbox.mjs` with `@electric-sql/pglite` installed to test events, reminders and account isolation in memory.
+
 ## Mancherial delivery and waiting list
 
 Open [Delivery area and waiting list](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#area) in Owner Desk. No area is active on installation. Mark 3 to 80 corners in order and enter the six-digit PIN codes you serve. Delivery staff can submit a proposal from their dashboard. Only an owner can approve the displayed route. Clearing the drawing affects only the editor. Use **Pause new orders** in Launch to stop accepting orders.

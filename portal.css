@@ -261,3 +261,27 @@
  .dispatch-tools .field input,.dispatch-assign .field select{font-size:1rem}
  .duty-card .actions .button{font-size:13px;padding:10px}
 }
+
+/* Account updates */
+.inbox summary,.inbox-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.inbox summary{cursor:pointer;list-style:none;color:var(--g);font-size:19px;font-weight:750}
+.inbox summary::-webkit-details-marker{display:none}
+.inbox summary::after{content:"";border:solid currentColor;border-width:0 2px 2px 0;width:8px;height:8px;transform:rotate(45deg);margin:0 6px 4px}
+.inbox[open] summary::after{transform:rotate(225deg);margin-top:8px}
+.inbox summary .tag{margin-left:auto}
+.inbox summary .is-new{background:var(--g);color:white}
+.inbox .inbox-line{margin:12px 0}
+.inbox a,.inbox-read{color:var(--g);font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.inbox-read{background:transparent;cursor:pointer;border:0;padding:9px 4px}
+.inbox-entry{padding:15px 16px;margin:10px 0;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.inbox-entry.is-new{background:#f2f7ee;border-left-color:var(--g)}
+.inbox-entry .inbox-line{margin:0}
+.inbox-entry p{margin:8px 0;line-height:1.55}
+.inbox time,.inbox #inboxCount{color:#516354;font-size:13px}
+.inbox #inboxStatus:empty{display:none}
+.inbox .button{padding:10px 15px;font-size:14px}
+.inbox .button[aria-pressed=true]{background:var(--g);color:white}
+.inbox-entry .actions{gap:16px}
+.inbox,.delivery-account,#savedInterest,#subscriptions{scroll-margin-top:100px}
+.delivery-account:target{outline:2px solid var(--g);outline-offset:3px}
+@media(max-width:500px){.inbox-entry{padding:12px}.inbox summary{font-size:17px}.inbox .button{padding:10px 12px}}

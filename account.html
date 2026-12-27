@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227i"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -7,7 +7,24 @@
 <div class="card"><h2>Create account</h2><form id="signup" method="post" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Already clicked your email link? Try signing in, even if the page failed to open. Each link works once.</p></form><details style="margin-top:14px"><summary>Need a new verification link?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Open only the newest link. If you’ve already verified your email, sign in with your password.</p></form></details></div>
 </div></section>
 <section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
-<section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="wide" id="address"><p class="muted sm">Mark your doorstep and save your profile. The delivery route and postal PIN must both match. Short map links need a new pin before ordering.</p><div id="accountPick"></div><p id="waitStatus" class="notice hide"></p></div><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
+<section id="signedIn" class="hide">
+<details class="card inbox" id="updates">
+ <summary>My updates <span class="tag" id="inboxBadge" aria-live="polite">Checking…</span></summary>
+ <div class="inbox-line"><span class="muted sm">Updates appear here in My Account. All times use India time.</span>
+  <a id="inboxSupport" class="hide" rel="noopener noreferrer" target="_blank">Contact the farm on WhatsApp</a></div>
+ <div class="actions">
+  <button type="button" class="button secondary" id="inboxRefresh">Refresh</button>
+  <button type="button" class="button secondary" id="inboxFilter" aria-pressed="false">Unread only</button>
+  <button type="button" class="button secondary hide" id="inboxRead">Mark this page as read</button>
+ </div>
+ <p role="status" id="inboxStatus"></p>
+ <div id="inboxItems"></div>
+ <div class="inbox-line"><span id="inboxCount" role="status"></span><div class="actions">
+  <button type="button" class="button secondary hide" id="inboxNewer">Newer</button>
+  <button type="button" class="button secondary hide" id="inboxOlder">Older</button>
+ </div></div>
+</details>
+<div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="wide" id="address"><p class="muted sm">Mark your doorstep and save your profile. The delivery route and postal PIN must both match. Short map links need a new pin before ordering.</p><div id="accountPick"></div><p id="waitStatus" class="notice hide"></p></div><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
 <div class="card"><div class="actions" style="justify-content:space-between"><h3>My saved pre-launch interest</h3><a class="button secondary" href="register.html">View / Edit interest</a></div><a id="orderSaved" class="button hide" href="checkout.html?registration=1">Review current prices and request delivery</a><div id="savedInterest" aria-live="polite"><p class="muted">Loading your saved product choices…</p></div></div>
 <section id="myOffers" class="card hide"><h3>Rewards &amp; coupons</h3><div id="offerDetails"></div></section>
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><p id="planBalance" class="notice hide" role="status"></p><div id="subscriptions"></div></div>
@@ -27,6 +44,7 @@ const emailReturn=(()=>{
 })();
 </script>
 <script type="module">
+import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261227i";
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,todayIndia} from "./farm-core.js";
 import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261227f";
@@ -161,7 +179,7 @@ function showPlans(result,open,userId,balance){
   const reminder=pending||s!==latest?"":s.renewal_reminder?'<p class="notice">Your plan ends '+esc(readableDate(s.end_date))+'. Review a new term if you wish to continue. No automatic charge.</p>':s.trial_reminder?'<p class="notice">Your paid trial ends '+esc(readableDate(s.end_date))+'. Choose a 30-day plan to continue, or let the trial end automatically.</p>':"";
   const renew=open&&!pending&&s===latest?'<a class="button" href="checkout.html?renew='+encodeURIComponent(s.id)+'">'+(s.plan==="trial7"?"Review 30-day plan":"Review renewal")+'</a>':"";
   const progress=s.invoice_id&&s.payment_status==="verified"?'<details data-progress="'+esc(s.id)+'"><summary>Delivery schedule and progress</summary><div></div></details>':"";
-  return '<article class="delivery-account"><span class="tag">'+esc(s.phase)+'</span><h3>'+esc(plans[s.plan]||s.plan)+'</h3><p>'+esc(readableDate(s.start_date))+' – '+esc(readableDate(s.end_date))+'</p>'+
+  return '<article class="delivery-account" id="record-'+esc(s.id)+'"><span class="tag">'+esc(s.phase)+'</span><h3>'+esc(plans[s.plan]||s.plan)+'</h3><p>'+esc(readableDate(s.start_date))+' – '+esc(readableDate(s.end_date))+'</p>'+
    '<p>'+esc(money(s.price))+' · Payment '+esc(s.payment_status)+(s.deliveries?' · '+esc(s.deliveries)+' deliveries':'')+'</p>'+(s.applied_credit>0?'<p>Credit applied to bill · '+esc(money(s.applied_credit))+'</p>':"")+
    (s.reward_used>0&&s.phase!=="ended"?'<p>Loyalty reward applied · '+esc(money(s.reward_used))+'</p>':"")+
    (s.reward_on_verification>0&&s.phase!=="ended"?'<p>'+(s.payment_status==="verified"?'Loyalty reward earned':'Reward after verification')+' · '+esc(money(s.reward_on_verification))+'</p>':"")+
@@ -226,13 +244,15 @@ if(r==="owner"){l.classList.remove("hide");l.href="owner.html";l.textContent="Ow
 const [orders,subs,balance]=await Promise.all([supabase.from("orders").select("id,subscription_id,plan_day,created_at,status,total_amount,coupon_code,coupon_discount,payment_status,payment_method,delivery_date,delivery_slot,delivery_failure_reason,delivery_updated_at,delivered_at,delivery_proof_path").eq("user_id",user.id).or("plan_day.is.null,plan_day.eq.1").order("created_at",{ascending:false}).limit(15),supabase.from("plan_progress").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);
 if(orders.error)$("#orders").textContent="Unable to load your orders. Please refresh.";
 else {
- $("#orders").innerHTML=(orders.data||[]).map(o=>'<div class="delivery-account"><div class="actions"><span class="tag">'+esc(o.plan_day&&subs.data?.find(s=>s.id===o.subscription_id)?.skipped_days?.includes(1)?"First visit skipped · credited":o.status.replaceAll("_"," "))+'</span><strong>'+esc(money(o.total_amount))+'</strong></div><p class="muted sm">'+(o.plan_day?"Plan bill and first delivery ":"Order ")+esc(o.id.slice(0,8))+' · '+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p><p>Payment: '+esc(o.payment_status.replaceAll("_"," "))+'</p>'+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p>Delivered '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+(isStoreHost()&&('manual_upi'===o.payment_method||'bank_transfer'===o.payment_method||'plan_credit'===o.payment_method)?'<a class="button secondary" href="payment.html?order='+encodeURIComponent(o.id)+'">View order & payment</a>':"")+(o.status==="delivered"&&o.delivery_proof_path?'<button class="button secondary" data-my-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>').join("")||'<p class="muted">No orders yet.</p>';
+ $("#orders").innerHTML=(orders.data||[]).map(o=>'<div class="delivery-account" id="record-'+esc(o.id)+'"><div class="actions"><span class="tag">'+esc(o.plan_day&&subs.data?.find(s=>s.id===o.subscription_id)?.skipped_days?.includes(1)?"First visit skipped · credited":o.status.replaceAll("_"," "))+'</span><strong>'+esc(money(o.total_amount))+'</strong></div><p class="muted sm">'+(o.plan_day?"Plan bill and first delivery ":"Order ")+esc(o.id.slice(0,8))+' · '+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p><p>Payment: '+esc(o.payment_status.replaceAll("_"," "))+'</p>'+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p>Delivered '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+(isStoreHost()&&('manual_upi'===o.payment_method||'bank_transfer'===o.payment_method||'plan_credit'===o.payment_method)?'<a class="button secondary" href="payment.html?order='+encodeURIComponent(o.id)+'">View order & payment</a>':"")+(o.status==="delivered"&&o.delivery_proof_path?'<button class="button secondary" data-my-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>').join("")||'<p class="muted">No orders yet.</p>';
  $("#orders").querySelectorAll("[data-my-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.myProof)}catch(e){message(err(e),"error")}}));
 }
+startInbox(user.id);
 let open=false;
-try{const settings=await readSettings();open=storeIsOpen(settings);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!storeIsOpen(settings));$("#ordersIntro").textContent=storeIsOpen(settings)?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
+try{const settings=await readSettings();open=storeIsOpen(settings);inboxSupport(settings.whatsapp);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!storeIsOpen(settings));$("#ordersIntro").textContent=storeIsOpen(settings)?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
 showPlans(subs,open,user.id,balance);
 await showSavedInterest(user.id,open);
+if(!next&&location.hash==="#updates")$("#updates").scrollIntoView({block:"start"});
 goNext();
 }
 $("#login").addEventListener("submit",async e=>{
@@ -335,6 +355,7 @@ $("#passwordRecoveryRequest").addEventListener("submit",async e=>{
  }finally{setBusy(b,false)}
 });
 supabase.auth.onAuthStateChange(event=>{
+ if(event==="SIGNED_OUT"){startInbox(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");

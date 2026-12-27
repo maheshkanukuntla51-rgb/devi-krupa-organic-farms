@@ -71,3 +71,23 @@ export function upcomingSlots(prefs,day,now=Date.now()){
  const today=india.slice(0,10),clock=minuteOfDay(india.slice(11,16));
  return deliverySlots(prefs).filter(s=>day>today||(day===today&&s.start>clock));
 }
+
+// Amounts use whole paise. Loyalty is applied after the product offer and skipped-visit credit.
+export function planReward(plan,net,balance,settings){
+ const term=plan==="monthly30"?"monthly":plan==="quarterly90"?"quarterly":null;
+ if(!term)return {used:0,earned:0};
+ const used=Math.min(net,Math.max(0,balance)),due=net-used;
+ const amount=Math.round(100*Number(settings[term+"_reward"]||0));
+ const minimum=Math.round(100*Number(settings[term+"_reward_minimum"]||0));
+ return {used,earned:due>0&&due>=minimum?amount:0};
+}
+export function couponSavings(coupon,subtotal){
+ if(!coupon||subtotal<Math.round(Number(coupon.minimum)*100))return 0;
+ const amount=Math.round(Number(coupon.value)*100);
+ const savings=coupon.kind==="percent"?Number((BigInt(subtotal)*BigInt(amount)+5000n)/10000n):amount;
+ return savings>0&&savings<subtotal?savings:0;
+}
+export function couponLabel(c,money){
+ return c.code+" · "+(c.kind==="percent"?Number(c.value)+"%":money(c.value))+" off"+
+   (Number(c.minimum)>0?" on products worth "+money(c.minimum)+" or more":"");
+}

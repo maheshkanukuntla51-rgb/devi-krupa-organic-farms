@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227e"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227f"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><a href="account.html">My Account</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="tabs" id="tabs"><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="tabs" id="tabs"><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports</button></div>
 <div id="tab-launch" class="tabpanel hide">
  <section class="card launch-panel">
   <div class="launch-heading"><div><h2>Prepare for launch</h2><p id="launchSummary" role="status">Checking saved settings…</p></div>
@@ -59,6 +59,67 @@
 <label class="field" style="margin-top:14px">Find customers by name, phone, area, PIN or product<input id="registrationSearch" type="search" placeholder="Search registrations…" autocomplete="off"></label>
 <p class="muted sm">CSV exports contain private customer information, selected sizes and preferred dates. Store them securely and do not share them publicly.</p>
 <div id="registrationStats" aria-live="polite"></div><div class="tablewrap" id="registrationTable"></div></div></div>
+<div id="tab-rewards" class="tabpanel hide">
+ <div class="team-toolbar">
+  <div><h2>Rewards &amp; coupons</h2><p>Changes apply to new requests. Existing bills and earned rewards stay intact.</p></div>
+  <button id="reloadRewards" type="button" class="button secondary">Refresh offers</button>
+ </div>
+ <div class="columns">
+  <section class="card">
+   <h2>Subscription rewards</h2>
+   <p>Reward a verified payment with money off the next 30- or 90-day plan. The paid trial earns no reward.</p>
+   <form class="form" id="loyaltyForm">
+    <fieldset class="form reward-term">
+     <legend>30-day plan</legend>
+     <label class="field payment-check"><input type="checkbox" id="monthlyEnabled">Enable monthly rewards</label>
+     <div class="rule-pair">
+      <label class="field">Minimum payment (₹)<input id="monthlyMinimum" type="number" min=".01" max="99999999.99" step=".01" required disabled></label>
+      <label class="field">Reward (₹)<input id="monthlyReward" type="number" min=".01" max="99999999.99" step=".01" required disabled></label>
+     </div>
+    </fieldset>
+    <fieldset class="form reward-term">
+     <legend>90-day plan</legend>
+     <label class="field payment-check"><input type="checkbox" id="quarterlyEnabled">Enable quarterly rewards</label>
+     <div class="rule-pair">
+      <label class="field">Minimum payment (₹)<input id="quarterlyMinimum" type="number" min=".01" max="99999999.99" step=".01" required disabled></label>
+      <label class="field">Reward (₹)<input id="quarterlyReward" type="number" min=".01" max="99999999.99" step=".01" required disabled></label>
+     </div>
+    </fieldset>
+    <p id="loyaltyExplanation" aria-live="polite"></p>
+    <button id="saveLoyalty" class="button" disabled>Save rewards</button>
+    <div id="loyaltyResult" role="status"></div>
+   </form>
+  </section>
+  <section class="card">
+   <h2 id="couponTitle">New one-time coupon</h2>
+   <p>Customers choose one code at checkout. Discounts apply to products. Free delivery uses the original subtotal.</p>
+   <form class="form" id="couponForm">
+    <label class="field">Coupon code<input id="couponCode" required minlength="3" maxlength="32" autocapitalize="characters" autocomplete="off" placeholder="Letters, digits, hyphens or underscores"></label>
+    <div class="rule-pair">
+     <label class="field">Discount type<select id="couponKind"><option value="amount">Rupees off</option><option value="percent">Percentage off</option></select></label>
+     <label class="field"><span id="amountLabel">Discount (₹)</span><input id="couponValue" type="number" min=".01" step=".01" required></label>
+    </div>
+    <label class="field">Minimum products total (₹)<input id="couponMinimum" type="number" min="0" step=".01" max="99999999.99" placeholder="No minimum"></label>
+    <div class="rule-pair">
+     <label class="field">First day (IST)<input id="couponStart" type="date" required></label>
+     <label class="field">Last day (IST)<input id="couponEnd" type="date" required></label>
+     <label class="field">Uses per customer<input id="couponPersonal" type="number" min="1" max="2147483647" value="1" required></label>
+     <label class="field">Total uses<input id="couponLimit" type="number" min="1" max="2147483647" placeholder="Unlimited"></label>
+    </div>
+    <label class="field payment-check"><input type="checkbox" id="couponActive">Offer to customers during these dates</label>
+    <div class="actions">
+     <button id="saveCoupon" class="button" disabled>Save coupon</button>
+     <button id="cancelCoupon" type="button" class="button secondary">Clear form</button>
+    </div>
+    <div id="couponResult" role="status"></div>
+   </form>
+  </section>
+ </div>
+ <section class="card"><h2>Saved coupons</h2>
+  <p>Usage includes orders awaiting approval. Rejecting an order frees its coupon use. Disabling a code keeps existing bills unchanged.</p>
+  <div id="couponList" aria-live="polite"></div>
+ </section>
+</div>
 <div id="tab-delivery" class="tabpanel hide">
  <div class="team-toolbar">
   <div><h2>Delivery rules</h2><p>Times are in India Standard Time. Saved changes apply to new requests.</p></div>
@@ -103,7 +164,7 @@
   </section>
  </div>
 </div>
-<div id="tab-settings" class="tabpanel hide"><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">WhatsApp number<input id="whatsapp"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Offer text<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
+<div id="tab-settings" class="tabpanel hide"><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">WhatsApp number<input id="whatsapp"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Homepage offer message (text only)<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
 <label class="field">30-day product discount (%)<input id="monthDiscount" type="number" step=".01" min="0" max="99.99" required></label>
 <label class="field">90-day product discount (%)<input id="quarterDiscount" type="number" step=".01" min="0" max="99.99" required></label><label class="field">Annual plan reference price (₹, optional)<input id="yearPrice" type="number" step=".01" min="0"></label><label class="field wide"><input id="registrationOpen" type="checkbox"> Allow pre-launch registrations</label><label class="field wide"><input id="reconfirmationOpen" type="checkbox"> Enable customers to reconfirm interest after I have contacted them (this does NOT send messages)</label><button type="submit" class="button wide">Save website settings</button></form></div>
 <div class="card">
@@ -183,4 +244,4 @@
 </div>
 <div id="tab-reports" class="tabpanel hide"><div class="card"><h2>Business reports</h2><p>Verified payments, registrations and demand will be reported here as records are added to the database.</p><div class="grid" id="reportStats"></div><div class="actions"><button class="button secondary" id="refreshReports">Refresh reports</button></div><div id="demand"></div></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261227e"></script><script type="module" src="./logo-live.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261227f"></script><script type="module" src="./logo-live.js"></script></body></html>

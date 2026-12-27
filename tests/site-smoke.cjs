@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -579,6 +579,36 @@ test("future breaks and credit are billed separately from occasional purchases",
  assert.match(owner,/canAssign=!creditedVisit/);
  assert.match(owner,/Approve credit-funded plan/);
  assert.match(read("payment-app.js"),/plan\.applied_credit/);
+});
+test("loyalty uses the verified balance and earns on the remaining payment",()=>{
+ const src=read("plan-billing.js").replaceAll("export ","");
+ const {planReward}=new Function(src+";return {planReward}")();
+ const rules={monthly_reward:200,monthly_reward_minimum:3000,quarterly_reward:350,quarterly_reward_minimum:5000};
+ assert.deepEqual(planReward("monthly30",320000,20000,rules),{used:20000,earned:20000});
+ assert.deepEqual(planReward("monthly30",319999,20000,rules),{used:20000,earned:0});
+ assert.deepEqual(planReward("quarterly90",500000,0,rules),{used:0,earned:35000});
+ assert.deepEqual(planReward("quarterly90",5000,9000,rules),{used:5000,earned:0});
+ for(const plan of ["trial7","once"])assert.deepEqual(planReward(plan,500000,9000,rules),{used:0,earned:0});
+});
+test("one-time coupons round once and leave a positive product subtotal",()=>{
+ const src=read("plan-billing.js").replaceAll("export ","");
+ const {couponSavings}=new Function(src+";return {couponSavings}")();
+ const fixed={kind:"amount",value:5,minimum:51};
+ assert.equal(couponSavings(fixed,5099),0);
+ assert.equal(couponSavings(fixed,5100),500);
+ assert.equal(couponSavings({...fixed,value:51},5100),0);
+ assert.equal(couponSavings({...fixed,kind:"percent",value:12.5},5100),638);
+ assert.equal(couponSavings(null,5100),0);
+});
+test("owner rules and checkout use the same verified reward and coupon terms",()=>{
+ const checkout=read("checkout-app.js"),owner=read("owner-rewards.js");
+ assert.match(read("owner-app.js"),/location.hash==="#rewards"/);
+ assert.match(read("farm-core.js"),/rewards/);
+ assert.match(owner,/eq\("revision",c.revision\)/);
+ assert.match(read("scripts/build-store.cjs"),/"owner-rewards"/);
+ for(const key of ["expected_coupon_discount","expected_reward_used","expected_reward_earned"])assert.ok(checkout.includes(key));
+ for(const path of ["account.html","checkout-app.js"])assert.match(read(path),/available_order_coupons/);
+ for(const path of ["payment-app.js","account.html","owner-app.js"])assert.match(read(path),/reward_on_verification/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

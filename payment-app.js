@@ -5,14 +5,14 @@ const id=new URLSearchParams(location.search).get("order")||"";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"};
 let user=null,order=null,canSubmit=false,busy=false;
-const method=m=>m==="manual_upi"?"UPI":m==="bank_transfer"?"Bank transfer":m==="plan_credit"?"Plan credit":m;
+const method=m=>m==="manual_upi"?"UPI":m==="bank_transfer"?"Bank transfer":m==="plan_credit"?"Credit or rewards":m;
 const label=s=>String(s||"").replaceAll("_"," ");
 function block(text){$("#paymentLoading").textContent=text;$("#paymentLoading").classList.remove("hide");$("#paymentContent").classList.add("hide");}
 function field(label,value){return '<div class="payment-detail"><span class="muted sm">'+esc(label)+'</span><strong>'+esc(value||"Not issued")+'</strong><button type="button" class="button secondary" data-copy="'+esc(value||"")+'">Copy</button></div>';}
 async function load(){
  canSubmit=false;order=null;$("#paymentInstructions").classList.add("hide");$("#receivingDetails").replaceChildren();$("#paymentQrPreview").replaceChildren();$("#paymentContent").classList.add("hide");$("#receiptHistory").classList.add("hide");block("Loading your order…");
  try{
- const r=await supabase.from("orders").select("id,user_id,subscription_id,plan_day,total_amount,delivery_fee,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
+ const r=await supabase.from("orders").select("id,user_id,subscription_id,plan_day,total_amount,delivery_fee,coupon_code,coupon_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
  let plan=null;
  if(order.subscription_id){
   const summary=await supabase.from("plan_progress").select("*").eq("user_id",user.id).eq("id",order.subscription_id).single();
@@ -25,12 +25,15 @@ async function load(){
  $("#paymentOrderTitle").textContent="Order "+id.slice(0,8);$("#paymentOrderStatus").textContent=label(order.status);
  const summary=plan?'<p class="notice"><b>'+esc(plans[plan.plan])+'</b> · '+esc(plan.deliveries)+' deliveries · '+(plan.interval_days===2?'every other day':'daily')+'<br>'+esc(readableDate(plan.start_date))+' – '+esc(readableDate(plan.end_date))+'<br>Full term starts after verification. Late verification moves the first delivery to the following day. No automatic renewal.</p><strong>Each delivery includes</strong>':"";
  const productTotal=(ls.data||[]).reduce((n,l)=>n+Math.round(Number(l.line_total)*100),0);
+ const savings=(order.coupon_code?'<div class="item"><span>Coupon '+esc(order.coupon_code)+'</span><strong>−'+esc(money(order.coupon_discount))+'</strong></div>':"")+
+   (plan?.reward_used?'<div class="item"><span>Loyalty reward</span><strong>−'+esc(money(plan.reward_used))+'</strong></div>':"");
+ const earned=plan?.reward_on_verification&&order.status!=="rejected"?'<p class="notice">'+(plan.payment_status==="verified"?"Reward earned":"Reward after payment verification")+' · '+esc(money(plan.reward_on_verification))+' toward a future 30- or 90-day plan.</p>':"";
  const offer=plan?'<div class="item"><span>Products × '+esc(plan.deliveries)+'</span><strong>'+esc(money(productTotal*plan.deliveries/100))+'</strong></div><div class="item"><span>Offer</span><strong>−'+esc(money(plan.discount_amount))+'</strong></div>':"";
- $("#paymentOrderSummary").innerHTML=summary+(ls.data||[]).map(l=>'<div class="item"><span>'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+'</span><strong>'+esc(money(l.line_total))+'</strong></div>').join("")+offer+(plan?.applied_credit?'<div class="item"><span>Plan credit</span><strong>−'+esc(money(plan.applied_credit))+'</strong></div>':"")+'<div class="item"><span>Delivery charge</span><strong>'+esc(Number(order.delivery_fee)===0?"Free":money(order.delivery_fee))+'</strong></div><div class="payment-total"><strong>Bill total</strong><b>'+esc(money(order.total_amount))+'</b></div><p class="muted">'+esc(readableDate(order.delivery_date))+' · '+esc(order.delivery_slot)+' · '+esc(method(order.payment_method))+'</p>';
+ $("#paymentOrderSummary").innerHTML=summary+(ls.data||[]).map(l=>'<div class="item"><span>'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+'</span><strong>'+esc(money(l.line_total))+'</strong></div>').join("")+offer+savings+(plan?.applied_credit?'<div class="item"><span>Plan credit</span><strong>−'+esc(money(plan.applied_credit))+'</strong></div>':"")+'<div class="item"><span>Delivery charge</span><strong>'+esc(Number(order.delivery_fee)===0?"Free":money(order.delivery_fee))+'</strong></div><div class="payment-total"><strong>Bill total</strong><b>'+esc(money(order.total_amount))+'</b></div><p class="muted">'+esc(readableDate(order.delivery_date))+' · '+esc(order.delivery_slot)+' · '+esc(method(order.payment_method))+'</p>'+earned;
  const state=$("#paymentState");
  if(order.status==="pending_review")state.textContent="Waiting for the farm owner to confirm your products, price and delivery schedule. Do not send payment yet.";
  else if(order.status==="rejected")state.textContent="Order rejected. Do not send payment for this order.";
- else if(order.payment_method==="plan_credit"&&order.payment_status==="verified")state.textContent="Your approved plan is covered in full by credit. There is nothing to transfer.";
+ else if(order.payment_method==="plan_credit"&&order.payment_status==="verified")state.textContent="Your approved plan is covered in full by credit or rewards. There is nothing to transfer.";
  else if(verified||order.payment_status==="verified")state.textContent="Payment verified by the farm owner. Do not pay again. Follow delivery progress in My Account.";
  else if(pending)state.textContent="Receipt received. Awaiting manual bank-credit verification. Do not send another payment.";
  else if(order.status==="accepted"&&order.payment_status==="unverified"){state.textContent=rejected?"Your previous receipt was not verified. Review the reason below and submit corrected evidence. Do not pay again if you already transferred.":"Order accepted. The exact approved amount and receiving details are shown below.";

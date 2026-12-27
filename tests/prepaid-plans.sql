@@ -6,7 +6,7 @@ declare
  u uuid:=gen_random_uuid(); boss uuid:=gen_random_uuid(); driver uuid:=gen_random_uuid();
  prod uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); k uuid:=gen_random_uuid(); vehicle uuid:=gen_random_uuid();
  today date:=(now() at time zone 'Asia/Kolkata')::date;
- items jsonb; inv uuid; pay uuid; receipt text; sid uuid; renew uuid; hist uuid:=gen_random_uuid();
+ code text:='TEST_'||upper(left(k::text,8)); deal jsonb; items jsonb; inv uuid; pay uuid; receipt text; sid uuid; renew uuid; hist uuid:=gen_random_uuid();
 begin
  insert into auth.users(id) values (u),(boss),(driver);
  insert into public.user_roles(user_id,role) values(boss,'owner'),(driver,'delivery');
@@ -16,7 +16,7 @@ begin
  insert into public.variants(id,product_id,size,price,available) values(v,prod,'test pack',25.50,true);
  items:=jsonb_build_array(jsonb_build_object('variant_id',v,'quantity',2));
  perform set_config('request.jwt.claim.sub',boss::text,true);
- update public.settings set ordering_open=false,delivery_fee=4,delivery_slots=array['6:00 AM - 9:00 AM'],delivery_slot_minutes=60,plan_delivery_start='06:00',plan_delivery_end='09:00',free_delivery_minimum=51,free_delivery_from=today+1,free_delivery_until=today+1,monthly_discount_pct=10,quarterly_discount_pct=15 where id=1;
+ update public.settings set ordering_open=false,delivery_fee=4,delivery_slots=array['6:00 AM - 9:00 AM'],delivery_slot_minutes=60,plan_delivery_start='06:00',plan_delivery_end='09:00',free_delivery_minimum=51,free_delivery_from=today+1,free_delivery_until=today+1,monthly_discount_pct=10,quarterly_discount_pct=15,monthly_reward=0,quarterly_reward=0 where id=1;
  set local role authenticated;
  update public.direct_payment_settings set account_holder='Example only',upi_id='example@demo',upi_enabled=true,qr_path=null,bank_enabled=true,bank_name='Fixture',account_number='00000000',ifsc='TEST0000001' where id=1;
  if not found then raise exception 'owner editor blocked';end if;
@@ -32,6 +32,20 @@ begin
  update public.settings set ordering_open=true where id=1;
  set local role authenticated;
  perform set_config('request.jwt.claim.sub',u::text,true);
+ -- One promo use is reserved even while its order is awaiting approval.
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ insert into public.order_coupons(code,kind,value,minimum,starts_on,ends_on,active)
+ values(code,'percent',12.50,51,today,today,true);
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ if exists(select from public.order_coupons) then raise exception 'private coupon rules exposed';end if;
+ deal:=jsonb_set(jsonb_set(items,'{0,coupon_code}',to_jsonb(code)),'{0,expected_coupon_discount}','6.38');
+ inv:=public.create_direct_order(gen_random_uuid(),deal,today+1,'6:00 AM - 7:00 AM','manual_upi',null,44.62);
+ if not exists(select from public.orders where id=inv and coupon_discount=6.38 and delivery_fee=0) then raise exception 'coupon or free delivery';end if;
+ if public.available_order_coupons() @> jsonb_build_array(jsonb_build_object('code',code)) then raise exception 'used coupon still available';end if;
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ perform public.review_direct_order(inv,false);
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ if not (public.available_order_coupons() @> jsonb_build_array(jsonb_build_object('code',code))) then raise exception 'rejected order held coupon';end if;
  -- A one-time order reaches the minimum on the last eligible date.
  inv:=public.create_direct_order(gen_random_uuid(),items,today+1,'6:00 AM - 7:00 AM','manual_upi',null,51);
  if not exists(select from public.orders where id=inv and delivery_fee=0 and total_amount=51) then raise exception 'minimum missed';end if;
@@ -138,6 +152,16 @@ begin
  if not exists(select from public.plan_progress where invoice_id=renew and applied_credit=344.25 and payment_status='verified' and deliveries=15)
   or exists(select from public.payments where order_id=renew) then raise exception 'false payment';end if;
  if (select available_credit from public.plan_balances where user_id=u)<>262.75 then raise exception 'balance carry forward';end if;
+ -- The remaining 262.75 in credit applies before the loyalty threshold.
+ update public.settings set monthly_reward=50,monthly_reward_minimum=81.50 where id=1;
+ perform set_config('request.jwt.claim.sub',u::text,true);
+ items:=jsonb_build_array(jsonb_build_object('variant_id',v,'quantity',1,'expected_credit',262.75,'expected_reward_earned',50));
+ renew:=public.request_prepaid_plan(gen_random_uuid(),items,today+32,'6:00 AM - 9:00 AM','bank_transfer',null,81.50,'monthly30',2);
+ if not exists(select from public.plan_progress where invoice_id=renew and reward_on_verification=50)
+  or (select available_reward from public.plan_balances where user_id=u)<>0 then raise exception 'unverified plan reward';end if;
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ perform public.review_direct_order(renew,false);
+ if (select available_credit from public.plan_balances where user_id=u)<>262.75 then raise exception 'rejected renewal held credit';end if;
  reset role;
 end $test$;
 select 'Prepaid plan checks passed' as result;

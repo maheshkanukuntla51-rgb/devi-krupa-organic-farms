@@ -55,6 +55,16 @@ Each skipped visit earns its share of the plan price after offers. Other undeliv
 
 The Supabase migrations `20261227033633_prepaid_plans` and `20261227034523_vacation_delivery_credits` extend the existing order system. Read `plan_progress` for current dates and state in India time. To test an isolated copy after migration, run `tests/prepaid-plans.sql` as a single transaction with administrator privileges. The fixtures roll back.
 
+## Rewards and coupons
+
+Open [Rewards and coupons in Owner Desk](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#rewards). Both reward rules start off. For each of the 30- and 90-day plans, choose a minimum payment and a fixed reward. Changes affect future requests. The amount paid after the product offer, delivery credit and any previous reward must meet the minimum. The customer earns the promised reward once you verify payment. A fully covered bill earns nothing.
+
+Unused rewards carry over to the next 30- or 90-day plan. Trial plans and single orders neither earn nor spend them. My Account shows the balance separately from skipped-delivery credit. Skipping a delivery only credits the paid portion and any delivery credit used for that visit.
+
+For a one-time order, a signed-in customer can choose one available coupon at checkout. Set a fixed or percentage discount, optional minimum product value, date range in India time, limit per customer and optional overall limit. A new coupon starts disabled. The order date determines coupon eligibility. The discount must leave a positive product total. Delivery charges and free delivery thresholds use the original product subtotal.
+
+A submitted request reserves the coupon use or plan reward. Rejection releases it. The database rechecks the discount and full bill on submission. Editing or disabling an offer leaves submitted bills unchanged. Saving offers keeps the current checkout status.
+
 ## Hosting and tests
 
 The current Supabase project provides authentication, PostgreSQL and storage with row-level access controls. Only a publishable key belongs in the client. The owner-only readiness and ordering controls use the Supabase migration `owner_store_readiness_and_ordering_controls`. They do not include any receiving details.

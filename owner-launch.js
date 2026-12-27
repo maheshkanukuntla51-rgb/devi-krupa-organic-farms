@@ -13,39 +13,117 @@ export function readinessRows(r) {
     [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff"]
   ];
 }
-export function pendingStock({products,variants}) {
+export function stockRows({products,variants}) {
   const enabled=new Map();
   for(const v of variants) {
     const paise=Number(v.price)*100;
-    if(v.available && paise>0 && Math.abs(paise-Math.round(paise))<0.00001)
-      enabled.set(v.product_id,(enabled.get(v.product_id)||0)+1);
+    if(!v.available || !Number.isFinite(paise) || paise<=0 || Math.abs(paise-Math.round(paise))>=0.00001)continue;
+    if(!enabled.has(v.product_id))enabled.set(v.product_id,[]);
+    enabled.get(v.product_id).push({id:v.id,size:v.size,price:Number(v.price)});
   }
-  return products.filter(p=>p.active && !p.availability && enabled.has(p.id))
-    .map(p=>({id:p.id,name:p.name_en,packs:enabled.get(p.id)}));
+  return products.filter(p=>p.active && enabled.has(p.id))
+    .map(p=>({id:p.id,name:p.name_en,available:p.availability,dated:!!p.requires_preferred_date,
+      packs:enabled.get(p.id).sort((a,b)=>a.price-b.price || String(a.id).localeCompare(String(b.id)))}));
 }
-let state=null, busy=false, editStock;
-const showStockReview = async () => {
+export function parseFee(input) {
+  const value=String(input).trim();
+  if(!/^\d+(\.\d{1,2})?$/.test(value) || !Number.isSafeInteger(Math.round(Number(value)*100)))
+    throw Error("Enter a non-negative fee with up to two decimal places. Enter 0 for free delivery.");
+  return Number(value);
+}
+let state=null, busy=false, editStock, stockSaved, feeSaved;
+function setupResult(text,failed=false) {
+  const box=$("#setupResult");
+  box.className=failed?"error":"success";
+  box.textContent=text;
+  if(text && !busy)box.scrollIntoView({block:"nearest"});
+}
+async function saveSetup(prompt,write) {
+  if(busy || !state || state.open || !confirm(prompt))return;
+  busy=true;
+  $("#launchConfirm").checked=false;
+  updateAction();
+  setupResult("Saving…");
+  try {
+    const result=await write();
+    busy=false;
+    await refreshLaunch();
+    setupResult(result);
+  } catch(e) {
+    busy=false;
+    setupResult(err(e),true);
+  } finally {busy=false;updateAction();}
+}
+function changeStock(p) {
+  const available=!p.available;
+  const packs=p.packs.map(v=>v.size+" · "+money(v.price)).join("\n");
+  return saveSetup("Mark "+p.name+(available?" in stock":" out of stock")+" for these packs?\n"+packs+"\nThis will not open checkout.",async()=>{
+    const [settings,snapshot]=await Promise.all([readSettings(),fetchCatalog()]);
+    const latest=stockRows(snapshot).find(row=>row.id===p.id);
+    if(settings.ordering_open!==false || JSON.stringify(latest)!==JSON.stringify(p))
+      throw Error("The store or product changed. Refresh checks and review the packs again.");
+    const {data,error}=await supabase.from("products").update({availability:available})
+      .eq("id",p.id).eq("active",true).eq("availability",p.available).select("id,availability").maybeSingle();
+    if(error)throw error;
+    if(!data || data.availability!==available)throw Error("Stock could not be confirmed. Refresh checks before trying again.");
+    stockSaved(p.id,available);
+    return p.name+(available?" is now in stock.":" is now out of stock.");
+  });
+}
+async function saveFee(e) {
+  e.preventDefault();
+  if(busy || !state || state.open)return;
+  const previous=state.fee;
+  let amount;
+  try {amount=parseFee($("#launchFee").value);}
+  catch(error){setupResult(err(error),true);return;}
+  if(previous!=null && Number(previous)===amount){setupResult("This fee is already saved.");return;}
+  const label=amount===0?"free delivery":money(amount)+" per delivery";
+  await saveSetup("Set "+label+" for new requests, including each subscription visit?",async()=>{
+    let query=supabase.from("settings").update({delivery_fee:amount}).eq("id",1).eq("ordering_open",false);
+    query=previous==null?query.is("delivery_fee",null):query.eq("delivery_fee",previous);
+    const {data,error}=await query.select("delivery_fee").maybeSingle();
+    if(error)throw error;
+    if(data?.delivery_fee==null || Number(data.delivery_fee)!==amount)
+      throw Error("The delivery fee or store status changed. Refresh checks before trying again.");
+    feeSaved(amount);
+    return amount===0?"Free delivery saved.":"Saved "+label+".";
+  });
+}
+async function showStockReview() {
   const area=$("#stockReview"),links=$("#stockLinks");
-  area.classList.add("hide");
-  links.replaceChildren();
   try {
     const snapshot=await fetchCatalog();
-    const rows=pendingStock(snapshot);
+    const rows=stockRows(snapshot).filter(p=>!state.open || !p.available);
+    links.replaceChildren();
     for(const p of rows){
-      const line=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");
-      line.className="item";
-      label.textContent=p.name+" · "+p.packs+(p.packs===1?" priced pack":" priced packs");
-      button.type="button";button.className="button secondary";button.textContent="Review stock";
-      button.setAttribute("aria-label","Review stock for "+p.name);
-      button.addEventListener("click",()=>{selectTab("products");editStock(p.id,snapshot);});
-      line.append(label,button);links.append(line);
+      const card=document.createElement("article");
+      card.className="launch-stock";
+      card.innerHTML='<header><b>'+esc(p.name)+'</b><span class="tag'+(p.available?'':' pending')+'">'+
+        (p.available?'In stock':'Out of stock')+'</span></header><div>'+
+        p.packs.map(v=>'<div class="launch-pack"><span>'+esc(v.size)+'</span><b>'+esc(money(v.price))+'</b></div>').join("")+
+        (p.dated?'<p>Requires a published delivery date.</p>':'')+'</div>';
+      const actions=document.createElement("div");
+      actions.className="actions";
+      function addButton(title,secondary,handler){
+        const b=document.createElement("button");
+        b.type="button";b.className=secondary?"button secondary":"button";b.textContent=title;
+        b.setAttribute("aria-label",title+" for "+p.name);
+        b.addEventListener("click",handler);
+        actions.append(b);
+      }
+      if(!state.open)addButton(p.available?"Mark out of stock":"Mark in stock",p.available,()=>changeStock(p));
+      addButton("Edit packs",true,()=>{selectTab("products");editStock(p.id,snapshot);});
+      card.append(actions);
+      links.append(card);
     }
+    $("#stockTitle").textContent=state.open?"Priced packs awaiting availability":"Stock and pack prices";
     area.classList.toggle("hide",!rows.length);
   }catch{
     links.textContent="The stock list could not load. Refresh checks or open Products & Prices.";
     area.classList.remove("hide");
   }
-};
+}
 const selectTab = key => document.querySelector('#tabs [data-tab="'+key+'"]')?.click();
 export function updateStoreStatus(open) {
   $("#prelaunchStatus").textContent=open ?
@@ -58,9 +136,15 @@ function updateAction() {
   btn.disabled=busy || !state || !isStoreHost() || (!state.open &&
     (!readinessRows(state).every(row=>row[0]) || !$("#launchConfirm").checked));
   $("#refreshLaunch").disabled=busy;
+  $("#saveLaunchFee").disabled=$("#launchFee").disabled=busy || !state || state.open;
+  for(const b of document.querySelectorAll("#stockLinks button"))b.disabled=busy || !state;
 }
 function show(r) {
   state=r;
+  const input=$("#launchFee"),saved=String(r.fee??"");
+  if(input.dataset.saved!==saved || r.open)input.value=saved;
+  input.dataset.saved=saved;
+  $("#quickFeeForm").classList.toggle("hide",r.open);
   const rows=readinessRows(r);
   const ready=rows.filter(x=>x[0]).length;
   updateStoreStatus(r.open);
@@ -83,16 +167,21 @@ export async function refreshLaunch() {
   $("#launchSummary").textContent="Checking saved settings…";
   $("#launchChecks").replaceChildren();
   $("#stockReview").classList.add("hide");
+  $("#quickFeeForm").classList.add("hide");
+  setupResult("");
   try {
     const {data,error}=await supabase.rpc("owner_store_readiness");
     if(error)throw error;
     if(typeof data?.open!=="boolean")throw Error("Missing store status.");
     show(data);
     const [settings]=await Promise.all([readSettings(),showStockReview()]);
-    $("#plannedLaunchDate").value=settings.planned_launch_date||"";
+    const date=$("#plannedLaunchDate"),saved=settings.planned_launch_date||"";
+    if(date.dataset.saved!==saved)date.value=saved;
+    date.dataset.saved=saved;
     $("#saveLaunchPlan").disabled=false;
     $("#launchPlanStatus").textContent=settings.planned_launch_date?"Saved planned date: "+settings.planned_launch_date:"No launch date selected.";
   } catch(e) {
+    state=null;
     $("#launchSummary").textContent="Could not check the store. Refresh to retry.";
     message(err(e),"error");
   } finally {busy=false;updateAction();}
@@ -113,8 +202,11 @@ async function changeOrdering() {
   } catch(e) {message(err(e),"error");}
   finally {busy=false;await refreshLaunch();}
 }
-export function initLaunch(onEditStock) {
+export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   editStock=onEditStock;
+  stockSaved=onStockSaved;
+  feeSaved=onFeeSaved;
+  $("#quickFeeForm").addEventListener("submit",saveFee);
   $("#launchPlanForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("#saveLaunchPlan");const date=$("#plannedLaunchDate").value||null;if(date&&date<todayIndia()){message("Choose today or a future launch date.","error");return;}b.disabled=true;try{const {data,error}=await supabase.from("settings").update({planned_launch_date:date}).eq("id",1).select("planned_launch_date").single();if(error)throw error;$("#launchPlanStatus").textContent=data.planned_launch_date?"Saved planned date: "+data.planned_launch_date:"Launch date cleared.";message("Launch plan saved. Ordering and payment status unchanged.");}catch(e){message(err(e),"error");}finally{b.disabled=false;}});
   $("#refreshLaunch").addEventListener("click",refreshLaunch);
   $("#storeAction").addEventListener("click",changeOrdering);

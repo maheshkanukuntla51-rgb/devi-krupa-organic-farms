@@ -12,7 +12,7 @@ The production storefront is built for Netlify. GitHub Pages hosts the [catalogu
 
 ## Open or pause orders
 
-Sign in with the existing owner account at `/owner.html#launch`. The Launch tab checks the current saved data. It links to each editor.
+Sign in with the existing owner account at `/owner.html#launch`. The [Launch tab](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#launch) checks the saved data and links to each editor. While orders are closed, review the listed sizes and prices, then choose **Mark in stock** for each product you can supply. The change covers all enabled, priced packs of that product. Use **Edit packs** to adjust individual sizes or **Mark out of stock** to reverse availability. Enter the charge per visit and choose **Save fee**. Enter 0 only if delivery is free. These changes leave ordering closed.
 
 - Under **Products & Prices**, enable a product and at least one priced pack. Use **Preferred Dates** for date-specific items. Products without a published date are unavailable for purchase until one is added.
 - Under **Site Settings**, enter the delivery charge (0 means free) and one delivery slot per line. Confirm contact information and delivery coverage.

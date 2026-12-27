@@ -1,7 +1,7 @@
 import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUpload,fileExt,downloadPrivate,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {villagePhoto} from "./village-photos.js";
 import {isStoreHost} from "./store-host.js";
-import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227b";
+import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227c";
 import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
@@ -645,6 +645,13 @@ initLaunch((id,snapshot)=>{
  S("productVisibility").value="all";
  renderProductList();
  editProduct(id,true);
+},(id,available)=>{
+ const product=catalog.products.find(p=>p.id===id);
+ if(product)product.availability=available;
+ if(selected===id)S("available").checked=available;
+},fee=>{
+ if(settings)settings.delivery_fee=fee;
+ S("deliveryFee").value=String(fee);
 });
 S("paymentToLaunch").addEventListener("click",()=>document.querySelector('[data-tab="launch"]').click());
 initPaymentSettings();registerLogout();init();

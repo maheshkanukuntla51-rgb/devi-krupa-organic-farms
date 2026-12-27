@@ -95,3 +95,29 @@
 .launch-panel{max-width:none}
 @media(min-width:900px){#tabs{flex-wrap:wrap;overflow:visible}#tabs button{padding:10px 12px}}
 @media(max-width:720px){#metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#metrics .stat{padding:13px}#metrics .stat span{font-size:13px}}
+
+/* Owner launch setup */
+.launch-panel h3{font-size:1.25rem;color:var(--g);margin:1.35rem 0 .4rem}
+.launch-panel #launchSummary{color:var(--g);font-weight:700}
+#setupResult:empty{display:none}
+#setupResult{margin:0 0 12px;font-size:1rem;color:var(--g)}
+#setupResult.error{color:#8b2f22}
+#stockReview,#quickFeeForm{padding:18px;border:1px solid var(--line);border-radius:12px;margin:0 0 14px}
+#stockReview h3,#quickFeeForm h3{margin:0}
+#stockLinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
+.launch-stock{padding:16px;background:#f5f8f3;border-radius:10px;display:flex;flex-direction:column;gap:10px}
+.launch-stock header,.launch-pack{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.launch-stock header b{font-size:1.0625rem;color:var(--g)}
+.launch-stock .tag{font-size:.875rem;font-weight:600}
+.launch-stock .tag.pending{background:#fff0ce;color:#704509}
+.launch-pack{font-size:1rem;border-top:1px solid var(--line);padding:6px 0;font-variant-numeric:tabular-nums}
+.launch-stock .actions{margin-top:auto}
+#quickFeeForm{display:grid;grid-template-columns:minmax(0,1fr) 165px auto;gap:16px;align-items:end;background:#f5f8f3}
+#quickFeeForm .field{font-size:.875rem}
+#quickFeeForm input{font-size:1rem}
+.launch-panel .button{min-height:44px}
+@media(max-width:760px){
+ #stockLinks,#quickFeeForm{grid-template-columns:minmax(0,1fr)}
+ #stockReview{padding:0;border:0}
+ .launch-stock .button{flex:1 1 auto;padding-inline:10px}
+}

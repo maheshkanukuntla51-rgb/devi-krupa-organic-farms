@@ -459,7 +459,7 @@ test("review and renewal reuse approval and never charge on registration",()=>{
  assert.match(checkout,/sourceLines/);
  assert.match(account,/s\.trial_reminder/);
  assert.match(account,/checkout\.html\?renew=/);
- assert.match(account,/showPlans\(subs,open,user.id\)/);
+ assert.match(account,/showPlans\(subs,open,user.id,balance\)/);
  assert.doesNotMatch(read("register.html"),/request_prepaid_plan/);
  assert.match(read("scripts/build-store.cjs"),/"plan-billing"/);
  assert.match(read("payment-app.js"),/plan\.invoice_id!==id/);
@@ -476,6 +476,17 @@ test("launch highlights only listed products with enabled prices awaiting stock"
  assert.ok(readinessRows({...settings,packs:1,products:1,fee:0,payments:{bank:true},drivers:1,vehicles:1}).every(r=>r[0]));
  assert.ok(read("owner.html").includes('id="stockLinks"'));
  assert.match(read("owner-app.js"),/editProduct\(id,true\)/);
+});
+test("future breaks and credit are billed separately from occasional purchases",()=>{
+ const checkout=read("checkout-app.js"),account=read("account.html"),owner=read("owner-app.js");
+ assert.match(account,/rpc\("pause_deliveries"/);
+ assert.match(account,/s\.renewal_reminder/);
+ assert.match(account,/s\.skipped_days\.includes/);
+ assert.match(checkout,/applied=recurring\?Math.min\(q.total,creditPaise\):0/);
+ assert.match(checkout,/expected_credit:applied/);
+ assert.match(owner,/canAssign=!creditedVisit/);
+ assert.match(owner,/Approve credit-funded plan/);
+ assert.match(read("payment-app.js"),/plan\.applied_credit/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

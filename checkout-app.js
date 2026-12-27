@@ -2,7 +2,7 @@ import {supabase,$,esc,session,readSettings,fetchCatalog,message,err,registerLog
 import {isStoreHost} from "./store-host.js";
 import {plans,registrationPlan,quote,shiftDate} from "./plan-billing.js";
 const source=new URLSearchParams(location.search);
-let itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
+let creditPaise=0,applied=0,itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
 async function sourceLines(){
  if(source.has("renew")){
   const id=source.get("renew");
@@ -39,9 +39,13 @@ function showBill(){
  try{
   const q=quote(plan,Number($("#planInterval").value),itemsPaise,feePaise,settings);
   const term=recurring?" · through "+readableDate(shiftDate(date.value,q.days-1)):"";
-  total=q.total/100;
+  applied=recurring?Math.min(q.total,creditPaise):0;
+  total=(q.total-applied)/100;
+  $("#orderMethod").disabled=total===0;
+  $("#orderMethod").required=total>0;
+  $("#methodBlock").classList.toggle("hide",total===0);
   $("#finalBill").innerHTML="<strong>"+esc(plans[plan]+term)+"</strong><p>"+q.count+" × "+esc(money(itemsPaise/100))+" of products + "+esc(money(feePaise*q.count/100))+" delivery"+
-   (q.discount?" − "+esc(money(q.discount/100))+" offer ("+q.pct+"%)":"")+"</p><strong>Full amount after approval · "+esc(money(total))+"</strong>";
+   (q.discount?" − "+esc(money(q.discount/100))+" offer ("+q.pct+"%)":"")+(applied?" − "+esc(money(applied/100))+" plan credit":"")+"</p><strong>"+(total===0?"Covered by credit · owner approval required":"Due after approval · "+esc(money(total)))+"</strong>";
  }catch(e){$("#finalBill").textContent=err(e);}
  $("#submitOrder").disabled=total===null;
 }
@@ -63,6 +67,9 @@ async function load(){
  if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");return;}
  user=await session();if(!user){const back=source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
  block("Sign in to request an order. No payment will be requested until approval.","account.html?next="+encodeURIComponent(back),"Sign in / create account");return;}
+ const balance=await supabase.from("plan_balances").select("available_credit").eq("user_id",user.id).maybeSingle();
+ if(balance.error)throw balance.error;
+ creditPaise=Math.max(0,Math.round(Number(balance.data?.available_credit||0)*100));
  lines=await sourceLines();
  if(source.has("renew")||source.has("registration")){
   $("#editBasket").href="./#products";$("#editBasket").textContent="Choose different products";
@@ -104,12 +111,15 @@ async function load(){
 }
 async function submit(e){
  e.preventDefault();if(busy||!ready||!user)return;
- const date=$("#orderDate").value,slot=$("#deliverySlot").value,method=$("#orderMethod").value,notes=$("#orderNotes").value.trim();
+ const date=$("#orderDate").value,slot=$("#deliverySlot").value,method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
  if(total===null||!date||date<$("#orderDate").min||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
  const plan=$("#orderPlan").value;
- if(!confirm("Request "+plans[plan]+" for "+money(total)+"? No payment is made now."))return;
+ if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+"? No payment is made now."))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
- if(plan!=="once")Object.assign(args,{p_plan:plan,p_interval:Number($("#planInterval").value)});
+ if(plan!=="once"){
+  args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100});
+  Object.assign(args,{p_plan:plan,p_interval:Number($("#planInterval").value)});
+ }
  const b=$("#submitOrder"),key=requestId(args);busy=true;setBusy(b,true);$("#orderFields").disabled=true;
  try{const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
  try{if(localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}

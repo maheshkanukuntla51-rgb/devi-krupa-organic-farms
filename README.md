@@ -30,7 +30,13 @@ On the open production store, customers can review a saved registration or choos
 
 The first delivery carries the bill. Verification creates the remaining prepaid deliveries. A late verification moves the full term to start the next day. Customers can review each delivery in My Account. From day six through the end of the trial, My Account shows an in-app reminder. No SMS or WhatsApp messages are sent. Customers can review a new term at current prices. Renewals require another request and verified payment.
 
-The Supabase migration `20261227033633_prepaid_plans` extends the existing order system. Read `plan_progress` for current dates and state in India time. To test an isolated copy after migration, run `tests/prepaid-plans.sql` as a single transaction with administrator privileges. The fixtures roll back.
+### Vacation dates and unused credit
+
+A signed-in subscriber can skip future visits on a verified plan from My Account. Select the first and last day away and confirm the affected visits. Today is determined in India time. A confirmed skip removes the delivery from the route. The next scheduled visit after the break remains in place. The customer cannot undo a confirmed skip in the portal.
+
+Each skipped visit earns its share of the plan price after offers, including the delivery fee. Other undelivered visits earn credit at expiry. The customer's next new subscription request reserves the available balance up to the bill total. A rejected request releases that reservation. A fully covered bill requires owner approval and no bank transfer. One-time purchases do not spend subscription credit. Monthly and quarterly reminders appear in My Account for the final three days. No automatic renewal is scheduled.
+
+The Supabase migrations `20261227033633_prepaid_plans` and `20261227034523_vacation_delivery_credits` extend the existing order system. Read `plan_progress` for current dates and state in India time. To test an isolated copy after migration, run `tests/prepaid-plans.sql` as a single transaction with administrator privileges. The fixtures roll back.
 
 ## Hosting and tests
 

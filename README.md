@@ -42,6 +42,23 @@ Start the delivery before recording a handover. Photograph only the parcel and c
 
 **Finish duty** checks all due stops regardless of the view filters. Each stop needs a photo and delivery timestamp or a recorded reason for a missed delivery. Misses remain separate from successful deliveries. New due assignments and retries reopen the driver’s duty. Future, skipped and expired credited visits stay out of the tally. The owner sees completion times under Dispatch by area.
 
+## Invoices and business accounts
+
+In [My bills](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html#bills), customers can view invoices and delivery receipts for their own account. Choose **Print / Save PDF** to print a copy or save a PDF through the browser. The farm issues ordinary invoices in INR. These documents do not calculate GST or serve as GST tax invoices.
+
+Approval creates one numbered invoice with the prices, quantities and offers at the time of sale. A plan invoice covers the entire term. Each completed visit creates a separately numbered receipt linked to that invoice, with no extra charge. The receipt shows the value earned for that delivery. Missed and skipped visits earn no sale. A later successful retry produces one receipt.
+
+In [Owner Desk reports](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#reports), choose dates and daily, weekly or monthly grouping. The default period is the current month through today. Weeks begin Monday. All cutoffs use India time.
+
+- Invoiced amounts include the delivery fee and deduct coupons, discounts, loyalty rewards and applied delivery credit. Outstanding amounts are approved invoices awaiting verification at the end of the period.
+- Received amounts count verified payments on the verification date. Reused delivery credit and rewards do not add new money.
+- Earned sales count delivery receipts on the completion date. Remaining advances include unused delivery credit. A prepaid term is allocated across visits to the nearest paise, matching the credit calculation.
+- Net profit before tax equals earned sales minus sales refunds and recorded product, delivery and other costs. Enter actual costs to complete the calculation. No cost is estimated from the catalogue.
+- Record only refunds already paid. A sales refund cannot exceed the amount both paid and delivered against that invoice by the refund date. Entries never transfer funds or cancel subscriptions. To correct an entry, void it and record the corrected amount. Voids restate the original period and remain in the journal.
+- **Download Excel** saves a private workbook for the selected period. It includes invoice, payment, outstanding, delivery, product, registration, demand and journal sheets. Keep the workbook confidential. The site does not send it to an external spreadsheet service.
+
+The `invoices_and_business_accounts` migration issues documents in the same transaction as approval or delivery. Run `node tests/business-books.mjs` with `@electric-sql/pglite` installed for isolated accounting tests.
+
 ## Customer updates
 
 Sign in to [My updates](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html#updates) to check the unread count, filter the inbox and mark individual updates or a page of ten as read. Reading a message never confirms interest or changes a bill. The latest page checks for changes every minute while visible. Use Refresh to check immediately.

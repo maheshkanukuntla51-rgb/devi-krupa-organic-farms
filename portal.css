@@ -285,3 +285,75 @@
 .inbox,.delivery-account,#savedInterest,#subscriptions{scroll-margin-top:100px}
 .delivery-account:target{outline:2px solid var(--g);outline-offset:3px}
 @media(max-width:500px){.inbox-entry{padding:12px}.inbox summary{font-size:17px}.inbox .button{padding:10px 12px}}
+
+/* Invoices, delivery receipts and business accounts */
+#bills{scroll-margin-top:15px}
+.bill-history-row,.bill-total,.books-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bill-history-row{flex-wrap:wrap;text-decoration:none;color:var(--g);border-top:1px solid var(--line);padding:14px 0;line-height:1.6}
+.bill-history-row:hover,.book-doc:hover{text-decoration:underline}
+.bill-link.button{margin:4px 5px 4px 0;padding:9px 13px}
+.bill-page .top .button{background:#fcf6dd;color:var(--g)}
+.bill-page .shell{max-width:840px}
+.paper.card{padding:clamp(16px,5vw,52px);overflow-wrap:anywhere}
+.paper h1{font:600 clamp(26px,4vw,38px) Georgia,serif;letter-spacing:-.02em;margin:0 0 9px;color:var(--g)}
+.bill-header,.bill-parties{display:grid;gap:26px;grid-template-columns:1fr 1fr;line-height:1.5}
+.bill-header{border-bottom:2px solid var(--g);padding-bottom:23px}
+.bill-header strong{display:block;color:var(--g);font:700 22px/1.25 Georgia,serif;margin:4px 0 10px}
+.bill-header>div:last-child,.bill-parties>div:last-child{text-align:right}
+.paper p{margin:4px 0;color:#526257;font-size:14px}
+.bill-parties{padding:22px 0}
+.paper small{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}
+.paper table{table-layout:fixed;font-size:14px}
+.paper td,.paper th{padding:13px 6px;text-align:right}
+.paper td:first-child,.paper th:first-child{width:39%;text-align:left}
+.paper td:nth-child(2),.paper th:nth-child(2){width:13%}
+.bill-summary{margin:18px 0 24px auto;width:min(100%,370px)}
+.bill-total{padding:7px 0}
+.bill-total.principal{border-top:1px solid var(--line);padding:12px 0;font-size:18px;color:var(--g);margin-top:6px}
+.bill-note{border-top:1px solid var(--line);padding-top:18px;font-size:14px;line-height:1.5}
+.bill-note p{font-size:12px}
+.books-line{flex-wrap:wrap}
+.books-line h2{margin:0}
+.books-range{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:14px 0;align-items:end}
+.books-range>*{min-width:0}
+#tab-reports fieldset,#tab-reports select,#tab-reports input{min-width:0;max-width:100%}
+#bookBill{width:100%}
+#refundFields{margin:12px 0}
+#reportStats{grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr))}
+#reportStats .stat{overflow-wrap:anywhere;padding:14px}
+#reportStats .stat b{font-size:23px;margin-top:7px}
+#reportStats .stat:nth-child(3){background:var(--g);color:white}
+#reportStats .stat:nth-child(3) b{color:#fff2c8}
+.book-table{max-height:410px;overflow:auto;margin-bottom:14px}
+.book-table table{font-size:14px;line-height:1.5}
+.book-table th{position:sticky;top:0;white-space:nowrap;z-index:1}
+.book-table td{min-width:90px;overflow-wrap:anywhere}
+#bookSales td,#bookDocs td:first-child,#bookJournal td:first-child,.book-doc{white-space:nowrap}
+.book-doc{color:var(--g);font-weight:700}
+#bookState,#entryState{font-size:14px;overflow-wrap:anywhere}
+@media(max-width:835px){.books-range{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:530px){
+ .books-range{grid-template-columns:1fr}
+ .bill-page .shell{padding:0 9px;margin-top:16px}
+ .bill-header,.bill-parties{grid-template-columns:1fr;gap:13px}
+ .bill-header>div:last-child,.bill-parties>div:last-child{text-align:left}
+ .paper table,.paper th,.paper td,.paper small{font-size:12px}
+ .paper td,.paper th{padding:9px 2px}
+ .paper td:first-child,.paper th:first-child{width:31%}
+ .paper td:nth-child(2),.paper th:nth-child(2){width:12%}
+ .bill-total{font-size:14px}
+ #reportStats{grid-template-columns:1fr 1fr;gap:8px}
+ #reportStats .stat{font-size:13px;padding:11px}
+ #reportStats .stat b{font-size:18px}
+ .book-table table{min-width:490px}
+}
+@media print{
+ .bill-page{background:white;color:black}
+ .bill-page .top,.bill-page .bill-parent{display:none}
+ .bill-page .shell{max-width:none;margin:0;padding:0}
+ .paper.card{border:none;box-shadow:none;margin:0;padding:8mm}
+ .paper thead{display:table-header-group}
+ .paper tr,.bill-summary,.bill-note,.bill-header,.bill-parties{break-inside:avoid}
+ .bill-header,.bill-parties{grid-template-columns:1fr 1fr}
+ .bill-header>div:last-child,.bill-parties>div:last-child{text-align:right}
+}

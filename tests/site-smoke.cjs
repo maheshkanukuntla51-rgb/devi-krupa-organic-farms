@@ -6,8 +6,8 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
-const pages = ['index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -739,6 +739,56 @@ test("inbox cards escape untrusted messages and use only local destinations",()=
  assert.match(result,/&lt;img/);assert.doesNotMatch(result,/<img/);
  assert.match(card({...item,kind:"trial_ending"}),/href="#subscriptions"/);
  assert.doesNotMatch(card({...item,kind:"javascript:injected",read_at:"now"}),/href=|data-seen/);
+});
+function bookRules(){
+ const src=["billing.js","accounting.js"].map(p=>read(p).replace(/^import .*$/gm,"").replaceAll("export ","")).join("\n");
+ return new Function(src+";return {summarize,accountSheets,indiaDay,periodOf,rupees,orderLinks}")();
+}
+test("IST dates, Monday weeks and months use the correct year at midnight",()=>{
+ const {indiaDay,periodOf,rupees}=bookRules();
+ assert.equal(indiaDay("2026-12-31T18:29:59.999Z"),"2026-12-31");
+ assert.equal(indiaDay("2026-12-31T18:30:00.000Z"),"2027-01-01");
+ assert.equal(periodOf("2027-01-03","week"),"2026-12-28");
+ assert.equal(periodOf("2027-01-04","week"),"2027-01-04");
+ assert.equal(periodOf("2027-01-01","month"),"2027-01");
+ assert.equal(rupees(-10099),"−₹100.99");
+});
+test("a cross-month advance, later settlement, earned sales, costs and refunds reconcile",()=>{
+ const {summarize,accountSheets}=bookRules();
+ const invoice={kind:"invoice",serial_no:1,order_id:"a",invoice_order:"a",amount:100,credit:0,fee:0,discount:0,reward:0,gross:100,
+  issued_at:"2026-12-30T12:00:00Z",settled_at:"2026-12-31T12:00:00Z",payment_method:"manual_upi",customer:"Test"};
+ const docs=[invoice,{...invoice,serial_no:2,amount:50,order_id:"b",settled_at:"2027-01-02T10:00:00Z"},
+   {...invoice,serial_no:3,kind:"receipt",amount:33.33,issued_at:"2026-12-31T18:30:00Z",lines:[{product:"Milk",size:"1 L",quantity:2,price:17}]}];
+ const entries=[{category:"goods",amount:10.1},{category:"delivery",amount:3.05},{category:"refund",amount:1.1,invoice_order:"a"},
+   {category:"other",amount:95,voided_at:"2027-01-01T12:00:00Z"}].map(e=>({...e,booked_on:"2027-01-01",note:"=1+2"}));
+ const before=summarize(docs,entries,[],"2026-12-01","2026-12-31","month");
+ assert.equal(before.balance,5000);assert.equal(before.advance,10000);assert.equal(before.totals.earned,0);
+ const after=summarize(docs,entries,[],"2027-01-01","2027-01-31","day");
+ assert.equal(after.balance,0);assert.equal(after.advance,11667);assert.equal(after.totals.received,5000);
+ assert.equal(after.totals.earned,3333);assert.equal(after.totals.profit,1908);assert.equal(after.periods.length,2);
+ assert.equal(after.products[0].qty,2);assert.equal(after.products[0].gross,3400);
+ const sheets=Object.fromEntries(accountSheets(after));
+ assert.equal(sheets["Payments"].length,2);assert.equal(sheets["Delivery receipts"][1].at(-1),0);
+ assert.equal(sheets["Costs and refunds"].length,5);
+});
+test("credit is carried, rewards reduce earnings and a prepaid receipt never collects payment",()=>{
+ const {summarize,orderLinks}=bookRules(),day="2026-12-27";
+ const d={kind:"invoice",order_id:"a",amount:100,issued_at:day,settled_at:day,payment_method:"manual_upi"};
+ const r=summarize([d,{...d,order_id:"b",payment_method:"plan_credit",credit:100,reward:10,amount:0},
+  {...d,order_id:"c",invoice_order:"b",amount:100,lines:[],kind:"receipt"}],[],[],day,day,"day");
+ assert.equal(r.totals.received,10000);assert.equal(r.totals.earned,10000);assert.equal(r.advance,0);
+ assert.equal(orderLinks({status:"rejected"}),"");
+ const child=orderLinks({status:"delivered",id:"c",plan_day:2});
+ assert.match(child,/invoice.html\?receipt=c/);assert.doesNotMatch(child,/\?invoice=/);
+});
+test("reports and customer history use authenticated documents and workbook cells are literal text",()=>{
+ assert.match(read("account.html"),/owner.html#reports/);
+ assert.match(read("owner-app.js"),/data-tab="reports"/);
+ assert.match(read("invoice-app.js"),/window.print\(\)/);
+ assert.match(read("bill-history.js"),/eq\("user_id",user\)/);
+ const app=read("workbook.js");assert.match(app,/t="inlineStr"/);
+ assert.doesNotMatch(app,/<f>|fetch\(|localStorage/);
+ assert.match(read("owner-books.js"),/rpc\("book_entry"/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

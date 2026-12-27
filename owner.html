@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227c"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227d"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><a href="account.html">My Account</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -95,7 +95,48 @@
 <p class="muted sm">Verify the account number, IFSC, UPI ID and QR payee in your banking app before enabling a method. Changes affect new approvals, not payment instructions already issued to customers.</p><div class="actions"><button type="submit" class="button" id="savePaymentSettings">Save payment settings</button></div>
 </fieldset><div class="actions"><button class="button secondary" type="button" id="reloadPaymentSettings">Refresh receiving details</button><button type="button" class="button secondary" id="paymentToLaunch">Review launch checks</button></div></form></div></div>
 <div id="tab-orders" class="tabpanel hide"><div class="card"><h2>Orders and payment verification</h2><p class="notice">Review order requests, issue private payment instructions, inspect customer receipts and verify only after confirming the actual credit in your bank or UPI app.</p><div id="orderMetrics" class="grid" aria-live="polite"></div><div class="form cols delivery-tools"><label class="field">Search order ID, customer, area or driver<input id="orderSearch" type="search" placeholder="Search orders…"></label><label class="field">Delivery date<input id="orderDate" type="date"></label><label class="field">Order status<select id="orderStatus"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="accepted">Accepted</option><option value="payment_verified">Payment verified</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="not_delivered">Not delivered</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></label><div class="actions"><button class="button" id="loadOrders">Refresh orders</button></div></div><p id="orderCount" class="muted sm" aria-live="polite"></p><div class="tablewrap" id="ordersTable"></div></div></div>
-<div id="tab-staff" class="tabpanel hide"><div class="columns"><div class="card"><h2>Delivery staff</h2><p class="muted">Delivery employees must create accounts through the regular login page. Assign the delivery role only to a verified employee.</p><label class="field">Select an existing account<select id="staffUser"></select></label><button id="grantDelivery" class="button">Grant delivery role</button><div id="staffList"></div></div><div class="card"><h2>Vehicles</h2><form id="vehicleForm" class="form"><label class="field">Vehicle registration number<input id="plate" required></label><label class="field">Description<input id="vehicleDesc" placeholder="Bike or van"></label><button class="button" type="submit">Add vehicle</button></form><div id="vehicleList"></div></div></div></div>
+<div id="tab-staff" class="tabpanel hide">
+  <div class="team-toolbar">
+    <div><h2>Delivery team</h2><p id="teamSummary" role="status">Checking drivers and vehicles…</p></div>
+    <div class="actions">
+      <button class="button secondary" type="button" id="refreshTeam">Refresh team</button>
+      <button class="button" type="button" id="teamLaunch">Review launch checks</button>
+    </div>
+  </div>
+  <div class="columns">
+    <section class="card" aria-labelledby="driverHeading">
+      <h2 id="driverHeading">Delivery staff</h2>
+      <p>Ask the employee to create an account and confirm their email. Signing up alone gives no delivery access.</p>
+      <div class="actions">
+        <button class="button secondary" type="button" id="copySignup">Copy sign-up link</button>
+        <a href="account.html#signup" id="signupAddress" class="hide">Sign-up link</a>
+      </div>
+      <p id="copyResult" role="status"></p>
+      <form class="form" id="staffLookup" autocomplete="off">
+        <label class="field">Employee’s sign-in email<input type="email" id="staffEmail" required autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="320" placeholder="Enter the complete email address"></label>
+        <button id="findStaff" class="button" type="submit">Check account</button>
+      </form>
+      <div id="staffMatch" class="hide team-match">
+        <strong id="matchedName"></strong><span id="matchedEmail"></span>
+        <label class="field payment-check"><input type="checkbox" id="staffConfirmed">I verified this employee and their email. They can view addresses and phone numbers for deliveries assigned to them.</label>
+        <button type="button" class="button" id="grantDelivery" disabled>Grant delivery access</button>
+      </div>
+      <p id="staffResult" role="status"></p>
+      <h3>Current drivers</h3><div id="staffList"></div>
+    </section>
+    <section class="card" aria-labelledby="vehicleHeading">
+      <h2 id="vehicleHeading">Vehicles</h2>
+      <p>Register a vehicle you can use for deliveries. It becomes available for assignment once you confirm.</p>
+      <form id="vehicleForm" class="form" autocomplete="off">
+        <label class="field">Vehicle registration number<input id="plate" maxlength="30" required autocapitalize="characters" spellcheck="false" placeholder="As shown on the number plate"></label>
+        <label class="field">Description (optional)<input id="vehicleDesc" maxlength="120" placeholder="Bike or van"></label>
+        <button id="addVehicle" class="button" type="submit" disabled>Add vehicle</button>
+      </form>
+      <p id="vehicleResult" role="status"></p>
+      <h3>Registered vehicles</h3><div id="vehicleList"></div>
+    </section>
+  </div>
+</div>
 <div id="tab-reports" class="tabpanel hide"><div class="card"><h2>Business reports</h2><p>Verified payments, registrations and demand will be reported here as records are added to the database.</p><div class="grid" id="reportStats"></div><div class="actions"><button class="button secondary" id="refreshReports">Refresh reports</button></div><div id="demand"></div></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261227c"></script><script type="module" src="./logo-live.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261227d"></script><script type="module" src="./logo-live.js"></script></body></html>

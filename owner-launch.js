@@ -9,8 +9,8 @@ export function readinessRows(r) {
     [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per delivery","settings"],
     [slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",slots.join(" · ") || "Add at least one delivery slot.","settings"],
     [payments.length>0,"Payment Settings",payments.join(" · ") || "Save a payee name and enable UPI or bank transfer. You can do this before opening orders.","payments"],
-    [r.drivers>0,"Delivery staff",r.drivers ? r.drivers+" delivery "+(r.drivers===1?"account":"accounts") : "Assign a delivery role to a registered staff account.","staff"],
-    [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff"]
+    [r.drivers>0,"Delivery staff",r.drivers ? r.drivers+" delivery "+(r.drivers===1?"account":"accounts") : "Check the employee’s confirmed email and grant delivery access.","staff","staffEmail"],
+    [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff","plate"]
   ];
 }
 export function stockRows({products,variants}) {
@@ -149,8 +149,8 @@ function show(r) {
   const ready=rows.filter(x=>x[0]).length;
   updateStoreStatus(r.open);
   $("#launchSummary").textContent=(r.open ? "Open" : "Closed")+" · "+ready+" of "+rows.length+" checks ready";
-  $("#launchChecks").innerHTML=rows.map(([ok,title,details,tab])=>
-    '<div class="launch-line"><strong class="'+(ok?'done':'todo')+'">'+(ok?"Ready":"Set up")+'</strong><div><b>'+esc(title)+'</b><p>'+esc(details)+'</p></div><button type="button" class="button secondary" data-setup="'+tab+'" aria-label="Edit '+esc(title)+'">Edit</button></div>'
+  $("#launchChecks").innerHTML=rows.map(([ok,title,details,tab,field])=>
+    '<div class="launch-line"><strong class="'+(ok?'done':'todo')+'">'+(ok?"Ready":"Set up")+'</strong><div><b>'+esc(title)+'</b><p>'+esc(details)+'</p></div><button type="button" class="button secondary" data-setup="'+tab+'" data-field="'+(field||"")+'" aria-label="Edit '+esc(title)+'">Edit</button></div>'
   ).join("");
   $("#launchDates").classList.toggle("hide",!r.waiting_dates);
   $("#launchDatesText").textContent=r.waiting_dates+" "+(r.waiting_dates===1?"priced product needs":"priced products need")+" a delivery date before customers can order.";
@@ -213,6 +213,9 @@ export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   $("#launchConfirm").addEventListener("change",updateAction);
   $("#tab-launch").addEventListener("click",e=>{
     const button=e.target.closest("[data-setup]");
-    if(button)selectTab(button.dataset.setup);
+    if(button){
+      selectTab(button.dataset.setup);
+      if(button.dataset.field)document.getElementById(button.dataset.field)?.focus();
+    }
   });
 }

@@ -18,7 +18,7 @@ function build() {
   const origin = canonicalStore(process.env);
   const pages = ["index","account","register","owner","delivery","checkout","payment"].map(n=>n+".html");
   const modules = ["farm-core","farm-art","farm-menu","logo-live","daily-video","catalog-live",
-    "village-photos","owner-app","owner-payments","owner-launch","delivery-app","payment-app","checkout-app","plan-billing"].map(n=>n+".js");
+    "village-photos","owner-app","owner-staff","owner-payments","owner-launch","delivery-app","payment-app","checkout-app","plan-billing"].map(n=>n+".js");
   const files = [...pages, ...modules, "portal.css"];
   fs.rmSync(out, {recursive:true, force:true});
   fs.mkdirSync(out);

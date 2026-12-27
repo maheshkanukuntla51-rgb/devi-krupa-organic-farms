@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -343,6 +343,38 @@ test('public website does not contain server secrets or direct order inserts',()
 });
 test('portal mobile styles exist',()=>{
   assert.match(read('portal.css'),/@media\(max-width:720px\)/);
+});
+
+test("team setup returns the signed-in owner to the staff tab",()=>{
+ const owner=read("owner.html"),script=read("owner-app.js"),account=read("account.html");
+ for(const id of ["teamLaunch","staffLookup","grantDelivery","staffConfirmed","vehicleForm","refreshTeam","staffList","vehicleList"])
+   assert.ok(owner.includes('id="'+id+'"'),id);
+ const core=read("farm-core.js");
+ const login=core.slice(core.indexOf("export function backToLogin"),core.indexOf("export async function requireRole")).replace("export ","");
+ const location={pathname:"/farm/owner.html",hash:"#staff"};
+ new Function("location",login+";backToLogin()")(location);
+ assert.equal(location.href,"account.html?next=owner.html%23staff");
+ assert.match(account,/"owner.html#staff"/);
+ assert.match(script,/location.hash==="#staff"/);
+ assert.match(owner,/href="account.html#signup"/);
+ assert.match(read("scripts/build-store.cjs"),/"owner-staff"/);
+});
+test("delivery grants require the checked account and fresh owner confirmation",()=>{
+ const code=read("owner-staff.js");
+ assert.match(code,/rpc\("verified_delivery_candidate"/);
+ assert.match(code,/rpc\("grant_verified_delivery",\{p_email:person.email,p_user_id:person.id\}/);
+ assert.match(code,/!\$\("#staffConfirmed"\).checked/);
+ assert.match(code,/addEventListener\("input",resetMatch\)/);
+ assert.doesNotMatch(code,/from\("user_roles"\)\.insert|change_store_ordering|direct_payment_settings/);
+});
+test("vehicle registration recognizes duplicates and keeps new vehicles active",()=>{
+ const code=read("owner-staff.js");
+ const helpers=code.slice(code.indexOf("export function plateKey"),code.indexOf("let candidate=")).replaceAll("export ","");
+ const entry=new Function(helpers+";return vehicleEntry")();
+ assert.deepEqual(entry("ts 01-xY 1234"," Bike ",[]),{plate_number:"TS01XY1234",description:"Bike",active:true});
+ assert.throws(()=>entry("ts01xy1234","",[{plate_number:"TS 01 XY-1234",active:false}]),/already listed/);
+ for(const raw of ["", " -- ", "1234", "bike", "abc#12"])assert.throws(()=>entry(raw,"",[]));
+ assert.match(code,/eq\("active",false\)\.eq\("plate_number",existing.plate_number\)/);
 });
 
 test('assigned delivery workflow has filters, photo and failed-delivery reason',()=>{

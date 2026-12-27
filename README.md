@@ -17,10 +17,19 @@ Sign in with the existing owner account at `/owner.html#launch`. The [Launch tab
 - Under **Products & Prices**, enable a product and at least one priced pack. Use **Preferred Dates** for date-specific items. Products without a published date are unavailable for purchase until one is added.
 - Under **Site Settings**, enter the delivery charge (0 means free) and one delivery slot per line. Confirm contact information and delivery coverage.
 - Under **Payment Settings**, set up UPI or bank transfer and verify the payee and QR if supplied. Keep receiving details out of Git and chat.
-- Under **Staff & Vehicles**, select a registered delivery employee and add an active vehicle.
+- Use [Staff & Vehicles](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#staff) to check a confirmed employee account and register a vehicle.
 - Refresh **Launch** and confirm the checks on the production store. Choose **Open ordering**. **Pause new orders** stops new requests and approvals. Accepted orders can still be paid and delivered. Existing order records remain intact.
 
 Interest selections and order baskets are stored separately in the browser. Only signed-in customers can request an order. The database validates the item prices, total, dates and availability. Customers receive instructions after owner approval. Verify the credit independently in the bank or UPI app before accepting a receipt. Screenshots alone do not confirm payment.
+
+## Set up deliveries
+
+1. In **Staff & Vehicles**, copy the sign-up link. Share it privately with your employee. The employee creates an account and confirms their email. The link itself grants no access.
+2. Enter the employee’s full sign-in email and choose **Check account**. Confirm their identity with them directly. Check the box and choose **Grant delivery access**. They can then open **Delivery dashboard** in My Account and see their assigned deliveries.
+3. Enter the vehicle registration number and an optional description. Check the plate before confirming. Spaces, hyphens and letter case are ignored when checking duplicates. Use **Reactivate** for a registered vehicle that is inactive.
+4. Choose **Review launch checks**. Staff and vehicle setup leaves orders closed. Assign drivers and vehicles to verified orders on the production store.
+
+The staff lookup requires the `verified_delivery_staff` migration. Only an owner can look up an eligible account. The database rechecks the confirmed sign-in address and account ID before assigning the delivery role. It leaves existing roles unchanged.
 
 ## Prepaid subscriptions
 

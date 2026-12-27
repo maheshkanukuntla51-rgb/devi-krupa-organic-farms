@@ -121,3 +121,23 @@
  #stockReview{padding:0;border:0}
  .launch-stock .button{flex:1 1 auto;padding-inline:10px}
 }
+
+/* Owner delivery team */
+.team-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px;background:#eaf1e6;border-radius:14px}
+#tab-staff h2,#tab-staff h3{color:var(--g);margin:0}
+#tab-staff h3{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+#tab-staff .card{min-width:0;overflow-wrap:anywhere}
+#tab-staff .card>p,.team-toolbar p{line-height:1.5;margin:.5rem 0 1rem}
+.team-toolbar p{margin-bottom:0}
+#tab-staff p:empty{display:none}
+#tab-staff .field{font-size:.9rem}
+#tab-staff .field input:not([type=checkbox]){font-size:1rem}
+#tab-staff .button{min-height:44px}
+.team-match{display:grid;gap:10px;padding:16px;background:#eff5eb;border:1px solid var(--line);border-radius:12px;margin-top:16px}
+#tab-staff .form{margin-top:16px}
+#tab-staff .item{flex-wrap:wrap}
+#tab-staff .item>div{min-width:0}
+#tab-staff .tag,#tab-staff [role=status]{font-size:.92rem}
+#tab-staff .item small{display:block;color:var(--muted);font-size:.9rem;margin-top:4px}
+#tab-staff .inactive{background:#f4ead4;color:#774d03}
+@media(max-width:520px){.team-toolbar .actions,.team-toolbar .button{width:100%}.team-toolbar .actions{display:grid;gap:8px}#tab-staff .card{margin:6px 0}}

@@ -1,3 +1,4 @@
+import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {cashDue,routeClock,stopOrder,lateStop,dutyTotals,dutyReport} from "./dispatch.js?v=20261227k";
 import {bindPhoto,proofFor} from "./delivery-photo.js?v=20261227h";
 import {mountAreaDesk} from "./area-desk.js?v=20261227g";
@@ -124,7 +125,7 @@ async function save(e){
   message("Delivery status saved.");await load();
  }catch(e){message(err(e)+" If the connection failed after saving, refresh before retrying.","error");}finally{setBusy(btn,false);lock(false);}
 }
-async function init(){try{currentUser=await requireRole("delivery");if(!currentUser){$("#loading").innerHTML='<h2>Delivery staff login required</h2><a class="button" href="account.html?next=delivery.html">Sign in</a>';return;}$("#loading").classList.add("hide");$("#authorized").classList.remove("hide");await reload();}catch(e){message(err(e),"error");}}
+async function init(){try{currentUser=await requireRole("delivery");if(!currentUser){await mountStaffAccess("delivery");return;}$("#loading").classList.add("hide");$("#authorized").classList.remove("hide");watchPortalSession(currentUser,"delivery",$("#authorized"));await reload();}catch(e){message(err(e),"error");}}
 $("#refresh").addEventListener("click",reload);
 $("#clearFilters").addEventListener("click",()=>{if(busy)return;$("#deliveryFilter").value="all";$("#deliveryArea").value="";$("#deliveryDate").value="";$("#deliverySearch").value="";render();});
 for(const id of ["deliveryDate","deliveryFilter","deliveryArea","deliverySearch"])$("#"+id).addEventListener(id==="deliverySearch"?"input":"change",()=>{if(!busy)render();});

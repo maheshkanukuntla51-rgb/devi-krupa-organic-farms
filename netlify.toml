@@ -1,5 +1,5 @@
 [build]
-  command = "node tests/site-smoke.cjs && node scripts/build-store.cjs"
+  command = "node tests/site-smoke.cjs && node tests/private-portals.cjs && node scripts/build-store.cjs"
   publish = "dist"
 
 [build.environment]
@@ -22,3 +22,15 @@
   for = "/assets/village-products/*"
   [headers.values]
     Cache-Control = "public, max-age=3600, must-revalidate"
+
+[[headers]]
+  for = "/owner.html"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+
+[[headers]]
+  for = "/delivery.html"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Robots-Tag = "noindex, nofollow, noarchive"

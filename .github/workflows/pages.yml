@@ -20,7 +20,7 @@ jobs:
       - name: Checkout site
         uses: actions/checkout@v4
       - name: Check site files and JavaScript
-        run: node tests/site-smoke.cjs
+        run: node tests/site-smoke.cjs && node tests/private-portals.cjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

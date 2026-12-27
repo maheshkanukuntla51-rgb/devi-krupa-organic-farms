@@ -6,9 +6,17 @@ export function message(text,type="success"){const box=$("#message");if(!box)ret
 export function err(e){return e?.message||String(e||"Unknown error");}
 export function money(n){return n===null||n===undefined?"Price pending":"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});}
 export async function session(){const {data,error}=await supabase.auth.getUser();if(error&&error.name!=="AuthSessionMissingError")return null;return data?.user||null;}
-export async function role(){const user=await session();if(!user)return null;const {data}=await supabase.from("user_roles").select("role").eq("user_id",user.id).maybeSingle();return data?.role||"customer";}
-export function backToLogin(){const page=location.pathname.split("/").pop()||"owner.html";const to=encodeURIComponent(["owner","owner.html"].includes(page)&&["#launch","#payments","#staff","#delivery","#rewards","#area","#dispatch","#reports","#orders"].includes(location.hash)?"owner.html"+location.hash:page==="delivery"?"delivery.html":page==="owner"?"owner.html":page);location.href="account.html?next="+to;}
-export async function requireRole(expected){const u=await session();if(!u){backToLogin();return null;}const r=await role();if(r!==expected){message("Access denied: "+expected+" account required.","error");return null;}return u;}
+export async function role(user){
+ const current=user||await session();if(!current)return null;
+ const {data,error}=await supabase.from("user_roles").select("role").eq("user_id",current.id).maybeSingle();
+ if(error)return null;
+ return data?.role||"customer";
+}
+export async function requireRole(expected){
+ const user=await session();if(!user)return null;
+ if(await role(user)!==expected)return null;
+ return user;
+}
 export function todayIndia(){return new Date(Date.now()+330*60*1000).toISOString().slice(0,10);}
 export function readableDate(date){return new Date(date+"T12:00:00+05:30").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Kolkata"});}
 export async function fetchCatalog(){const [a,b,c,d]=await Promise.all([
@@ -24,6 +32,11 @@ export async function readSettings(){const {data,error}=await supabase.from("set
 export function fileExt(file){const ext=(file?.name||"").split(".").pop().toLowerCase();return ext.replace(/[^a-z0-9]/g,"");}
 export function validUpload(file,types=["image/jpeg","image/png","application/pdf"]){if(!file)throw Error("Please attach a file.");if(file.size>5*1024*1024)throw Error("File must be 5 MB or smaller.");if(!types.includes(file.type))throw Error("Unsupported file format.");return true;}
 export async function downloadPrivate(bucket,path){const {data,error}=await supabase.storage.from(bucket).createSignedUrl(path,120);if(error)throw error;window.open(data.signedUrl,"_blank","noopener,noreferrer");}
-export async function signout(){await supabase.auth.signOut();location.href="account.html";}
+export async function signout(){
+ const {error}=await supabase.auth.signOut({scope:"local"});
+ if(error){message("Unable to sign out. Please retry.","error");return;}
+ if(/\/(owner|delivery)(\.html)?$/.test(location.pathname))location.reload();
+ else location.href="account.html";
+}
 export function registerLogout(){document.querySelectorAll("[data-logout]").forEach(b=>b.addEventListener("click",signout));}
 export function setBusy(btn,yes){if(!btn)return;btn.disabled=yes;btn.dataset.orig??=btn.textContent;btn.textContent=yes?"Working…":btn.dataset.orig;}

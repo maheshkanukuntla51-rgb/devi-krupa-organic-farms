@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -289,8 +289,7 @@ test('owner and delivery dashboards are not advertised in public navigation',()=
   assert.doesNotMatch(html,/href="owner\.html"/i);
   assert.doesNotMatch(html,/href="delivery\.html"/i);
  }
- assert.match(account,/if\(r==="owner"\).*?owner\.html/s);
- assert.match(account,/if\(r==="delivery"\).*?delivery\.html/s);
+ assert.doesNotMatch(account,/owner\.html|delivery\.html|dashLink/);
 });
 
 test('owner has searchable catalogue, optional photos, pack sizes and prelaunch controls',()=>{
@@ -349,12 +348,8 @@ test("team setup returns the signed-in owner to the staff tab",()=>{
  const owner=read("owner.html"),script=read("owner-app.js"),account=read("account.html");
  for(const id of ["teamLaunch","staffLookup","grantDelivery","staffConfirmed","vehicleForm","refreshTeam","staffList","vehicleList"])
    assert.ok(owner.includes('id="'+id+'"'),id);
- const core=read("farm-core.js");
- const login=core.slice(core.indexOf("export function backToLogin"),core.indexOf("export async function requireRole")).replace("export ","");
- const location={pathname:"/farm/owner.html",hash:"#staff"};
- new Function("location",login+";backToLogin()")(location);
- assert.equal(location.href,"account.html?next=owner.html%23staff");
- assert.match(account,/"owner.html#staff"/);
+ assert.doesNotMatch(account,/owner\.html|delivery\.html|dashLink/);
+ assert.match(script,/mountStaffAccess\("owner"\)/);
  assert.match(script,/location.hash==="#staff"/);
  assert.match(owner,/href="account.html#signup"/);
  assert.match(read("scripts/build-store.cjs"),/"owner-staff"/);
@@ -467,7 +462,7 @@ test('only the official owner page and production allow receiving setup before l
  assert.ok(!permitted(win,{origin:"https://preview.invalid",pathname},()=>false));
  assert.ok(!permitted({top,self:{}},{origin,pathname},()=>true));
  assert.ok(permitted(win,{origin:"https://store.example",pathname:"/owner.html"},()=>true));
- assert.match(read("account.html"),/"owner.html#payments"/);
+ assert.match(read("owner-app.js"),/location.hash==="#payments"/);
  assert.match(read("owner-app.js"),/location.hash==="#payments"/);
  assert.doesNotMatch(source,/change_store_ordering|ordering_open/);
 });
@@ -516,7 +511,7 @@ test("delivery scheduling uses India time and only complete slots",()=>{
 });
 test("owner rules and cart estimates share checkout scheduling and pricing",()=>{
  assert.match(read("owner-app.js"),/location.hash==="#delivery"/);
- assert.match(read("account.html"),/"owner.html#delivery"/);
+ assert.match(read("owner-app.js"),/location.hash==="#delivery"/);
  assert.match(read("owner-delivery.js"),/deliveryCharge\("once"/);
  assert.match(read("catalog-live.js"),/persist\(\);showDeliveryEstimate\(\)/);
  assert.match(read("checkout-app.js"),/slot.disabled=recurring/);
@@ -603,7 +598,7 @@ test("one-time coupons round once and leave a positive product subtotal",()=>{
 test("owner rules and checkout use the same verified reward and coupon terms",()=>{
  const checkout=read("checkout-app.js"),owner=read("owner-rewards.js");
  assert.match(read("owner-app.js"),/location.hash==="#rewards"/);
- assert.match(read("farm-core.js"),/rewards/);
+ assert.match(read("owner-app.js"),/location.hash==="#rewards"/);
  assert.match(owner,/eq\("revision",c.revision\)/);
  assert.match(read("scripts/build-store.cjs"),/"owner-rewards"/);
  for(const key of ["expected_coupon_discount","expected_reward_used","expected_reward_earned"])assert.ok(checkout.includes(key));
@@ -632,7 +627,7 @@ test("delivery team proposes a route and the owner manages customer requests",()
  assert.match(read("owner-app.js"),/mountAreaDesk\(S\("tab-area"\),true\)/);
  assert.match(read("delivery-app.js"),/mountAreaDesk\(\$\("#teamAreaEditor"\),false\)/);
  assert.match(read("area-desk.js"),/p_revision:state.revision/);
- assert.match(read("account.html"),/owner.html#area/);
+ assert.match(read("owner-app.js"),/location.hash==="#area"/);
  for(const file of ["mancherial.geojson","mancherial-streets.geojson"])assert.ok(JSON.parse(read("assets/"+file)).type);
  assert.ok(read("assets/leaflet/leaflet.js").includes("Leaflet 1.9.4"));
 });
@@ -656,7 +651,7 @@ test("dispatch keeps dates and PINs separate and puts morning plans first",()=>{
  assert.match(desk,/const fresh=boxes.filter.*not_delivered/);
  assert.match(desk,/!isStoreHost\(\)/);
  assert.match(desk,/rpc\("assign_delivery_area"/);
- assert.match(read("account.html"),/owner.html#dispatch/);
+ assert.match(read("owner-app.js"),/location.hash==="#dispatch"/);
 });
 test("slot reminders follow India time and never mark an order delivered",()=>{
  const {routeClock,lateStop}=dispatchRules();
@@ -782,7 +777,7 @@ test("credit is carried, rewards reduce earnings and a prepaid receipt never col
  assert.match(child,/invoice.html\?receipt=c/);assert.doesNotMatch(child,/\?invoice=/);
 });
 test("reports and customer history use authenticated documents and workbook cells are literal text",()=>{
- assert.match(read("account.html"),/owner.html#reports/);
+ assert.match(read("owner-app.js"),/location.hash==="#reports"/);
  assert.match(read("owner-app.js"),/data-tab="reports"/);
  assert.match(read("invoice-app.js"),/window.print\(\)/);
  assert.match(read("bill-history.js"),/eq\("user_id",user\)/);

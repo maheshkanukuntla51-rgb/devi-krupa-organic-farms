@@ -1,3 +1,4 @@
+import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261227k";
 import {orderLinks} from "./billing.js?v=20261227k";
 import {cashDue} from "./dispatch.js?v=20261227k";
@@ -636,7 +637,7 @@ function renderOrders(){
  table.querySelectorAll("[data-reject-payment]").forEach(b=>b.addEventListener("click",()=>{const note=prompt("Reason for rejecting the receipt (visible to customer, 300 characters maximum):");if(note===null)return;if(!note.trim()||note.length>300){message("Enter a clear reason of 1–300 characters.","error");return;}return action(b,async()=>{const r=await supabase.rpc("review_direct_payment",{p_payment:b.dataset.rejectPayment,p_approve:false,p_note:note.trim()});if(r.error)throw r.error;message("Receipt rejected. Customer can submit corrected evidence.");});}));
  table.querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.assign,o=orders.find(x=>x.id===id),drv=table.querySelector('[data-driver="'+id+'"]').value,vehicle=table.querySelector('[data-vehicle="'+id+'"]').value;if(!drv||!vehicle){message("Select both a driver and active vehicle.","error");return;}if(!confirm("Assign this delivery to the selected driver and vehicle?"))return;return action(b,async()=>{const r=await supabase.rpc("assign_delivery_order",{p_order:o.id,p_expected_status:o.status,p_expected_updated_at:o.delivery_updated_at,p_driver:drv,p_vehicle:vehicle});if(r.error)throw r.error;message("Driver and vehicle assigned.");});}));
 }
-async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");
+async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
  if(location.hash==="#orders")document.querySelector('[data-tab="orders"]').click();
  if(location.hash==="#reports")document.querySelector('[data-tab="reports"]').click();
  if(location.hash==="#dispatch")document.querySelector('[data-tab="dispatch"]').click();

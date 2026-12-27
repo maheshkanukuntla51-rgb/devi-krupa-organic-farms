@@ -33,7 +33,7 @@ function markup(d,parent){
 }
 let ended=false;
 function block(text){
- $("#billPaper").replaceChildren();$("#billPaper").classList.add("hide");
+ $("#ownerBooks").replaceChildren();$("#billPaper").replaceChildren();$("#billPaper").classList.add("hide");
  $("#billState").textContent=text;$("#billState").classList.remove("hide");
  $("#printBill").disabled=true;document.title="Farm bills";
 }
@@ -53,7 +53,7 @@ async function init(){
  }
  if(d.user_id!==user.id){
   if(await role()!=="owner")return block("This document is private.");
-  $("#ownerBooks").classList.remove("hide");
+  const link=document.createElement("a");link.href="owner.html#reports";link.textContent="Owner reports";$("#ownerBooks").replaceChildren(link);
  }
  if(ended)return;
  $("#billPaper").innerHTML=markup(d,parent);

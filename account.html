@@ -27,7 +27,7 @@
 <details class="card inbox" id="bills"><summary>Invoices and delivery receipts</summary>
  <p class="muted" id="billInfo" role="status"></p><div id="billList"></div><button class="button secondary hide" id="billMore" type="button">Show older documents</button>
 </details>
-<div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="wide" id="address"><p class="muted sm">Mark your doorstep and save your profile. The delivery route and postal PIN must both match. Short map links need a new pin before ordering.</p><div id="accountPick"></div><p id="waitStatus" class="notice hide"></p></div><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
+<div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="wide" id="address"><p class="muted sm">Mark your doorstep and save your profile. The delivery route and postal PIN must both match. Short map links need a new pin before ordering.</p><div id="accountPick"></div><p id="waitStatus" class="notice hide"></p></div><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a></div></form></div>
 <div class="card"><div class="actions" style="justify-content:space-between"><h3>My saved pre-launch interest</h3><a class="button secondary" href="register.html">View / Edit interest</a></div><a id="orderSaved" class="button hide" href="checkout.html?registration=1">Review current prices and request delivery</a><div id="savedInterest" aria-live="polite"><p class="muted">Loading your saved product choices…</p></div></div>
 <section id="myOffers" class="card hide"><h3>Rewards &amp; coupons</h3><div id="offerDetails"></div></section>
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><p id="planBalance" class="notice hide" role="status"></p><div id="subscriptions"></div></div>
@@ -51,7 +51,7 @@ import {billHistory} from "./bill-history.js?v=20261227k";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261227k";
 import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261227i";
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
-import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,todayIndia} from "./farm-core.js";
+import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,todayIndia} from "./farm-core.js";
 import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261227f";
 const next=new URLSearchParams(location.search).get("next");
 // Keep confirmation links on the deployed website; localhost is not a public login URL.
@@ -73,7 +73,7 @@ function signupIssue(e){
  }
  return err(e);
 }
-function goNext(){if(["owner.html","owner.html#launch","owner.html#payments","owner.html#staff","owner.html#delivery","owner.html#rewards","owner.html#area","owner.html#dispatch","owner.html#reports","owner.html#orders","area.html","delivery.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^invoice\.html\?(?:invoice|receipt)=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
+function goNext(){if(["area.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^invoice\.html\?(?:invoice|receipt)=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
 
 let recoveringPassword=false;
 function emailError(e){
@@ -244,8 +244,6 @@ if(pick){
 profilePicker??=pointPicker($("#accountPick"),fields.pin_code,fields.maps_url,fields.area);
 void showWaiting(user.id).catch(()=>{});
 if(fields.pin_code.value)void profilePicker.check(false);
-const r=await role();const l=$("#dashLink");
-if(r==="owner"){l.classList.remove("hide");l.href="owner.html";l.textContent="Owner dashboard";} else if(r==="delivery"){l.classList.remove("hide");l.href="delivery.html";l.textContent="Delivery dashboard";}
 const [orders,subs,balance]=await Promise.all([supabase.from("orders").select("id,subscription_id,plan_day,created_at,status,total_amount,coupon_code,coupon_discount,payment_status,payment_method,delivery_date,delivery_slot,delivery_failure_reason,delivery_updated_at,delivered_at,delivery_proof_path").eq("user_id",user.id).or("plan_day.is.null,plan_day.eq.1").order("created_at",{ascending:false}).limit(15),supabase.from("plan_progress").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);
 if(orders.error)$("#orders").textContent="Unable to load your orders. Please refresh.";
 else {
@@ -386,5 +384,6 @@ $("#setNewPassword").addEventListener("submit",async e=>{
  }catch(e){message(emailError(e),"error");}finally{setBusy(b,false)}
 });
 
+if(location.hash==="#passwordRecoveryRequest")$("#passwordRecoveryRequest").closest("details").open=true;
 registerLogout();show(emailReturn);
 </script><script type="module" src="./logo-live.js"></script></body></html>

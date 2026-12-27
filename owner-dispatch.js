@@ -1,10 +1,10 @@
-import {supabase,$,esc,err,todayIndia,readableDate} from "./farm-core.js";
+import {supabase,$,esc,err,todayIndia,readableDate,money} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
-import {areaGroups,routeClock,onRoad,lateStop,readyStop,dutyTotals,dutyReport} from "./dispatch.js?v=20261227h";
+import {areaGroups,routeClock,onRoad,lateStop,readyStop,dutyTotals,dutyReport} from "./dispatch.js?v=20261227k";
 
 let stops=[],drivers=[],vehicles=[],duties=[],day="",busy=false,loaded=false,ready=false;
 const driverName=id=>drivers.find(d=>d.id===id)?.name||"Unassigned";
-const fields="id,delivery_date,delivery_slot,plan_day,status,area,pin_code,driver_id,payment_status,delivery_updated_at,delivery_failure_reason,delivery_proof_path,delivered_at";
+const fields="id,delivery_date,delivery_slot,plan_day,status,area,pin_code,driver_id,payment_method,total_amount,payment_status,delivery_updated_at,delivery_failure_reason,delivery_proof_path,delivered_at";
 const label=o=>o.status==="not_delivered"?"Retry needed":readyStop(o)?"Ready":o.status.replaceAll("_"," ");
 async function rows(query){
  const all=[];
@@ -61,7 +61,7 @@ function groupCard(g){
   g.stops.map((o,i)=>{
    const late=lateStop(o,clock)&&o.status!=="not_delivered";
    return '<label class="dispatch-row">'+(enabled&&readyStop(o)?'<input type="checkbox" data-stop="'+i+'">':'<span></span>')+
-    '<span><b>'+esc(o.delivery_slot)+'</b> · '+(o.plan_day?'Prepaid morning':'One-time')+
+    '<span><b>'+esc(o.delivery_slot)+'</b> · '+(o.plan_day?'Prepaid morning':o.payment_method==="cash"?'Cash · '+esc(money(o.total_amount)):'One-time')+
     '<small>Order '+esc(o.id.slice(0,8))+' · '+esc(driverName(o.driver_id))+'</small>'+
     (o.delivery_failure_reason?'<small>'+esc(o.delivery_failure_reason)+'</small>':'')+'</span>'+
     '<span class="tag '+(late||o.status==="not_delivered"?"dispatch-warn":"")+'">'+esc(label(o))+(late?" · past slot":"")+'</span></label>';
@@ -103,7 +103,7 @@ function render(){
  progress();
  const groups=areaGroups(stops).filter(groupMatches);
  for(const g of groups)root.append(groupCard(g));
- if(!groups.length)root.textContent=stops.length?"No areas match these filters.":"No paid stops for this date.";
+ if(!groups.length)root.textContent=stops.length?"No areas match these filters.":"No eligible stops for this date.";
 }
 export async function refreshDispatch(saved=""){
  if(busy)return;

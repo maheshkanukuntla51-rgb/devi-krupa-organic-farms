@@ -1,5 +1,5 @@
 import {supabase,$,esc} from "./farm-core.js";
-import {numberOf,displayDate,paymentLabel,documentURL,paise,rupees} from "./billing.js?v=20261227j";
+import {numberOf,displayDate,paymentLabel,documentURL,paise,rupees} from "./billing.js?v=20261227k";
 
 let seq=0;
 export function billHistory(user){
@@ -11,7 +11,7 @@ export function billHistory(user){
   if(busy||generation!==seq)return;
   busy=true;more.disabled=true;status.textContent="Checking your bills…";
   try{
-   const r=await supabase.from("billing_documents").select("serial_no,kind,order_id,issued_at,settled_at,amount,refunded,plan,visit")
+   const r=await supabase.from("billing_documents").select("serial_no,kind,order_id,issued_at,settled_at,amount,refunded,plan,visit,payment_method,cash_collected_at")
     .eq("user_id",user).order("serial_no",{ascending:false}).range(start,start+10);
    if(r.error)throw r.error;
    if(generation!==seq)return;

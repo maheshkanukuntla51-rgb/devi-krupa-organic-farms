@@ -1,4 +1,4 @@
-import {orderLinks} from "./billing.js?v=20261227j";
+import {orderLinks,cashText} from "./billing.js?v=20261227k";
 import {checkLocation} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
@@ -7,7 +7,7 @@ const id=new URLSearchParams(location.search).get("order")||"";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"};
 let user=null,order=null,canSubmit=false,busy=false;
-const method=m=>m==="manual_upi"?"UPI":m==="bank_transfer"?"Bank transfer":m==="plan_credit"?"Credit or rewards":m;
+const method=m=>m==="manual_upi"?"UPI":m==="bank_transfer"?"Bank transfer":m==="plan_credit"?"Credit or rewards":m==="cash"?"Cash on delivery":m;
 const label=s=>String(s||"").replaceAll("_"," ");
 function block(text){$("#paymentLoading").textContent=text;$("#paymentLoading").classList.remove("hide");$("#paymentContent").classList.add("hide");}
 function field(label,value){return '<div class="payment-detail"><span class="muted sm">'+esc(label)+'</span><strong>'+esc(value||"Not issued")+'</strong><button type="button" class="button secondary" data-copy="'+esc(value||"")+'">Copy</button></div>';}
@@ -34,7 +34,8 @@ async function load(){
  const offer=plan?'<div class="item"><span>Products × '+esc(plan.deliveries)+'</span><strong>'+esc(money(productTotal*plan.deliveries/100))+'</strong></div><div class="item"><span>Offer</span><strong>−'+esc(money(plan.discount_amount))+'</strong></div>':"";
  $("#paymentOrderSummary").innerHTML=summary+(ls.data||[]).map(l=>'<div class="item"><span>'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+'</span><strong>'+esc(money(l.line_total))+'</strong></div>').join("")+offer+savings+(plan?.applied_credit?'<div class="item"><span>Plan credit</span><strong>−'+esc(money(plan.applied_credit))+'</strong></div>':"")+'<div class="item"><span>Delivery charge</span><strong>'+esc(Number(order.delivery_fee)===0?"Free":money(order.delivery_fee))+'</strong></div><div class="payment-total"><strong>Bill total</strong><b>'+esc(money(order.total_amount))+'</b></div><p class="muted">'+esc(readableDate(order.delivery_date))+' · '+esc(order.delivery_slot)+' · '+esc(method(order.payment_method))+'</p>'+earned;
  const state=$("#paymentState");
- if(order.status==="pending_review")state.textContent="Waiting for the farm owner to confirm your products, price and delivery schedule. Do not send payment yet.";
+ if(order.payment_method==="cash")state.textContent=cashText(order);
+ else if(order.status==="pending_review")state.textContent="Waiting for the farm owner to confirm your products, price and delivery schedule. Do not send payment yet.";
  else if(order.status==="rejected")state.textContent="Order rejected. Do not send payment for this order.";
  else if(order.payment_method==="plan_credit"&&order.payment_status==="verified")state.textContent="Your approved plan is covered in full by credit or rewards. There is nothing to transfer.";
  else if(verified||order.payment_status==="verified")state.textContent="Payment verified by the farm owner. Do not pay again. Follow delivery progress in My Account.";
@@ -53,7 +54,7 @@ async function load(){
  canSubmit=true;$("#paymentInstructions").classList.remove("hide");
  }else{state.textContent="Payment details are not available. Contact the farm before sending money.";}
  }else state.textContent="Payment submission is not available in this order's current status.";
- if(payments.length){$("#receiptHistory").classList.remove("hide");$("#receiptList").innerHTML=payments.map(p=>'<div class="payment-receipt-entry"><div class="actions"><strong>'+esc(money(p.amount))+'</strong><span class="tag">'+esc(p.status==="unverified"?"Awaiting review":label(p.status))+'</span></div><p class="muted sm">Reference: '+esc(p.reference||"")+'</p>'+(p.review_note?'<p class="notice">'+esc(p.review_note)+'</p>':"")+(p.proof_path?'<button type="button" class="button secondary" data-receipt="'+esc(p.proof_path)+'">View my receipt</button>':"")+'</div>').join("");
+ if(payments.length){$("#receiptHistory").classList.remove("hide");$("#receiptList").innerHTML=payments.map(p=>'<div class="payment-receipt-entry"><div class="actions"><strong>'+esc(money(p.amount))+'</strong><span class="tag">'+esc(p.status==="unverified"?"Awaiting review":label(p.status))+'</span></div><p class="muted sm">'+(order.payment_method==="cash"?"Cash on delivery":"Reference: "+esc(p.reference||""))+'</p>'+(p.review_note?'<p class="notice">'+esc(p.review_note)+'</p>':"")+(p.proof_path?'<button type="button" class="button secondary" data-receipt="'+esc(p.proof_path)+'">View my receipt</button>':"")+'</div>').join("");
  $("#receiptList").querySelectorAll("[data-receipt]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("payment-proofs",b.dataset.receipt)}catch(e){message(err(e),"error")}}));}
  $("#paymentLoading").classList.add("hide");$("#paymentContent").classList.remove("hide");
  }catch(e){block("Could not load this order. Refresh or return to My Account.");message(err(e),"error");}

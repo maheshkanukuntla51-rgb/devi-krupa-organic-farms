@@ -357,3 +357,14 @@
  .bill-header,.bill-parties{grid-template-columns:1fr 1fr}
  .bill-header>div:last-child,.bill-parties>div:last-child{text-align:right}
 }
+
+/* Keep cash awaiting handover separate from customer balances. */
+#cashHandover{border:1px solid #e2ce98;border-radius:15px;padding:16px;background:#fffbf0;margin:15px 0}
+#cashHandover h3{margin:0}
+.cash-driver{padding:12px 0;border-top:1px solid #e2ce98;overflow-wrap:anywhere}
+.cash-driver summary{font-weight:700;cursor:pointer;color:var(--g)}
+.cash-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,190px) auto;align-items:end;gap:15px;padding:16px 0}
+.cash-entry input{min-width:0;width:100%}
+.delivery-cash{background:var(--warn);padding:14px;border-radius:10px}
+.delivery-cash[hidden]{display:none!important}
+@media(max-width:680px){.cash-entry{grid-template-columns:minmax(0,1fr);gap:9px}}

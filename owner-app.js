@@ -1,6 +1,7 @@
-import {reports} from "./owner-books.js?v=20261227j";
-import {orderLinks} from "./billing.js?v=20261227j";
-import {refreshDispatch} from "./owner-dispatch.js?v=20261227h";
+import {reports} from "./owner-books.js?v=20261227k";
+import {orderLinks} from "./billing.js?v=20261227k";
+import {cashDue} from "./dispatch.js?v=20261227k";
+import {refreshDispatch} from "./owner-dispatch.js?v=20261227k";
 import {mountAreaDesk} from "./area-desk.js?v=20261227g";
 import {initRewards,loadRewards} from "./owner-rewards.js?v=20261227f";
 import {initDeliveryRules,fillDeliveryRules,syncQuickFee} from "./owner-delivery.js?v=20261227e";
@@ -9,7 +10,7 @@ import {initTeam,refreshTeam} from "./owner-staff.js?v=20261227d";
 import {villagePhoto} from "./village-photos.js";
 import {isStoreHost} from "./store-host.js";
 import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227g";
-import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227";
+import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227k";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
 let catalog={categories:[],products:[],variants:[]},selected=null,settings=null,regRows=[],visibleRegRows=[],regInterestMap=new Map(),profiles=[],orders=[],drivers=[],vehicles=[];
@@ -546,6 +547,7 @@ async function orderRows(query){const rows=[];for(let i=0;;i+=200){const r=await
 async function loadOrders(){
  if(!isStoreHost()){S("ordersTable").textContent="Please use the published production site to manage orders, payments and deliveries.";return;}
  if(orderBusy)return;orderBusy=true;S("loadOrders").disabled=true;
+ S("cashHandover").classList.add("hide");S("cashHandover").replaceChildren();
  S("ordersTable").textContent="Loading orders…";
  try{const [a,b,vs,rs,ps,ls,is,progress]=await Promise.all([
  orderRows(()=>supabase.from("orders").select("*").order("created_at",{ascending:false}).order("id")),
@@ -556,7 +558,7 @@ async function loadOrders(){
  orderRows(()=>supabase.from("order_items").select("id,order_id,product_name,size,quantity,unit_price,line_total").order("id")),
  orderRows(()=>supabase.from("order_payment_instructions").select("order_id,method,account_holder,bank_name,account_number,ifsc,upi_id").order("order_id")),
  orderRows(()=>supabase.from("plan_progress").select("*").order("id"))
- ]);planMap=new Map(progress.map(s=>[s.id,s]));orders=a;orderPayments=b;vehicles=vs;drivers=rs;orderProfiles=ps;orderLines=ls;issuedInstructions=is;renderOrders();
+ ]);planMap=new Map(progress.map(s=>[s.id,s]));orders=a;orderPayments=b;vehicles=vs;drivers=rs;orderProfiles=ps;orderLines=ls;issuedInstructions=is;drawCashHandover();renderOrders();
  }catch(e){orders=[];orderPayments=[];S("ordersTable").textContent="Unable to load orders. Refresh to try again.";S("orderMetrics").textContent="";S("orderCount").textContent="";message(err(e),"error");}
  finally{orderBusy=false;S("loadOrders").disabled=false;}
 }
@@ -564,11 +566,50 @@ function creditedVisit(o){
  const p=planMap.get(o.subscription_id);
  return !!p && (p.skipped_days?.includes(o.plan_day)||(p.phase==="expired"&&o.status!=="delivered"));
 }
+function drawCashHandover(){
+ const root=S("cashHandover"),drivers=new Map();
+ for(const o of orders){
+  if(!cashDue(o)||o.status!=="delivered")continue;
+  if(!drivers.has(o.driver_id))drivers.set(o.driver_id,[]);
+  drivers.get(o.driver_id).push(o);
+ }
+ root.classList.toggle("hide",!drivers.size);
+ if(!drivers.size){root.replaceChildren();return;}
+ const total=rows=>money(rows.reduce((sum,o)=>sum+Math.round(Number(o.total_amount)*100),0)/100);
+ root.innerHTML='<h3>Cash awaiting handover · '+esc(total([...drivers.values()].flat()))+'</h3>'+
+  '<p class="muted">All drivers and dates. Count the cash and confirm each order only after the driver hands it to you.</p>'+
+  [...drivers].map(([id,rows])=>{
+   const driver=personName(orderProfiles.find(p=>p.id===id));
+   return '<details class="cash-driver"><summary>'+esc(driver)+' · '+esc(total(rows))+' · '+rows.length+' to confirm</summary>'+
+    rows.map(o=>'<form data-handover="'+esc(o.id)+'" class="cash-entry"><span><b>Order '+esc(o.id.slice(0,8))+' · '+esc(money(o.total_amount))+'</b><br>'+
+     esc(o.area)+' · '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+' IST</span>'+
+     '<label class="field">Cash received (₹)<input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" autocomplete="off" required></label>'+
+     '<button type="submit" class="button">Confirm handover</button></form>').join("")+'</details>';
+  }).join("");
+ root.querySelectorAll("[data-handover]").forEach(form=>form.onsubmit=async e=>{
+  e.preventDefault();
+  if(orderBusy||!isStoreHost())return;
+  const o=orders.find(o=>o.id===form.dataset.handover),amount=form.elements.amount.value;
+  if(!o||!cashDue(o)||o.status!=="delivered"||Number(amount)!==Number(o.total_amount)){
+   message("The cash must match the full order amount. Check with the driver before confirming.","error");return;
+  }
+  const driver=personName(orderProfiles.find(p=>p.id===o.driver_id));
+  if(!confirm("Confirm you received "+money(o.total_amount)+" from "+driver+" for order "+o.id.slice(0,8)+"? This marks the cash payment verified."))return;
+  orderBusy=true;root.inert=true;S("loadOrders").disabled=true;
+  try{
+   const {error}=await supabase.rpc("confirm_cash_handover",{p_order:o.id,p_driver:o.driver_id,p_amount:amount});
+   if(error)throw error;
+   message("Cash handover verified. The receipt and business accounts have been updated.");
+  }catch(e){message(err(e)+" Refresh before trying again.","error");return;}
+  finally{orderBusy=false;root.inert=false;S("loadOrders").disabled=false;}
+  await Promise.all([loadOrders(),metrics()]);
+ });
+}
 function renderOrders(){
  const query=val("orderSearch").toLowerCase(),status=val("orderStatus"),date=val("orderDate");
  const getUser=id=>orderProfiles.find(p=>p.id===id);
  const visible=orders.filter(o=>(!status||status==="all"||o.status===status)&&(!date||o.delivery_date===date)&&(!query||[o.id,o.area,o.pin_code,o.delivery_address,personName(getUser(o.user_id)),getUser(o.user_id)?.phone,personName(getUser(o.driver_id))].filter(Boolean).join(" ").toLowerCase().includes(query)));
- const stats=[["Ready / retry",orders.filter(o=>!creditedVisit(o)&&assignmentStates.includes(o.status)&&o.status!=="assigned"&&["verified","paid_cash"].includes(o.payment_status)&&(!o.subscription_id||["scheduled","active"].includes(planMap.get(o.subscription_id)?.phase))).length],["Assigned",orders.filter(o=>!creditedVisit(o)&&o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length]];
+ const stats=[["Ready / retry",orders.filter(o=>!creditedVisit(o)&&assignmentStates.includes(o.status)&&o.status!=="assigned"&&(["verified","paid_cash"].includes(o.payment_status)||cashDue(o))&&(!o.subscription_id||["scheduled","active"].includes(planMap.get(o.subscription_id)?.phase))).length],["Assigned",orders.filter(o=>!creditedVisit(o)&&o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length]];
  S("orderMetrics").innerHTML=stats.map(([t,n])=>'<div class="stat"><span>'+esc(t)+'</span><b>'+n+'</b></div>').join("");
  S("orderCount").textContent=visible.length+" of "+orders.length+" orders";
  S("ordersTable").innerHTML=visible.length?'<table class="owner-orders"><thead><tr><th>Order / status</th><th>Customer / schedule</th><th>Payment</th><th>Driver & vehicle</th><th>Actions</th></tr></thead><tbody>'+visible.map(o=>{
@@ -576,26 +617,27 @@ function renderOrders(){
  const term=plan?'<p><b>'+esc(plans[plan.plan])+' · day '+esc(o.plan_day)+'</b><br>'+esc(plan.phase)+' · '+esc(plan.deliveries)+' deliveries · '+(plan.interval_days===2?'alternate days':'daily')+'<br>'+esc(readableDate(plan.start_date))+' – '+esc(readableDate(plan.end_date))+'</p>'+(included?'Prepaid under '+esc(plan.invoice_id.slice(0,8)):'Quantities per delivery · full plan discount '+esc(money(plan.discount_amount))+' · credit applied '+esc(money(plan.applied_credit))+' · credit earned '+esc(money(plan.earned_credit))+
  (plan.reward_used?' · loyalty applied '+esc(money(plan.reward_used)):'')+
  (plan.reward_on_verification&&o.status!=='rejected'?' · reward '+(plan.payment_status==='verified'?'earned ':'after verification ')+esc(money(plan.reward_on_verification)):'') ):"";
- const id=esc(o.id),p=getUser(o.user_id),d=getUser(o.driver_id),v=vehicles.find(v=>v.id===o.vehicle_id),paid=["verified","paid_cash"].includes(o.payment_status),canAssign=!creditedVisit(o)&&assignmentStates.includes(o.status)&&paid&&(!o.subscription_id||["scheduled","active"].includes(plan?.phase));
+ const id=esc(o.id),p=getUser(o.user_id),d=getUser(o.driver_id),v=vehicles.find(v=>v.id===o.vehicle_id),paid=["verified","paid_cash"].includes(o.payment_status),canAssign=!creditedVisit(o)&&assignmentStates.includes(o.status)&&(paid||cashDue(o))&&(!o.subscription_id||["scheduled","active"].includes(plan?.phase));
  const pay=orderPayments.filter(p=>p.order_id===o.id),pending=pay.find(p=>p.status==="unverified"&&p.proof_path),lines=orderLines.filter(l=>l.order_id===o.id),issued=issuedInstructions.find(i=>i.order_id===o.id);
  const assign=canAssign?'<label class="field">Driver<select data-driver="'+id+'"><option value="">Select driver</option>'+drivers.map(x=>'<option value="'+esc(x.user_id)+'" '+(x.user_id===o.driver_id?"selected":"")+'>'+esc(personName(getUser(x.user_id)))+'</option>').join("")+'</select></label><label class="field">Active vehicle<select data-vehicle="'+id+'"><option value="">Select vehicle</option>'+vehicles.filter(v=>v.active).map(v=>'<option value="'+esc(v.id)+'" '+(o.vehicle_id===v.id?"selected":"")+'>'+esc(v.plate_number)+'</option>').join("")+'</select></label>':'';
- const actions=(o.status==="pending_review"?'<button class="button secondary" data-accept="'+id+'">'+(o.payment_method==="plan_credit"?(plan?.reward_used?"Approve fully covered plan":"Approve credit-funded plan"):"Accept & issue payment details")+'</button><button class="button secondary" data-reject-order="'+id+'">Reject order</button>':'')+(o.status==="accepted"&&pending&&!paid?'<button class="button" data-verify="'+esc(pending.id)+'">Verify bank credit</button><button class="button secondary" data-reject-payment="'+esc(pending.id)+'">Reject receipt</button>':'')+(canAssign?'<button class="button" data-assign="'+id+'">'+(o.status==="not_delivered"?"Retry assignment":o.status==="assigned"?"Update assignment":"Assign delivery")+'</button>':'')+(o.delivery_proof_path?'<button class="button secondary" data-order-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':'');
+ const actions=(o.status==="pending_review"?'<button class="button secondary" data-accept="'+id+'">'+(o.payment_method==="cash"?"Approve cash on delivery":o.payment_method==="plan_credit"?(plan?.reward_used?"Approve fully covered plan":"Approve credit-funded plan"):"Accept & issue payment details")+'</button><button class="button secondary" data-reject-order="'+id+'">Reject order</button>':'')+(o.status==="accepted"&&pending&&!paid?'<button class="button" data-verify="'+esc(pending.id)+'">Verify bank credit</button><button class="button secondary" data-reject-payment="'+esc(pending.id)+'">Reject receipt</button>':'')+(canAssign?'<button class="button" data-assign="'+id+'">'+(o.status==="not_delivered"?"Retry assignment":o.status==="assigned"?"Update assignment":"Assign delivery")+'</button>':'')+(o.delivery_proof_path?'<button class="button secondary" data-order-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':'');
  const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+(included?"":" · "+esc(money(l.line_total)))+'</p>').join("");
- const receipts=pay.map(x=>'<div class="payment-receipt-entry"><p><b>'+esc(money(x.amount))+'</b> · '+esc(x.status==="unverified"?"Awaiting review":deliveryStatus(x.status))+'</p><p class="muted sm">Ref: '+esc(x.reference||"Not supplied")+'</p>'+(x.review_note?'<p class="muted sm">'+esc(x.review_note)+'</p>':"")+(x.proof_path?'<button class="button secondary" data-payment-proof="'+esc(x.proof_path)+'">View receipt</button>':"")+'</div>').join("");
+ const receipts=pay.map(x=>'<div class="payment-receipt-entry"><p><b>'+esc(money(x.amount))+'</b> · '+esc(x.status==="unverified"?"Awaiting review":deliveryStatus(x.status))+'</p><p class="muted sm">'+(x.method==="cash"?"Cash on delivery":"Ref: "+esc(x.reference||"Not supplied"))+'</p>'+(x.review_note?'<p class="muted sm">'+esc(x.review_note)+'</p>':"")+(x.proof_path?'<button class="button secondary" data-payment-proof="'+esc(x.proof_path)+'">View receipt</button>':"")+'</div>').join("");
  const receiving=issued?'<p class="muted sm">Issued to: '+esc(issued.account_holder)+' · '+esc(issued.method==="manual_upi"?issued.upi_id:(issued.bank_name||"")+" ••••"+String(issued.account_number||"").slice(-4))+'</p>':"";
- return '<tr><td><strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p></td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
+ return '<tr><td><strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p></td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(cashDue(o)&&o.status==="delivered"?"Cash with driver":deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
  }).join("")+'</tbody></table>':'<p class="muted">'+(orders.length?"No orders match your filters.":"No customer orders yet.")+'</p>';
  const table=S("ordersTable");
  table.querySelectorAll("[data-payment-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("payment-proofs",b.dataset.paymentProof)}catch(e){message(err(e),"error")}}));
  table.querySelectorAll("[data-order-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.orderProof)}catch(e){message(err(e),"error")}}));
  async function action(b,fn){if(orderBusy)return;orderBusy=true;setBusy(b,true);S("loadOrders").disabled=true;["orderSearch","orderStatus","orderDate"].forEach(id=>S(id).disabled=true);let success=false;try{await fn();success=true;}catch(e){message(err(e),"error");}finally{orderBusy=false;setBusy(b,false);S("loadOrders").disabled=false;["orderSearch","orderStatus","orderDate"].forEach(id=>S(id).disabled=false);}if(success)await loadOrders();}
- table.querySelectorAll("[data-accept]").forEach(b=>b.addEventListener("click",()=>{const creditOnly=orders.find(o=>o.id===b.dataset.accept)?.payment_method==="plan_credit";if(!confirm(creditOnly?"Confirm the schedule and apply the customer’s reserved credit or rewards? No transfer will be requested.":"Confirm the product quantities, price and delivery date. Accept this order and issue the selected payment instructions to the customer?"))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_order",{p_order:b.dataset.accept,p_accept:true});if(r.error)throw r.error;message(creditOnly?"Plan approved and fully covered. No transfer due.":"Order accepted. Private payment instructions are now available to the customer.");});}));
+ table.querySelectorAll("[data-accept]").forEach(b=>b.addEventListener("click",()=>{const order=orders.find(o=>o.id===b.dataset.accept),creditOnly=order?.payment_method==="plan_credit",cash=order?.payment_method==="cash";if(!confirm(cash?"Approve cash on delivery for "+money(order.total_amount)+"? The driver must collect the full amount at delivery.":creditOnly?"Confirm the schedule and apply the customer’s reserved credit or rewards? No transfer will be requested.":"Confirm the product quantities, price and delivery date. Accept this order and issue the selected payment instructions to the customer?"))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_order",{p_order:b.dataset.accept,p_accept:true});if(r.error)throw r.error;message(cash?"Cash order approved. Assign a driver to collect payment on delivery.":creditOnly?"Plan approved and fully covered. No transfer due.":"Order accepted. Private payment instructions are now available to the customer.");});}));
  table.querySelectorAll("[data-reject-order]").forEach(b=>b.addEventListener("click",()=>{if(!confirm("Reject this pending order? No payment instructions will be issued."))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_order",{p_order:b.dataset.rejectOrder,p_accept:false});if(r.error)throw r.error;message("Order rejected.");});}));
  table.querySelectorAll("[data-verify]").forEach(b=>b.addEventListener("click",()=>{const p=orderPayments.find(x=>x.id===b.dataset.verify);if(!p)return;if(!confirm("Have you independently confirmed the actual bank/UPI credit of "+money(p.amount)+" for reference "+p.reference+"? A screenshot alone is not proof of settlement."))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_payment",{p_payment:p.id,p_approve:true,p_note:null});if(r.error)throw r.error;message("Payment verified; order is ready for delivery assignment.");});}));
  table.querySelectorAll("[data-reject-payment]").forEach(b=>b.addEventListener("click",()=>{const note=prompt("Reason for rejecting the receipt (visible to customer, 300 characters maximum):");if(note===null)return;if(!note.trim()||note.length>300){message("Enter a clear reason of 1–300 characters.","error");return;}return action(b,async()=>{const r=await supabase.rpc("review_direct_payment",{p_payment:b.dataset.rejectPayment,p_approve:false,p_note:note.trim()});if(r.error)throw r.error;message("Receipt rejected. Customer can submit corrected evidence.");});}));
  table.querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.assign,o=orders.find(x=>x.id===id),drv=table.querySelector('[data-driver="'+id+'"]').value,vehicle=table.querySelector('[data-vehicle="'+id+'"]').value;if(!drv||!vehicle){message("Select both a driver and active vehicle.","error");return;}if(!confirm("Assign this delivery to the selected driver and vehicle?"))return;return action(b,async()=>{const r=await supabase.rpc("assign_delivery_order",{p_order:o.id,p_expected_status:o.status,p_expected_updated_at:o.delivery_updated_at,p_driver:drv,p_vehicle:vehicle});if(r.error)throw r.error;message("Driver and vehicle assigned.");});}));
 }
 async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");
+ if(location.hash==="#orders")document.querySelector('[data-tab="orders"]').click();
  if(location.hash==="#reports")document.querySelector('[data-tab="reports"]').click();
  if(location.hash==="#dispatch")document.querySelector('[data-tab="dispatch"]').click();
  if(location.hash==="#area")document.querySelector('[data-tab="area"]').click();

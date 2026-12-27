@@ -1,6 +1,6 @@
 import {supabase,$,esc,err,todayIndia} from "./farm-core.js";
-import {numberOf,documentURL,paymentLabel,indiaDay,displayDate,paise,rupees} from "./billing.js?v=20261227j";
-import {summarize,categories,periodOf,accountSheets,rates} from "./accounting.js?v=20261227j";
+import {numberOf,documentURL,paymentLabel,indiaDay,displayDate,paise,rupees} from "./billing.js?v=20261227k";
+import {summarize,categories,periodOf,accountSheets,rates} from "./accounting.js?v=20261227k";
 import {workbook} from "./workbook.js?v=20261227j";
 
 let bound=false,busy=false,report=null,demand=[],offset=0;
@@ -35,11 +35,11 @@ async function selection(regs){
 function docs(){
  if(!report)return;
  const filter=value("bookFilter"),q=value("bookSearch").toLowerCase();
- const list=(filter==="due"?report.outstanding:report.active).filter(d=>
-  (!filter||filter==="due"||filter===d.kind)&&(d.customer+" "+numberOf(d)).toLowerCase().includes(q));
+ const list=(filter==="due"?report.outstanding:filter==="cash"?report.handovers:report.active).filter(d=>
+  (!filter||filter==="due"||filter==="cash"||filter===d.kind)&&(d.customer+" "+numberOf(d)).toLowerCase().includes(q));
  const page=list.slice(offset,offset+15);
  table("bookDocs",["Document","Issued","Customer","At period close","Amount"],page.map(d=>[
-  link(d),displayDate(d.issued_at),esc(d.customer),d.kind==="receipt"?"Delivery receipt":report.outstanding.includes(d)?"Outstanding":
+  link(d),displayDate(d.issued_at),esc(d.customer),d.kind==="receipt"?"Delivery receipt":report.outstanding.includes(d)?"Outstanding":report.handovers.includes(d)?"Cash with driver":
    esc(paymentLabel({...d,refunded:0})),rupees(paise(d.amount))]));
  $("#docsCount").textContent=(page.length?offset+1+"–"+(offset+page.length):0)+" of "+list.length;
  $("#docsBack").disabled=!offset;$("#docsNext").disabled=offset+page.length>=list.length;
@@ -47,9 +47,9 @@ function docs(){
 function draw(){
  const r=report,t=r.totals;
  $("#reportStats").innerHTML=[["Earned sales",t.earned],["Payments received",t.received],["Net profit",t.profit],["Outstanding at close",r.balance],
-  ["Unused advances at close",r.advance],["Sales refunds",t.refund],["Recorded costs",t.goods+t.delivery+t.other],["Invoiced",t.billed]]
+  ["Cash with drivers at close",r.driverCash],["Unused advances at close",r.advance],["Sales refunds",t.refund],["Recorded costs",t.goods+t.delivery+t.other],["Invoiced",t.billed]]
   .map(([k,v])=>stat(k,rupees(v))).join("")+stat("Deliveries",t.visits)+stat("Registrations",t.registrations);
- $("#bookBasis").textContent="Net profit is earned sales less refunds and recorded costs, before tax. Enter all costs for a complete figure. Unused advances include carried delivery credit. Invoices awaiting verification remain outstanding.";
+ $("#bookBasis").textContent="Net profit is earned sales less refunds and recorded costs, before tax. Enter all costs for a complete figure. Unused advances include carried delivery credit. Cash held by drivers is shown separately until the owner verifies the handover.";
  const keys=Object.keys(rates);
  table("bookSales",[r.unit==="week"?"Week of":r.unit==="day"?"Day":"Month",...Object.values(rates),"Deliveries","Registrations"],
   r.periods.map(p=>[p.period,...keys.map(k=>rupees(p[k])),p.visits,p.registrations]));
@@ -91,7 +91,7 @@ async function refresh(){
   state.textContent="Checking invoices, payments and deliveries…";
   const end=to+"T23:59:59.999999+05:30";
   const [records,entries,regs]=await Promise.all([
-   all(()=>supabase.from("billing_documents").select("serial_no,kind,order_id,invoice_order,customer,area,issued_at,settled_at,payment_method,plan,visit,visits,lines,gross,fee,discount,coupon,reward,credit,amount,refunded").lte("issued_at",end).order("serial_no",{ascending:false})),
+   all(()=>supabase.from("billing_documents").select("serial_no,kind,order_id,invoice_order,customer,area,issued_at,settled_at,cash_collected_at,payment_method,plan,visit,visits,lines,gross,fee,discount,coupon,reward,credit,amount,refunded").lte("issued_at",end).order("serial_no",{ascending:false})),
    all(()=>supabase.from("business_entries").select("id,booked_on,amount,category,note,invoice_order,voided_at").gte("booked_on",from).lte("booked_on",to).order("booked_on",{ascending:false}).order("id")),
    all(()=>supabase.from("registrations").select("id,registered_at,area,pin_code,response").gte("registered_at",from+"T00:00:00+05:30").lte("registered_at",end).order("id"))
   ]);

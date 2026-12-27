@@ -45,8 +45,19 @@ async function sourceLines(){
  }
  return readBasket();
 }
+let cashOffered=false;
+function renderCashOption(recurring){
+ const method=$("#orderMethod"),cash=method.querySelector('option[value="cash"]');
+ if(recurring||!cashOffered){
+  if(method.value==="cash")method.value="";
+  cash?.remove();
+ }else if(!cash){
+  const option=document.createElement("option");option.value="cash";option.textContent="Cash on delivery";method.append(option);
+ }
+}
 function showBill(){
  const plan=$("#orderPlan").value,recurring=plan!=="once",date=$("#orderDate"),slot=$("#deliverySlot");
+ renderCashOption(recurring);
  $("#planOptions").classList.toggle("hide",!recurring);
  $("#slotBlock").classList.toggle("hide",recurring);
  $("#couponBlock").classList.toggle("hide",recurring||(!coupons.length&&!couponError));
@@ -92,7 +103,7 @@ function showBill(){
    (applied?" − "+esc(money(applied/100))+" plan credit":"")+
    (reward.used?" − "+esc(money(reward.used/100))+" loyalty reward":"")+
    (coupon?" − "+esc(money(couponPaise/100))+" coupon "+esc(coupon.code):"")+"</p><strong>"+
-   (total===0?(reward.used?"Fully covered · owner approval required":"Covered by credit · owner approval required"):"Due after approval · "+esc(money(total)))+"</strong>"+
+   (total===0?(reward.used?"Fully covered · owner approval required":"Covered by credit · owner approval required"):($("#orderMethod").value==="cash"?"Cash due at delivery · ":"Due after approval · ")+esc(money(total)))+"</strong>"+
    (reward.earned?"<p>After payment verification, earn "+esc(money(reward.earned/100))+" toward your next 30- or 90-day plan.</p>":"");
  }catch(e){$("#finalBill").textContent=err(e);}
  $("#submitOrder").disabled=total===null;
@@ -155,7 +166,8 @@ async function load(){
  if(!p.first_name?.trim()||!p.phone?.trim()||p.phone.length<7||!p.address?.trim()||!p.area?.trim()||!/^[0-9]{6}$/.test(p.pin_code||""))errors.push("Complete your delivery profile with name, phone, address, area and PIN code.");
  const d=$("#orderDate");d.min=todayIndia();d.value=requiredDate||todayIndia();if(requiredDate)d.readOnly=true;
  $("#orderMethod").innerHTML='<option value="">Choose a payment method</option>'+(methods.data?.upi?'<option value="manual_upi">UPI transfer (manual verification)</option>':"")+(methods.data?.bank?'<option value="bank_transfer">Direct bank transfer (manual verification)</option>':"");
- if(!methods.data?.upi&&!methods.data?.bank)errors.push("The owner has not enabled a payment method.");
+ cashOffered=methods.data?.cash===true;
+ if(!methods.data?.upi&&!methods.data?.bank&&!cashOffered)errors.push("The owner has not enabled a payment method.");
  ready=errors.length===0;$("#orderFields").disabled=!ready;
  if(!ready)message(errors.join(" "),"error");
  else {
@@ -167,7 +179,7 @@ async function load(){
   }
   $("#orderPlan").value=selectedPlan;$("#planInterval").value=String(interval);showBill();
   $("#deliverySlot").addEventListener("change",()=>{$("#requestConfirm").checked=false;});
-  for(const id of ["orderPlan","planInterval","orderDate","orderCoupon"])$("#"+id).addEventListener("change",showBill);
+  for(const id of ["orderPlan","planInterval","orderDate","orderCoupon","orderMethod"])$("#"+id).addEventListener("change",showBill);
  }
  $("#checkoutLoading").classList.add("hide");$("#checkoutContent").classList.remove("hide");
 }
@@ -179,8 +191,9 @@ async function submit(e){
   showBill();message("Choose an upcoming time slot and review your delivery date.","error");return;
  }
  const method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
+ if(method==="cash"&&(plan!=="once"||!cashOffered)){message("Choose a prepaid method for this plan.","error");return;}
  if(total===null||!date||date<$("#orderDate").min||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
- if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+" for delivery "+date+" · "+slot+" IST? No payment is made now."))return;
+ if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.")))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
  if(plan!=="once"){
   args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100,expected_reward_used:reward.used/100,expected_reward_earned:reward.earned/100});

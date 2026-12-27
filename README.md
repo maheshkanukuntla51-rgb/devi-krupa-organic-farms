@@ -23,6 +23,17 @@ Sign in with the existing owner account at `/owner.html#launch`. The [Launch tab
 
 Interest selections and order baskets are stored separately in the browser. Only signed-in customers can request an order. The database validates the item prices, total, dates and availability. Customers receive instructions after owner approval. Verify the credit independently in the bank or UPI app before accepting a receipt. Screenshots alone do not confirm payment.
 
+## Optional cash on delivery
+
+The [Payment Settings](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#payments) switch starts off. When enabled, cash is available only on one-time orders in the open production store. The launch checklist still requires a configured online method. Trials and recurring plans require advance payment or eligible credit. Disabling cash blocks new cash requests and approvals without changing approved orders.
+
+1. Review the request in [Orders, Payments & Delivery](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#orders). Approve cash on delivery and assign a driver. The invoice shows the amount due at the door.
+2. The assigned driver enters the exact amount collected and provides a parcel photo. If the customer cannot pay, the driver records a missed delivery and reason without handing over the order. No collection is created for a missed attempt.
+3. On successful delivery the customer sees a receipt with zero due and a pending owner check. The sale is earned on delivery. Cash with the driver appears separately in the business report and the Excel workbook.
+4. After receiving the full amount from the driver, open **Cash awaiting handover** under Orders. Check the order, enter the amount and confirm once. If the amounts differ, resolve the difference before confirming. The payment is recorded as received on the confirmation date. This never charges the customer again.
+
+The `optional_cash_on_delivery` migration enforces the one-time restriction, proof and handover rules. Run `node tests/cash-on-delivery.mjs` with `@electric-sql/pglite` installed to test the workflow in memory.
+
 ## Set up deliveries
 
 1. In **Staff & Vehicles**, copy the sign-up link. Share it privately with your employee. The employee creates an account and confirms their email. The link itself grants no access.
@@ -34,7 +45,7 @@ The staff lookup requires the `verified_delivery_staff` migration. Only an owner
 
 ## Assign a route and finish duty
 
-On the production storefront, open [Dispatch by area](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#dispatch) with an owner account. The catalogue preview is read-only for assignments. Choose a date and filter by area or PIN. Today includes unfinished earlier stops. The owner can select up to 200 paid stops for one date, area and PIN, then choose a registered driver and active vehicle. Select retries individually after reading the reason. If any selected stop changes, refresh and review the whole selection. Use Orders, Payments & Delivery to change an existing individual assignment.
+On the production storefront, open [Dispatch by area](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#dispatch) with an owner account. The catalogue preview is read-only for assignments. Choose a date and filter by area or PIN. Today includes unfinished earlier stops. The owner can select up to 200 prepaid or approved cash stops for one date, area and PIN, then choose a registered driver and active vehicle. Select retries individually after reading the reason. If any selected stop changes, refresh and review the whole selection. Use Orders, Payments & Delivery to change an existing individual assignment.
 
 The [Delivery dashboard](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/delivery.html) shows each driver their own stops. Morning subscriptions come first within each date. Scheduled slots use India time. While the page is open, it checks the current route every minute and when the driver returns. Past-slot reminders are in the dashboard. No external messages are sent. Refresh to pick up new assignments.
 
@@ -50,7 +61,7 @@ Approval creates one numbered invoice with the prices, quantities and offers at 
 
 In [Owner Desk reports](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#reports), choose dates and daily, weekly or monthly grouping. The default period is the current month through today. Weeks begin Monday. All cutoffs use India time.
 
-- Invoiced amounts include the delivery fee and deduct coupons, discounts, loyalty rewards and applied delivery credit. Outstanding amounts are approved invoices awaiting verification at the end of the period.
+- Invoiced amounts include the delivery fee and deduct coupons, discounts, loyalty rewards and applied delivery credit. Outstanding amounts exclude cash already collected by a driver.
 - Received amounts count verified payments on the verification date. Reused delivery credit and rewards do not add new money.
 - Earned sales count delivery receipts on the completion date. Remaining advances include unused delivery credit. A prepaid term is allocated across visits to the nearest paise, matching the credit calculation.
 - Net profit before tax equals earned sales minus sales refunds and recorded product, delivery and other costs. Enter actual costs to complete the calculation. No cost is estimated from the catalogue.
@@ -135,4 +146,4 @@ Videos uploaded through the dashboard go to a public Supabase Storage bucket (`f
 
 ## Scope
 
-Customer registration uses a private document and a location link or attachment. Delivery staff can view assigned orders and upload delivery proof. UPI and direct bank transfers are reviewed manually. Automatic renewals, live GPS tracking and outbound messaging are not enabled. Homepage navigation has language options. Some portal text is in English only.
+Customer registration uses a private document and a location link or attachment. Delivery staff can view assigned orders and upload delivery proof. UPI, direct bank transfers and cash handovers are reviewed manually. Automatic renewals, live GPS tracking and outbound messaging are not enabled. Homepage navigation has language options. Some portal text is in English only.

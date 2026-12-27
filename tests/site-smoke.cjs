@@ -790,5 +790,49 @@ test("reports and customer history use authenticated documents and workbook cell
  assert.doesNotMatch(app,/<f>|fetch\(|localStorage/);
  assert.match(read("owner-books.js"),/rpc\("book_entry"/);
 });
+test("cash stays separate from online and prepaid delivery methods",()=>{
+ const {readyStop}=dispatchRules();
+ const order={payment_method:"cash",status:"accepted",payment_status:"cash_due"};
+ assert(readyStop(order));
+ assert(readyStop({...order,status:"not_delivered",driver_id:"driver"}));
+ for(const patch of [{status:"pending_review"},{payment_method:"manual_upi"},{payment_method:"bank_transfer"},{subscription_id:"plan"},{plan_day:1},{payment_status:"unverified"}])
+  assert(!readyStop({...order,...patch}));
+ const checkout=read("checkout-app.js");
+ assert.match(checkout,/cashOffered=methods.data\?\.cash===true/);
+ assert.match(checkout,/method==="cash"&&\(plan!=="once"\|\|!cashOffered\)/);
+ assert.match(read("owner-payments.js"),/cod_enabled:\$\("#codEnabled"\).checked/);
+ assert.match(read("delivery-app.js"),/rpc\("complete_cash_delivery"/);
+ assert.match(read("owner-app.js"),/rpc\("confirm_cash_handover"/);
+});
+test("driver cash is neither an unpaid customer bill nor an advance, including across month end",()=>{
+ const {summarize,accountSheets}=bookRules();
+ const base={kind:"invoice",order_id:"a",invoice_order:"a",serial_no:7,customer:"Test",area:"East",payment_method:"cash",amount:105,
+  coupon:null,fee:5,credit:0,reward:0,gross:100,discount:0,issued_at:"2026-12-30T04:30:00Z",
+  cash_collected_at:"2026-12-31T18:29:00Z",settled_at:"2026-12-31T18:30:01Z"};
+ const days=[base,{...base,kind:"receipt",serial_no:8,issued_at:base.cash_collected_at,lines:[]}];
+ const report=day=>summarize(days,[],[],day,day,"day");
+ const approved=report("2026-12-30"),delivered=report("2026-12-31"),verified=report("2027-01-01");
+ assert.equal(approved.balance,10500);assert.equal(approved.driverCash,0);assert.equal(approved.totals.earned,0);
+ assert.equal(delivered.driverCash,10500);assert.equal(delivered.balance,0);assert.equal(delivered.advance,0);
+ assert.equal(delivered.totals.received,0);assert.equal(delivered.totals.earned,10500);
+ assert.equal(verified.driverCash,0);assert.equal(verified.totals.received,10500);assert.equal(verified.totals.earned,0);
+ assert.equal(verified.advance,0);assert.equal(verified.methods.get("Cash"),10500);
+ const sheets=Object.fromEntries(accountSheets(delivered));
+ assert.equal(sheets["Cash handovers"][1].at(-1),105);
+ assert.match(sheets["Delivery receipts"][1].at(-2),/owner check pending/);
+ assert.equal(sheets["Delivery receipts"][1].at(-1),0);
+ assert.equal(sheets.Payments.length,1);
+ assert.equal(Object.fromEntries(accountSheets(verified))["Cash handovers"].length,1);
+});
+test("cash receipts prevent a second payment while the driver hands cash to the owner",()=>{
+ const code=read("billing.js").replaceAll("export ","");
+ const {cashText,paymentLabel}=new Function(code+";return {cashText,paymentLabel}")();
+ const row={payment_method:"cash",payment_status:"cash_due",status:"delivered",cash_collected_at:"2026-12-27",amount:105};
+ assert.match(cashText(row),/Do not pay again/);
+ assert.match(paymentLabel(row),/owner check pending/);
+ assert.match(cashText({...row,payment_status:"paid_cash"}),/Cash confirmed/);
+ assert.match(cashText({...row,status:"not_delivered"}),/No cash was recorded/);
+ assert.match(read("invoice-app.js"),/receipt\|\|d.settled_at\|\|d.cash_collected_at\?0/);
+});
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

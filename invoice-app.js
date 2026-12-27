@@ -1,6 +1,6 @@
 import {supabase,$,esc,session,role} from "./farm-core.js";
 import {plans} from "./plan-billing.js";
-import {paise,rupees,numberOf,displayDate,paymentLabel,methodLabel,billLink} from "./billing.js?v=20261227j";
+import {paise,rupees,numberOf,displayDate,paymentLabel,methodLabel,billLink} from "./billing.js?v=20261227k";
 
 const row=(label,n,strong=false)=>'<div class="bill-total'+(strong?' principal':'')+'"><span>'+esc(label)+'</span><b>'+esc(rupees(n))+'</b></div>';
 function markup(d,parent){
@@ -16,7 +16,7 @@ function markup(d,parent){
    (paise(d.credit)?row("Previous delivery credit",-paise(d.credit)):"")+
    row(receipt?"Value of this delivery":"Invoice total",paise(d.amount),true)+
    (paise(d.refunded)?row("Refund recorded",-paise(d.refunded)):"")+
-   row("Amount due",receipt||d.settled_at?0:paise(d.amount));
+   row("Amount due",receipt||d.settled_at||d.cash_collected_at?0:paise(d.amount));
  return '<div class="bill-header"><div><strong>'+esc(d.business)+'</strong><p>Mancherial, Telangana</p><p>'+esc(d.contact||"")+'</p></div>'+
    '<div><h1>'+(receipt?'Delivery receipt':'Invoice')+'</h1><b>'+numberOf(d)+'</b><p>'+displayDate(d.issued_at)+' · IST</p></div></div>'+
    '<div class="bill-parties"><div><small>Customer</small><b>'+esc(d.customer)+'</b><p>'+esc(d.address)+'</p></div>'+
@@ -25,7 +25,9 @@ function markup(d,parent){
     (receipt?'<p>Invoice '+numberOf(parent)+'</p>':'<p>'+(d.plan?'First delivery':'Scheduled delivery')+' · '+displayDate(d.delivery_date)+'</p>')+
    '</div></div><table><thead><tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>'+lines+'</tbody></table>'+
    '<div class="bill-summary">'+totals+'</div><div class="bill-note">'+
-   (receipt?'This delivery is covered by the original invoice. No further payment is due.':d.settled_at?'Payment is settled. Keep this invoice for your records.':'Payment has not been verified. If you already paid, wait for confirmation before paying again.')+
+   (d.payment_method==="cash"&&!d.settled_at?
+    (d.cash_collected_at?"The driver recorded your cash payment. The owner will confirm the handover. Do not pay again.":"Pay the driver in cash only at delivery. No transfer or online payment is required."):
+    receipt?'This delivery is covered by the original invoice. No further payment is due.':d.settled_at?'Payment is settled. Keep this invoice for your records.':'Payment has not been verified. If you already paid, wait for confirmation before paying again.')+
    '<p>All amounts in Indian rupees. This document is for farm records and is not a GST tax invoice.</p></div>'+
    (receipt?'<div class="actions bill-parent">'+billLink(d.invoice_order)+'</div>':'');
 }

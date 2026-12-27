@@ -1,4 +1,4 @@
-import {paise,indiaDay,numberOf,methodLabel,paymentLabel} from "./billing.js?v=20261227j";
+import {paise,indiaDay,numberOf,methodLabel,paymentLabel} from "./billing.js?v=20261227k";
 
 export const categories={goods:"Product cost",delivery:"Delivery expense",other:"Other expense",refund:"Sales refund"};
 export const rates={billed:"Invoiced",received:"Received",earned:"Earned sales",refund:"Refunds",goods:"Product costs",delivery:"Delivery costs",other:"Other costs",profit:"Net profit"};
@@ -16,7 +16,8 @@ export function summarize(docs,entries,registrations,from,to,unit){
  const groups=new Map(),products=new Map(),methods=new Map(),accounts=new Map(),areas=new Map();
  const active=[],outstanding=[],receipts=[],collections=[],invoices=[],journal=[],registered=[];
  const sums=empty();
- let advance=0,balance=0,credit=0;
+ let advance=0,balance=0,credit=0,driverCash=0;
+ const handovers=[];
  const inside=day=>day>=from&&day<=to;
  function post(day,key,value){
   const period=periodOf(day,unit);
@@ -33,10 +34,12 @@ export function summarize(docs,entries,registrations,from,to,unit){
     post(date,"billed",amount);invoices.push(d);
     credit+=paise(d.credit);
    }
-   if(!paid){
+   if(!paid&&d.payment_method==="cash"&&d.cash_collected_at&&indiaDay(d.cash_collected_at)<=to){
+    driverCash+=amount;handovers.push(d);
+   }else if(!paid){
     balance+=amount;outstanding.push(d);
    }else{
-    advance+=amount;
+    if(d.payment_method!=="cash")advance+=amount;
     if(inside(paid)){
      post(paid,"received",amount);collections.push(d);
      const method=methodLabel(d.payment_method);
@@ -45,7 +48,7 @@ export function summarize(docs,entries,registrations,from,to,unit){
    }
    if(inside(date)||inside(paid)||!paid)active.push(d);
   }else{
-   advance-=amount;
+   if(d.payment_method!=="cash")advance-=amount;
    if(!inside(date))continue;
    post(date,"earned",amount);post(date,"visits",1);
    receipts.push(d);active.push(d);
@@ -68,7 +71,7 @@ export function summarize(docs,entries,registrations,from,to,unit){
   if(inside(day)){registered.push(r);post(day,"registrations",1);}
  }
  const periods=[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([period,r])=>({period,...finish(r)}));
- return {from,to,unit,totals:finish(sums),advance,balance,credit,periods,methods,accounts,active,outstanding,receipts,
+ return {from,to,unit,totals:finish(sums),advance,balance,credit,driverCash,handovers,periods,methods,accounts,active,outstanding,receipts,
   collections,invoices,journal,registered,areas:[...areas.values()],products:[...products.values()].sort((a,b)=>b.qty-a.qty)};
 }
 const rs=n=>n/100;
@@ -78,7 +81,7 @@ export function accountSheets(r,demand=[]){
  const inv=id=>r.accounts.has(id)?numberOf(r.accounts.get(id)):"";
  const summary=[["Business accounts (INR)","Value"],["From (IST)",r.from],["Through (IST)",r.to],
    ...keys.map(k=>[rates[k],rs(r.totals[k])]),["Outstanding at close",rs(r.balance)],["Advances and credits at close",rs(r.advance)],
-   ["Delivery credit applied",rs(r.credit)],["Completed visits",r.totals.visits],["Registrations",r.totals.registrations],
+   ["Cash with drivers at close",rs(r.driverCash)],["Delivery credit applied",rs(r.credit)],["Completed visits",r.totals.visits],["Registrations",r.totals.registrations],
    ["Profit basis","Earned sales less refunds and recorded costs, before tax."],
    ["Receipts","Delivery receipts do not add a second payment."],["Week start","Monday"]];
  const periods=[[r.unit==="week"?"Week starting":r.unit==="month"?"Month":"Day",...Object.values(rates),"Visits","Registrations"],
@@ -86,13 +89,14 @@ export function accountSheets(r,demand=[]){
  const invoices=[["Invoice","Issued","Customer","Products","Fee","Coupon","Discount","Reward","Credit","Total","Paid by close","Method"],
   ...r.invoices.map(d=>[numberOf(d),date(d.issued_at),d.customer,+d.gross,+d.fee,d.coupon||"",+d.discount,+d.reward,+d.credit,+d.amount,date(d.settled_at)<=r.to?date(d.settled_at):"",methodLabel(d.payment_method)])];
  const receipts=[["Receipt","Invoice","Delivered","Customer","Area","Visit","Gross","Fee","Savings","Earned","Payment","Due"],
-  ...r.receipts.map(d=>[numberOf(d),inv(d.invoice_order),date(d.issued_at),d.customer,d.area,d.visit,+d.gross,+d.fee,+d.discount,+d.amount,paymentLabel(d),0])];
+  ...r.receipts.map(d=>[numberOf(d),inv(d.invoice_order),date(d.issued_at),d.customer,d.area,d.visit,+d.gross,+d.fee,+d.discount,+d.amount,paymentLabel({...d,settled_at:date(d.settled_at)>r.to?null:d.settled_at}),0])];
  const items=[["Receipt","Invoice","Date","Product","Pack","Units","Unit price","Gross"],
   ...r.receipts.flatMap(d=>d.lines.map(l=>[numberOf(d),inv(d.invoice_order),date(d.issued_at),l.product,l.size,l.quantity,+l.price,rs(paise(l.price)*l.quantity)]))];
  return [
   ["Summary",summary],["Sales",periods],["Invoices",invoices],["Delivery receipts",receipts],["Delivered items",items],
   ["Products",[["Product","Pack","Delivered units","Before offers"],...r.products.map(p=>[p.name,p.size,p.qty,rs(p.gross)])]],
   ["Payments",[["Invoice","Verified","Method","Customer","Received"],...r.collections.map(d=>[numberOf(d),date(d.settled_at),methodLabel(d.payment_method),d.customer,+d.amount])]],
+  ["Cash handovers",[["Invoice","Collected","Customer","Area","With driver at close"],...r.handovers.map(d=>[numberOf(d),date(d.cash_collected_at),d.customer,d.area,+d.amount])]],
   ["Outstanding",[["Invoice","Issued","Customer","Method","Outstanding"],...r.outstanding.map(d=>[numberOf(d),date(d.issued_at),d.customer,methodLabel(d.payment_method),+d.amount])]],
   ["Costs and refunds",[["Date","Type","Description","Invoice","Amount","Status","Voided on"],...r.journal.map(e=>[e.booked_on,categories[e.category],e.note,inv(e.invoice_order),+e.amount,e.voided_at?"Void":"Posted",date(e.voided_at)])]],
   ["Registrations",[["Date","Area","PIN","Current response"],...r.registered.map(x=>[date(x.registered_at),x.area,x.pin_code,x.response||"Awaiting response"])]],

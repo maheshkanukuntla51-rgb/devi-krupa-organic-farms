@@ -19,17 +19,17 @@ export async function loadPaymentSettings(refresh=false){
  if(loading || (dirty && !refresh))return;
  if(dirty && !confirm("Discard unsaved changes and reload the saved details?"))return;
  dirty=false;loading=true;$("#receivingFields").disabled=true;status("Loading private receiving details…");
- try{const r=await supabase.from("direct_payment_settings").select("account_holder,bank_name,account_number,ifsc,upi_id,upi_enabled,bank_enabled,qr_path,updated_at").eq("id",1).single();if(r.error)throw r.error;current=r.data;
+ try{const r=await supabase.from("direct_payment_settings").select("account_holder,bank_name,account_number,ifsc,upi_id,upi_enabled,bank_enabled,cod_enabled,qr_path,updated_at").eq("id",1).single();if(r.error)throw r.error;current=r.data;
  for(const [id,key] of [["payeeName","account_holder"],["bankName","bank_name"],["bankAccount","account_number"],["bankIfsc","ifsc"],["upiId","upi_id"]])$("#"+id).value=current[key]||"";
- $("#upiEnabled").checked=current.upi_enabled;$("#bankEnabled").checked=current.bank_enabled;$("#upiQr").value="";$("#removeQr").checked=false;$("#removeQr").disabled=!current.qr_path;
- status((current.upi_enabled?"UPI enabled":"UPI disabled")+" · "+(current.bank_enabled?"Bank transfer enabled":"Bank transfer disabled")+" · Checkout launch is managed separately.");
+ $("#upiEnabled").checked=current.upi_enabled;$("#bankEnabled").checked=current.bank_enabled;$("#codEnabled").checked=!!current.cod_enabled;$("#upiQr").value="";$("#removeQr").checked=false;$("#removeQr").disabled=!current.qr_path;
+ status((current.upi_enabled?"UPI enabled":"UPI disabled")+" · "+(current.bank_enabled?"Bank transfer enabled":"Bank transfer disabled")+" · Cash on delivery "+(current.cod_enabled?"enabled":"disabled")+" · Checkout launch is managed separately.");
  $("#receivingFields").disabled=false;void preview(current.qr_path);
  }catch(e){current=null;status("Could not load payment settings. Select Refresh receiving details to retry.");message(err(e),"error");}finally{loading=false;}
 }
 async function save(e){
  e.preventDefault();if(loading||!current||!canConfigurePayments())return;
  const b=$("#savePaymentSettings"),file=$("#upiQr").files?.[0],remove=$("#removeQr").checked;
- const cfg={account_holder:val("payeeName"),bank_name:val("bankName"),account_number:val("bankAccount"),ifsc:val("bankIfsc")?.toUpperCase()||null,upi_id:val("upiId"),upi_enabled:$("#upiEnabled").checked,bank_enabled:$("#bankEnabled").checked,qr_path:remove?null:current.qr_path};
+ const cfg={account_holder:val("payeeName"),bank_name:val("bankName"),account_number:val("bankAccount"),ifsc:val("bankIfsc")?.toUpperCase()||null,upi_id:val("upiId"),upi_enabled:$("#upiEnabled").checked,bank_enabled:$("#bankEnabled").checked,cod_enabled:$("#codEnabled").checked,qr_path:remove?null:current.qr_path};
  if(cfg.account_number&&!/^[0-9]{6,34}$/.test(cfg.account_number)){message("Enter the receiving account number using digits only.","error");return;}
  if(cfg.ifsc&&!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cfg.ifsc)){message("Enter a valid 11-character IFSC code.","error");return;}
  if(cfg.upi_id&&!/^[A-Za-z0-9._-]{2,100}@[A-Za-z0-9.-]{2,50}$/.test(cfg.upi_id)){message("Enter a valid UPI ID.","error");return;}
@@ -37,7 +37,7 @@ async function save(e){
  if(cfg.upi_enabled&&!(cfg.account_holder&&cfg.upi_id)){message("Enter the receiving name and UPI ID before enabling UPI.","error");return;}
  if(file&&remove){message("Choose either a new QR or removal, not both.","error");return;}
  try{if(file)validUpload(file,Object.keys(fileExts));}catch(e){message(err(e),"error");return;}
- if(!confirm("Save these receiving details? Enabled methods will be shared with customers only after their order is approved. This does not open checkout."))return;
+ if(!confirm("Save payment settings? Cash on delivery will be "+(cfg.cod_enabled?"available for one-time orders":"off for new orders")+". Approved orders stay unchanged. This does not open checkout."))return;
  loading=true;setBusy(b,true);$("#receivingFields").disabled=true;
  try{if(file){const path="qr/"+crypto.randomUUID()+"."+fileExts[file.type];const r=await supabase.storage.from("payment-qr").upload(path,file,{contentType:file.type,upsert:false});if(r.error)throw r.error;cfg.qr_path=path;}
  const r=await supabase.from("direct_payment_settings").update(cfg).eq("id",1).eq("updated_at",current.updated_at).select("id").maybeSingle();if(r.error)throw r.error;if(!r.data)throw Error("Receiving details changed elsewhere. Refresh before saving.");

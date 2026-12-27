@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227j"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227k"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><a href="account.html">My Account</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -198,10 +198,13 @@
 <div class="payment-block"><h3>UPI</h3><label class="field payment-check"><input id="upiEnabled" type="checkbox"> Offer UPI to customers</label><label class="field">UPI ID<input id="upiId" maxlength="150" placeholder="yourbusiness@bank" autocapitalize="off" spellcheck="false"></label>
 <label class="field">UPI payment QR image (optional; JPG, PNG or WebP, max 5 MB)<input id="upiQr" type="file" accept="image/jpeg,image/png,image/webp"></label><div id="qrCurrent" class="qr-preview"></div><label class="field payment-check"><input type="checkbox" id="removeQr"> Remove current QR from future orders</label></div>
 <div class="payment-block"><h3>Bank transfer</h3><label class="field payment-check"><input type="checkbox" id="bankEnabled"> Offer bank transfer to customers</label><label class="field">Bank name<input id="bankName" maxlength="100"></label><label class="field">Receiving account number<input id="bankAccount" inputmode="numeric" maxlength="34" autocomplete="off"></label><label class="field">IFSC code<input id="bankIfsc" maxlength="11" autocapitalize="characters" spellcheck="false"></label></div>
+<div class="payment-block"><h3>Cash on delivery</h3>
+<label class="field payment-check"><input type="checkbox" id="codEnabled"> Offer cash on delivery for one-time orders</label>
+<p class="muted sm">Drivers must collect the exact total and photograph the parcel. Confirm the cash in Orders, Payments &amp; Delivery when the driver hands it over. Turning this off leaves approved orders unchanged. Trials and subscriptions remain prepaid.</p></div>
 <p class="muted sm">Verify the account number, IFSC, UPI ID and QR payee in your banking app before enabling a method. Changes affect new approvals, not payment instructions already issued to customers.</p><div class="actions"><button type="submit" class="button" id="savePaymentSettings">Save payment settings</button></div>
 </fieldset><div class="actions"><button class="button secondary" type="button" id="reloadPaymentSettings">Refresh receiving details</button><button type="button" class="button secondary" id="paymentToLaunch">Review launch checks</button></div></form></div></div>
 <div id="tab-dispatch" class="tabpanel hide">
- <div class="team-toolbar"><div><h2>Dispatch by area</h2><p>Group paid deliveries by date, locality and PIN code. Assign a driver and vehicle to the stops you select.</p></div></div>
+ <div class="team-toolbar"><div><h2>Dispatch by area</h2><p>Group prepaid deliveries and approved cash orders by date, locality and PIN code. Assign a driver and vehicle to the stops you select.</p></div></div>
  <div class="card">
   <fieldset id="dispatchControls" class="payment-fieldset">
    <div class="dispatch-tools">
@@ -217,7 +220,7 @@
  </div>
  <div id="dispatchAreas"></div>
 </div>
-<div id="tab-orders" class="tabpanel hide"><div class="card"><h2>Orders and payment verification</h2><p class="notice">Review order requests, issue private payment instructions, inspect customer receipts and verify only after confirming the actual credit in your bank or UPI app.</p><div id="orderMetrics" class="grid" aria-live="polite"></div><div class="form cols delivery-tools"><label class="field">Search order ID, customer, area or driver<input id="orderSearch" type="search" placeholder="Search orders…"></label><label class="field">Delivery date<input id="orderDate" type="date"></label><label class="field">Order status<select id="orderStatus"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="accepted">Accepted</option><option value="payment_verified">Payment verified</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="not_delivered">Not delivered</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></label><div class="actions"><button class="button" id="loadOrders">Refresh orders</button></div></div><p id="orderCount" class="muted sm" aria-live="polite"></p><div class="tablewrap" id="ordersTable"></div></div></div>
+<div id="tab-orders" class="tabpanel hide"><div class="card"><h2>Orders and payment verification</h2><p class="notice">Review order requests, issue private payment instructions, inspect customer receipts and verify only after confirming the actual credit in your bank or UPI app.</p><div id="cashHandover" class="hide"></div><div id="orderMetrics" class="grid" aria-live="polite"></div><div class="form cols delivery-tools"><label class="field">Search order ID, customer, area or driver<input id="orderSearch" type="search" placeholder="Search orders…"></label><label class="field">Delivery date<input id="orderDate" type="date"></label><label class="field">Order status<select id="orderStatus"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="accepted">Accepted</option><option value="payment_verified">Payment verified</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="not_delivered">Not delivered</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></label><div class="actions"><button class="button" id="loadOrders">Refresh orders</button></div></div><p id="orderCount" class="muted sm" aria-live="polite"></p><div class="tablewrap" id="ordersTable"></div></div></div>
 <div id="tab-staff" class="tabpanel hide">
   <div class="team-toolbar">
     <div><h2>Delivery team</h2><p id="teamSummary" role="status">Checking drivers and vehicles…</p></div>
@@ -297,7 +300,7 @@
   <section class="card"><h3>Invoices and delivery receipts</h3>
    <p class="muted sm">Includes documents issued in this period, payments received and invoices still outstanding at the end of the period. Open a document for its latest status.</p>
    <div class="books-range"><label class="field">Search<input id="bookSearch" type="search" placeholder="Customer or number"></label>
-   <label class="field">Show<select id="bookFilter"><option value="">All documents</option><option value="invoice">Invoices</option><option value="receipt">Delivery receipts</option><option value="due">Outstanding at close</option></select></label></div>
+   <label class="field">Show<select id="bookFilter"><option value="">All documents</option><option value="invoice">Invoices</option><option value="receipt">Delivery receipts</option><option value="due">Outstanding at close</option><option value="cash">Cash with drivers at close</option></select></label></div>
    <div id="bookDocs"></div><div class="actions"><button class="button secondary" id="docsBack">Previous</button><span class="muted" id="docsCount"></span><button class="button secondary" id="docsNext">Next</button></div>
   </section>
   <section class="card"><h3>Costs and refunds</h3><p class="muted sm">Void incorrect entries and record a correction. Voided rows stay in this log and are excluded from totals.</p><div id="bookJournal"></div></section>
@@ -306,4 +309,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261227j"></script><script type="module" src="./logo-live.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261227k"></script><script type="module" src="./logo-live.js"></script></body></html>

@@ -5,7 +5,8 @@ export function routeClock(now=Date.now()){
  return {day:iso.slice(0,10),minute:minuteOfDay(iso.slice(11,16))};
 }
 export const onRoad=o=>["assigned","out_for_delivery"].includes(o.status);
-export const readyStop=o=>["verified","paid_cash"].includes(o.payment_status)&&
+export const cashDue=o=>o.payment_method==="cash"&&o.payment_status==="cash_due"&&!o.plan_day&&!o.subscription_id;
+export const readyStop=o=>(["verified","paid_cash"].includes(o.payment_status)||cashDue(o))&&
  (o.status==="not_delivered"||(!o.driver_id&&["accepted","payment_verified"].includes(o.status)));
 function timeOf(o,index){
  try{return minuteOfDay(o.delivery_slot.split(" - ")[index]);}catch{return null;}

@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -635,6 +635,82 @@ test("delivery team proposes a route and the owner manages customer requests",()
  assert.match(read("account.html"),/owner.html#area/);
  for(const file of ["mancherial.geojson","mancherial-streets.geojson"])assert.ok(JSON.parse(read("assets/"+file)).type);
  assert.ok(read("assets/leaflet/leaflet.js").includes("Leaflet 1.9.4"));
+});
+function dispatchRules(){
+ const billing=read("plan-billing.js").replaceAll("export ","");
+ const routes=read("dispatch.js").replace(/^import .*$/gm,"").replaceAll("export ","");
+ return new Function(billing+"\n"+routes+";return {areaGroups,stopOrder,routeClock,dutyTotals,dutyReport,lateStop,readyStop}")();
+}
+test("dispatch keeps dates and PINs separate and puts morning plans first",()=>{
+ const {areaGroups,readyStop}=dispatchRules();
+ const first={id:"A",delivery_date:"2027-01-02",area:"East End",pin_code:"504208",delivery_slot:"6:00 AM - 7:00 AM",status:"payment_verified",payment_status:"verified"};
+ const plan={...first,id:"B",plan_day:5,area:" east  END ",delivery_slot:"6:00 AM - 9:00 AM"};
+ const groups=areaGroups([first,plan,{...first,id:"C",pin_code:"504209"},{...first,id:"D",delivery_date:"2027-01-03"}]);
+ assert.equal(groups.length,3);
+ assert.deepEqual(groups[0].stops.map(o=>o.id),["B","A"]);
+ assert.ok(readyStop(first));assert.ok(readyStop({...first,status:"not_delivered",driver_id:"demo"}));
+ assert.ok(!readyStop({...first,status:"assigned"}));
+ assert.ok(!readyStop({...first,payment_status:"unverified"}));
+ assert.ok(!readyStop({...first,status:"out_for_delivery"}));
+ const desk=read("owner-dispatch.js");
+ assert.match(desk,/const fresh=boxes.filter.*not_delivered/);
+ assert.match(desk,/!isStoreHost\(\)/);
+ assert.match(desk,/rpc\("assign_delivery_area"/);
+ assert.match(read("account.html"),/owner.html#dispatch/);
+});
+test("slot reminders follow India time and never mark an order delivered",()=>{
+ const {routeClock,lateStop}=dispatchRules();
+ const o={status:"assigned",delivery_slot:"11:30 AM - 12:00 PM",delivery_date:"2027-01-02"};
+ assert.equal(routeClock(Date.parse("2027-01-01T18:30:00Z")).day,o.delivery_date);
+ assert.ok(!lateStop(o,routeClock(Date.parse("2027-01-02T06:29:00Z"))));
+ const end=routeClock(Date.parse("2027-01-02T06:30:00Z"));
+ assert.ok(lateStop(o,end));
+ assert.ok(!lateStop({...o,status:"delivered"},end));
+ assert.ok(!lateStop({...o,delivery_date:"2027-01-03"},end));
+ assert.ok(lateStop({...o,delivery_slot:"unknown",delivery_date:"2027-01-01"},end));
+ assert.equal(o.status,"assigned");
+});
+test("duty totals include overdue stops and require proof or a recorded reason",()=>{
+ const {dutyTotals}=dispatchRules();
+ const clock={day:"2027-01-02",minute:600};
+ const stop={driver_id:"test",status:"assigned",delivery_date:clock.day,delivery_slot:"6:00 AM - 9:00 AM"};
+ const done={...stop,status:"delivered",delivery_proof_path:"one/example.jpg",delivered_at:"2027-01-02T02:00:00Z"};
+ const missed={...stop,status:"not_delivered",delivery_failure_reason:"Gate locked"};
+ const rows=[stop,done,missed,{...stop,delivery_date:"2027-01-01"},{...stop,delivery_date:"2027-01-03"}];
+ const s=dutyTotals(rows,clock);
+ assert.equal(s.stops.length,4);assert.equal(s.left,2);assert.equal(s.delivered,1);assert.equal(s.missed,1);assert.equal(s.late,2);
+ assert.equal(dutyTotals([done,missed],clock).left,0);
+ assert.equal(dutyTotals([{...done,delivery_proof_path:null},{...missed,delivery_failure_reason:" "}],clock).left,2);
+ const driver=read("delivery-app.js");
+ assert.match(driver,/rpc\("finish_delivery_duty"/);assert.match(driver,/p_expected:summary.stops.map/);
+ assert.match(driver,/setInterval\(checkReminders,60000\)/);
+});
+test("finished duty keeps its recorded totals after a missed stop is reassigned",()=>{
+ const {dutyReport}=dispatchRules();
+ const live={delivered:1,missed:0,left:0,late:0};
+ const saved={delivered_count:1,missed_count:1};
+ assert.deepEqual(dutyReport(live,saved),{delivered:1,missed:1,left:0,late:0,closed:true});
+ assert.deepEqual(dutyReport(live,null),{...live,closed:false});
+});
+test("proof capture handles invalid photos before uploading and re-encodes valid pixels",()=>{
+ const body=read("delivery-photo.js").replaceAll("export ","");
+ const fixture=`
+ const assert=require('node:assert/strict');
+ global.Image=class {async decode(){throw Error("invalid")}};
+ (async()=>{
+  await assert.rejects(parcelPhoto({type:"text/html"}),/JPEG/);
+  await assert.rejects(parcelPhoto({type:"image/jpeg",size:26*1024*1024}),/smaller/);
+  await assert.rejects(parcelPhoto(new Blob(["bad"],{type:"image/jpeg"})),/could not be opened/);
+  global.Image=class {naturalWidth=3840;naturalHeight=1920;async decode(){}};
+  const canvas={getContext(){return {drawImage(){},fillRect(){}}},toBlob(cb,type){cb(new Blob(["pixel data"],{type}))}};
+  global.document={createElement(){return canvas}};
+  const result=await parcelPhoto(new Blob(["original"],{type:"image/webp"}));
+  assert.equal(result.type,"image/jpeg");assert.equal(canvas.width,1920);assert.equal(canvas.height,960);
+  assert.equal(await result.text(),"pixel data");
+ })().catch(e=>{console.error(e);process.exitCode=1});`;
+ const run=spawnSync(process.execPath,["--input-type=commonjs"],{input:body+fixture,encoding:"utf8"});
+ assert.equal(run.status,0,run.stderr);
+ assert.match(read("delivery-app.js"),/capture="environment"/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

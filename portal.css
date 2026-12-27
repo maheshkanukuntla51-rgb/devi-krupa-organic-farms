@@ -221,3 +221,43 @@
 .zone-place{text-align:center;font-weight:600;color:#374235;text-shadow:0 0 2px #fff,0 0 3px #fff,1px 1px 2px white;pointer-events:none}
 .zone-place.town{font-weight:750;font-size:15px}
 .local-wide .zone-place:not(.town){display:none}
+
+/* Daily dispatch and driver route */
+#tab-dispatch .card,.dispatch-group,.duty-card{min-width:0;overflow-wrap:anywhere}
+#tab-dispatch .team-toolbar h2,#tab-dispatch .team-toolbar p,.dispatch-group h3,.duty-card h2{margin:0}
+.dispatch-tools,.dispatch-assign{display:grid;align-items:end;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr)) auto}
+.dispatch-tools .field,.dispatch-assign .field,.dispatch-assign select{min-width:0}
+#dispatchMetrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
+#dispatchAreas{margin-bottom:24px}
+.dispatch-driver,.dispatch-row,.dispatch-all{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}
+.dispatch-driver:first-child{padding-top:0}
+.dispatch-driver p{margin:3px 0;color:var(--muted);font-size:14px}
+.dispatch-driver .tag,.dispatch-row .tag{flex:none;text-transform:capitalize}
+.dispatch-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;font-size:.95rem}
+.dispatch-row small{display:block;margin-top:4px;color:#53665a}
+.dispatch-all{justify-content:flex-start;background:#f3f7ef;font-weight:600;font-size:.92rem;padding-inline:6px}
+.dispatch-row input,.dispatch-all input{width:19px;height:19px;accent-color:var(--g);margin:1px}
+.dispatch-row:has(input:checked){background:#eff6ea}
+.dispatch-assign{grid-template-columns:repeat(2,minmax(0,1fr)) auto;margin-top:16px}
+.tag.dispatch-warn{background:#ffe2c6;color:#843b10;font-weight:700}
+.duty-card{border-top:4px solid var(--g)}
+.duty-card h2{margin-top:8px}
+.duty-card progress{width:100%;height:16px;accent-color:var(--g);margin-top:15px}
+#dutyDetails{margin:5px 0;font-weight:650}
+#dutyHint{font-size:.9rem;line-height:1.5}
+.delivery-photo [data-preview]{width:100%;max-width:380px;max-height:270px;object-fit:contain;background:#edf3ea;border-radius:10px}
+.delivery-photo [data-retake]{align-self:flex-start}
+.delivery-photo input[type=file]{min-width:0;max-width:100%}
+.delivery-photo,.delivery-update,.delivery-update .field,.delivery-card{min-width:0}
+.delivery-photo small{font-size:.84rem;line-height:1.5}
+.delivery-card{overflow-wrap:anywhere}
+@media(max-width:900px){.dispatch-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.dispatch-assign{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){
+ .dispatch-tools{grid-template-columns:minmax(0,1fr)}
+ #dispatchMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dispatch-row{grid-template-columns:22px minmax(0,1fr);gap:7px}
+ .dispatch-row .tag{grid-column:2;justify-self:start}
+ .dispatch-driver{flex-wrap:wrap}
+ .dispatch-tools .field input,.dispatch-assign .field select{font-size:1rem}
+ .duty-card .actions .button{font-size:13px;padding:10px}
+}

@@ -1,16 +1,24 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delivery Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delivery Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227h"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · DELIVERY</strong><nav class="actions"><a href="./">Home</a><a href="account.html">My Account</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Delivery team</span><h1>My Deliveries</h1><p>Only orders assigned to your account are visible here. Your owner manages assignments and payments.</p></div>
 <div id="message" class="hide" role="status"></div><div id="loading" class="card">Checking delivery-staff permissions…</div>
 <section id="authorized" class="hide">
 <details id="teamArea" class="card"><summary>Mancherial delivery area · View or propose a route</summary><div id="teamAreaEditor"></div></details>
+<section class="card duty-card">
+ <div class="delivery-heading"><div><span class="tag" id="dutyDay">Today · India time</span><h2 id="dutyTitle">Checking your route…</h2></div><button class="button" id="finishDuty" disabled>Finish duty</button></div>
+ <progress id="dutyProgress" max="1" value="0" aria-label="Stops with a recorded outcome"></progress>
+ <p id="dutyDetails"></p><p class="muted sm" id="dutyHint"></p>
+ <div id="dutyAlert" class="notice hide" role="status"></div>
+ <div class="actions"><button type="button" id="dutyOpen" class="button secondary">Stops due</button><button type="button" class="button secondary" id="dutyPast" disabled>Past slot</button><button type="button" class="button secondary" id="dutyMissed">Missed stops</button></div>
+</section>
+<h2>All assignments</h2>
 <div id="deliveryMetrics" class="grid" aria-live="polite"></div>
 <div class="card delivery-tools"><div class="form cols">
-<label class="field">Delivery status<select id="deliveryFilter"><option value="active">Active deliveries</option><option value="all">All deliveries</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="not_delivered">Not delivered</option></select></label>
+<label class="field">Delivery status<select id="deliveryFilter"><option value="due">Open stops due</option><option value="late">Past slot</option><option value="active">All open deliveries</option><option value="all">All deliveries</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="delivered">Delivered</option><option value="not_delivered">Not delivered</option></select></label>
 <label class="field">Delivery date<input type="date" id="deliveryDate"></label>
-<label class="field wide">Find customer, area, PIN or order ID<input type="search" id="deliverySearch" placeholder="Search assigned orders…" autocomplete="off"></label>
+<label class="field">Delivery area<select id="deliveryArea"><option value="">All areas</option></select></label><label class="field">Find customer, area, PIN or order ID<input type="search" id="deliverySearch" placeholder="Search assigned orders…" autocomplete="off"></label>
 </div><div class="actions"><button id="refresh" class="button">Refresh deliveries</button><button id="clearFilters" class="button secondary">Clear filters</button></div><p id="deliveryCount" class="muted sm" aria-live="polite"></p></div>
 <div id="assigned" aria-live="polite"></div></section>
 </main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Delivery staff access is restricted to assigned orders</footer>
-<script type="module" src="./delivery-app.js?v=20261227g"></script><script type="module" src="./logo-live.js"></script></body></html>
+<script type="module" src="./delivery-app.js?v=20261227h"></script><script type="module" src="./logo-live.js"></script></body></html>

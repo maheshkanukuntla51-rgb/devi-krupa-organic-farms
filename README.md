@@ -32,6 +32,16 @@ Interest selections and order baskets are stored separately in the browser. Only
 
 The staff lookup requires the `verified_delivery_staff` migration. Only an owner can look up an eligible account. The database rechecks the confirmed sign-in address and account ID before assigning the delivery role. It leaves existing roles unchanged.
 
+## Assign a route and finish duty
+
+On the production storefront, open [Dispatch by area](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#dispatch) with an owner account. The catalogue preview is read-only for assignments. Choose a date and filter by area or PIN. Today includes unfinished earlier stops. The owner can select up to 200 paid stops for one date, area and PIN, then choose a registered driver and active vehicle. Select retries individually after reading the reason. If any selected stop changes, refresh and review the whole selection. Use Orders, Payments & Delivery to change an existing individual assignment.
+
+The [Delivery dashboard](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/delivery.html) shows each driver their own stops. Morning subscriptions come first within each date. Scheduled slots use India time. While the page is open, it checks the current route every minute and when the driver returns. Past-slot reminders are in the dashboard. No external messages are sent. Refresh to pick up new assignments.
+
+Start the delivery before recording a handover. Photograph only the parcel and check the preview. The browser creates a smaller JPEG without camera metadata before uploading it to the private proof bucket. Record an unsuccessful attempt with **Not delivered** and a reason visible to the owner and customer. The owner can retry that stop.
+
+**Finish duty** checks all due stops regardless of the view filters. Each stop needs a photo and delivery timestamp or a recorded reason for a missed delivery. Misses remain separate from successful deliveries. New due assignments and retries reopen the driver’s duty. Future, skipped and expired credited visits stay out of the tally. The owner sees completion times under Dispatch by area.
+
 ## Mancherial delivery and waiting list
 
 Open [Delivery area and waiting list](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#area) in Owner Desk. No area is active on installation. Mark 3 to 80 corners in order and enter the six-digit PIN codes you serve. Delivery staff can submit a proposal from their dashboard. Only an owner can approve the displayed route. Clearing the drawing affects only the editor. Use **Pause new orders** in Launch to stop accepting orders.

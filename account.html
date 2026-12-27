@@ -50,7 +50,7 @@ function signupIssue(e){
  }
  return err(e);
 }
-function goNext(){if(["owner.html","owner.html#launch","owner.html#payments","owner.html#staff","owner.html#delivery","owner.html#rewards","owner.html#area","area.html","delivery.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
+function goNext(){if(["owner.html","owner.html#launch","owner.html#payments","owner.html#staff","owner.html#delivery","owner.html#rewards","owner.html#area","owner.html#dispatch","area.html","delivery.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
 
 let recoveringPassword=false;
 function emailError(e){

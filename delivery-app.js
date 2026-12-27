@@ -1,5 +1,7 @@
+import {routeClock,stopOrder,lateStop,dutyTotals,dutyReport} from "./dispatch.js?v=20261227h";
+import {bindPhoto,proofFor} from "./delivery-photo.js?v=20261227h";
 import {mountAreaDesk} from "./area-desk.js?v=20261227g";
-import {supabase,$,esc,requireRole,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
+import {supabase,$,esc,requireRole,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate,todayIndia} from "./farm-core.js";
 
 let currentUser=null,orders=[],customers=new Map(),vehicles=new Map(),items=new Map(),busy=false;
 const active=o=>["assigned","out_for_delivery"].includes(o.status);
@@ -10,31 +12,100 @@ async function all(query){const rows=[];for(let start=0;;start+=200){const r=awa
 async function related(table,fields,key,ids){const result=[];const unique=[...new Set(ids.filter(Boolean))];for(let i=0;i<unique.length;i+=100){const chunk=unique.slice(i,i+100);result.push(...await all(()=>supabase.from(table).select(fields).in(key,chunk).order("id")));}return result;}
 function maps(o){try{const url=new URL(o.maps_url);if(url.protocol==="https:"&&["maps.google.com","maps.app.goo.gl"].includes(url.hostname))return url.href;if(url.protocol==="https:"&&["www.google.com","goo.gl"].includes(url.hostname)&&/^\/maps(?:\/|$)/.test(url.pathname))return url.href;}catch{}return "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent([o.delivery_address,o.area,o.pin_code,"India"].join(", "));}
 function phoneLink(phone){const safe=String(phone||"").replace(/[^\d+]/g,"");return /^\+?\d{7,15}$/.test(safe)?'<a class="button secondary" href="tel:'+esc(safe)+'">Call customer</a>':"";}
+let duty=null,dutyDay="",stale=false,checking=false,revision=0;
+const dueToday=o=>o.delivery_date<=todayIndia();
+function showDuty(){
+ const clock=routeClock(),live=dutyTotals(orders,clock);
+ const summary=dutyReport(live,!live.left&&dutyDay===clock.day?duty:null);
+ const closed=summary.closed,n=summary.delivered+summary.missed+summary.left;
+ $("#dutyDay").textContent=readableDate(clock.day)+" · India time";
+ $("#dutyTitle").textContent=closed?"Duty finished":n?summary.left+" stops remaining":"No stops due today";
+ $("#dutyDetails").textContent=summary.delivered+" delivered · "+summary.missed+" missed"+(closed?" at finish":" · "+summary.late+" past slot");
+ $("#dutyProgress").max=n||1;$("#dutyProgress").value=summary.delivered+summary.missed;
+ $("#dutyPast").disabled=busy||!summary.late;
+ $("#finishDuty").disabled=busy||closed||!n||!!summary.left||stale||clock.day!==dutyDay;
+ $("#dutyHint").textContent=closed?"Finished at "+new Date(duty.finished_at).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit"})+" IST. New assignments can reopen duty.":
+  summary.left?"Record delivery with a parcel photo or give a reason for every missed stop. Earlier unfinished stops count too.":
+  n?"Check the totals and finish duty. Missed stops stay visible to the owner for retry.":"Future assignments are excluded from today’s duty.";
+ const reminders=[];
+ if(stale||clock.day!==dutyDay)reminders.push("Your route may have changed. Refresh deliveries before finishing duty.");
+ if(summary.late)reminders.push(summary.late+" open "+(summary.late===1?"stop is":"stops are")+" past the delivery window.");
+ if(live.missed)reminders.push(live.missed+" missed "+(live.missed===1?"stop needs":"stops need")+" owner review.");
+ const text=reminders.join(" "),alert=$("#dutyAlert");
+ if(alert.textContent!==text)alert.textContent=text;
+ alert.classList.toggle("hide",!text);
+ const byId=new Map(orders.map(o=>[o.id,o]));
+ for(const el of document.querySelectorAll("[data-late]")){
+  const o=byId.get(el.dataset.late);
+  el.classList.toggle("hide",!o||!active(o)||!lateStop(o,clock));
+ }
+}
+async function finishDuty(){
+ if(busy||stale||$("#finishDuty").disabled)return;
+ const clock=routeClock(),summary=dutyTotals(orders,clock);
+ if(clock.day!==dutyDay||summary.left||!summary.stops.length){showDuty();return;}
+ if(!confirm("Finish duty for "+readableDate(clock.day)+"? "+summary.delivered+" delivered and "+summary.missed+" missed. Missed stops remain available for owner review."))return;
+ lock(true);
+ try{
+  const r=await supabase.rpc("finish_delivery_duty",{p_day:clock.day,p_expected:summary.stops.map(o=>o.id)});
+  if(r.error)throw r.error;
+  message("Duty finished for today.");await load();
+ }catch(e){stale=true;message(err(e),"error");}finally{lock(false);}
+}
+function signature(list){
+ return list.map(o=>[o.id,o.status,o.delivery_updated_at].join("|")).sort().join(",");
+}
+async function checkReminders(){
+ if(!currentUser||busy||checking||document.hidden||!dutyDay)return;
+ showDuty();const seq=revision;checking=true;
+ try{
+  const next=await all(()=>supabase.from("dispatch_stops").select("id,status,delivery_updated_at")
+   .eq("driver_id",currentUser.id).lte("delivery_date",todayIndia()).order("id"));
+  if(seq!==revision||busy)return;
+  stale=signature(next)!==signature(orders.filter(dueToday));
+ }catch{if(seq===revision)stale=true;}
+ finally{checking=false;if(!busy)showDuty();}
+}
+
 function metrics(){const m=[["Assigned",orders.filter(o=>o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length],["Not delivered",orders.filter(o=>o.status==="not_delivered").length]];$("#deliveryMetrics").innerHTML=m.map(([title,n])=>'<div class="stat"><span>'+esc(title)+'</span><b>'+n+'</b></div>').join("");}
-function filter(){const status=$("#deliveryFilter").value,date=$("#deliveryDate").value,q=$("#deliverySearch").value.trim().toLowerCase();return orders.filter(o=>(status==="all"||(status==="active"?active(o):o.status===status))&&(!date||o.delivery_date===date)&&(!q||[o.id,name(o),customers.get(o.user_id)?.phone,o.area,o.pin_code,o.delivery_address].filter(Boolean).join(" ").toLowerCase().includes(q)));}
+const areaName=o=>[String(o.area||"").trim().replace(/\s+/g," ").toLowerCase(),o.pin_code].join(" · ");
+function areas(){
+ const el=$("#deliveryArea"),prior=el.value,values=[...new Set(orders.map(areaName))].sort();
+ el.innerHTML='<option value="">All areas</option>'+values.map(a=>'<option value="'+esc(a)+'">'+esc(a)+'</option>').join("");
+ if(values.includes(prior))el.value=prior;
+}
+function filter(){const area=$("#deliveryArea").value,clock=routeClock(),status=$("#deliveryFilter").value,date=$("#deliveryDate").value,q=$("#deliverySearch").value.trim().toLowerCase();return orders.filter(o=>(!area||areaName(o)===area)&&(status==="all"||status==="due"&&active(o)&&dueToday(o)||status==="late"&&active(o)&&lateStop(o,clock)||status==="active"&&active(o)||o.status===status)&&(!date||o.delivery_date===date)&&(!q||[o.id,name(o),customers.get(o.user_id)?.phone,o.area,o.pin_code,o.delivery_address].filter(Boolean).join(" ").toLowerCase().includes(q)));}
 function render(){
- const visible=filter();$("#deliveryCount").textContent=visible.length+" of "+orders.length+" assigned orders";
+ document.querySelectorAll("[data-delivery]").forEach(f=>f.releaseProof?.());
+ const visible=filter().sort(stopOrder);$("#deliveryCount").textContent=visible.length+" of "+orders.length+" assigned orders";
  $("#assigned").innerHTML=visible.map(o=>{
   const p=customers.get(o.user_id)||{},v=vehicles.get(o.vehicle_id),lines=items.get(o.id)||[],id=esc(o.id),state=esc(label(o.status));
-  const form=options[o.status]?'<form class="form delivery-update" data-delivery="'+id+'"><label class="field">Next step<select name="status">'+options[o.status].map(([value,title])=>'<option value="'+value+'">'+title+'</option>').join("")+'</select></label><label class="field delivery-photo">Delivery photo (required)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"><small class="muted">Max 5 MB. Photograph the safely handed-over parcel, not the customer or private documents.</small></label><label class="field delivery-reason">Reason for not delivering<textarea name="reason" maxlength="300" placeholder="For example: customer unavailable"></textarea><small class="muted">Shared with owner and customer. Do not include sensitive information.</small></label><button class="button" type="submit">Save delivery status</button></form>':'<p class="muted">No further updates are available for this delivery.</p>';
-  return '<article class="card delivery-card"><div class="delivery-heading"><div><span class="tag">'+state+'</span><h2>'+esc(name(o))+'</h2><span class="muted sm">Order '+id.slice(0,8)+'</span></div><div><strong>'+esc(readableDate(o.delivery_date))+'</strong><p>'+esc(o.delivery_slot)+'</p></div></div><div class="delivery-details"><div><b>Address</b><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><b>Customer mobile</b><p>'+esc(p.phone||"Not provided")+'</p></div><div><b>Vehicle</b><p>'+esc(v? v.plate_number+(v.description?" · "+v.description:""):"Not available")+'</p><b>Payment</b><p>'+(o.plan_day?"Plan prepaid · day "+esc(o.plan_day):esc(label(o.payment_status))+' · '+esc(money(o.total_amount)))+'</p></div></div><b>Products</b><ul class="delivery-items">'+(lines.map(i=>'<li>'+esc(i.product_name)+' ('+esc(i.size)+') × '+esc(i.quantity)+'</li>').join("")||'<li>Products not available</li>')+'</ul><p><strong>Instructions:</strong> '+esc(o.notes||"None")+'</p>'+(o.delivery_failure_reason?'<p class="notice"><b>Not delivered:</b> '+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p class="muted">Delivered: '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+'<div class="actions"><a class="button secondary" target="_blank" rel="noopener noreferrer" href="'+esc(maps(o))+'">Open Google Maps</a>'+phoneLink(p.phone)+(o.delivery_proof_path?'<button class="button secondary" data-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>'+form+'</article>';
+  const form=active(o)&&!dueToday(o)?'<p class="notice">Scheduled for a future date. Updates open on the delivery day.</p>':options[o.status]?'<form class="form delivery-update" data-delivery="'+id+'"><label class="field">Next step<select name="status">'+options[o.status].map(([value,title])=>'<option value="'+value+'">'+title+'</option>').join("")+'</select></label><div class="field delivery-photo"><label class="field">Parcel photo (required)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><small class="muted">Photograph only the parcel. Keep people and private documents out of the frame. Uploads are resized to fit 5 MB.</small><img data-preview alt="Parcel proof preview" hidden><small data-photo-hint role="status"></small><button type="button" data-retake class="button secondary" hidden>Retake photo</button></div><label class="field delivery-reason">Reason for not delivering<textarea name="reason" maxlength="300" placeholder="For example: customer unavailable"></textarea><small class="muted">Shared with owner and customer. Do not include sensitive information.</small></label><button class="button" type="submit">Save delivery status</button></form>':'<p class="muted">No further updates are available for this delivery.</p>';
+  return '<article class="card delivery-card"><div class="delivery-heading"><div><span class="tag">'+state+'</span> '+(o.plan_day?'<span class="tag">Morning plan</span> ':"")+'<span class="tag dispatch-warn hide" data-late="'+id+'">Past slot</span><h2>'+esc(name(o))+'</h2><span class="muted sm">Order '+id.slice(0,8)+'</span></div><div><strong>'+esc(readableDate(o.delivery_date))+'</strong><p>'+esc(o.delivery_slot)+'</p></div></div><div class="delivery-details"><div><b>Address</b><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><b>Customer mobile</b><p>'+esc(p.phone||"Not provided")+'</p></div><div><b>Vehicle</b><p>'+esc(v? v.plate_number+(v.description?" · "+v.description:""):"Not available")+'</p><b>Payment</b><p>'+(o.plan_day?"Plan prepaid · day "+esc(o.plan_day):esc(label(o.payment_status))+' · '+esc(money(o.total_amount)))+'</p></div></div><b>Products</b><ul class="delivery-items">'+(lines.map(i=>'<li>'+esc(i.product_name)+' ('+esc(i.size)+') × '+esc(i.quantity)+'</li>').join("")||'<li>Products not available</li>')+'</ul><p><strong>Instructions:</strong> '+esc(o.notes||"None")+'</p>'+(o.delivery_failure_reason?'<p class="notice"><b>Not delivered:</b> '+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p class="muted">Delivered: '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+'<div class="actions"><a class="button secondary" target="_blank" rel="noopener noreferrer" href="'+esc(maps(o))+'">Open Google Maps</a>'+phoneLink(p.phone)+(o.delivery_proof_path?'<button class="button secondary" data-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>'+form+'</article>';
  }).join("")||'<div class="card"><h2>'+ (orders.length?"No matching deliveries":"No assigned deliveries") +'</h2><p class="muted">'+(orders.length?"Change the filters to see more deliveries.":"When the owner assigns an order and vehicle to you, it will appear here.")+'</p></div>';
  $("#assigned").querySelectorAll("[data-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.proof)}catch(e){message(err(e),"error")}}));
- $("#assigned").querySelectorAll("form[data-delivery]").forEach(f=>{const sync=()=>{const next=f.elements.status.value;f.querySelector(".delivery-photo").hidden=next!=="delivered";f.elements.photo.required=next==="delivered";f.querySelector(".delivery-reason").hidden=next!=="not_delivered";f.elements.reason.required=next==="not_delivered";};f.elements.status.addEventListener("change",sync);sync();f.addEventListener("submit",save);});
+ $("#assigned").querySelectorAll("form[data-delivery]").forEach(f=>{bindPhoto(f);const sync=()=>{const next=f.elements.status.value;if(next!=="delivered")f.releaseProof();f.querySelector(".delivery-photo").hidden=next!=="delivered";f.elements.photo.required=next==="delivered";f.querySelector(".delivery-reason").hidden=next!=="not_delivered";f.elements.reason.required=next==="not_delivered";};f.elements.status.addEventListener("change",sync);sync();f.addEventListener("submit",save);});showDuty();
 }
-function lock(next){busy=next;$("#authorized").querySelectorAll("button,input,select,textarea").forEach(el=>el.disabled=next);}
+function lock(next){
+ busy=next;
+ $("#authorized").querySelectorAll(".delivery-tools button,.delivery-tools input,.delivery-tools select,#assigned button,#assigned input,#assigned select,#assigned textarea,.duty-card button").forEach(el=>el.disabled=next);
+ showDuty();
+}
 async function load(){
- try{const list=await all(()=>supabase.from("orders").select("id,user_id,plan_day,delivery_address,area,pin_code,maps_url,delivery_date,delivery_slot,notes,total_amount,payment_status,status,vehicle_id,delivery_proof_path,delivered_at,delivery_failure_reason,delivery_updated_at").eq("driver_id",currentUser.id).order("delivery_date").order("delivery_slot").order("id"));
+ revision++;const current=todayIndia();
+ try{const result=await supabase.from("delivery_duties").select("finished_at,delivered_count,missed_count").eq("driver_id",currentUser.id).eq("duty_date",current).maybeSingle();
+ if(result.error)throw result.error;
+ const list=await all(()=>supabase.from("dispatch_stops").select("id,user_id,driver_id,plan_day,delivery_address,area,pin_code,maps_url,delivery_date,delivery_slot,notes,total_amount,payment_status,status,vehicle_id,delivery_proof_path,delivered_at,delivery_failure_reason,delivery_updated_at").eq("driver_id",currentUser.id).order("delivery_date").order("delivery_slot").order("id"));
  const [ps,vs,ls]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("order_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id))]);
- orders=list;customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();for(const line of ls){if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
- }catch(e){orders=[];customers.clear();vehicles.clear();items.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
+ duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();for(const line of ls){if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
+ }catch(e){duty=null;dutyDay="";stale=true;orders=[];areas();customers.clear();vehicles.clear();items.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
 }
 async function reload(){if(busy)return;lock(true);try{await load();}finally{lock(false);}}
 async function save(e){
  e.preventDefault();if(busy)return;const f=e.currentTarget,o=orders.find(x=>x.id===f.dataset.delivery);if(!o)return;
- const next=f.elements.status.value,reason=f.elements.reason.value.trim(),photo=f.elements.photo.files?.[0],btn=f.querySelector("[type=submit]");
+ const next=f.elements.status.value,reason=f.elements.reason.value.trim(),photo=proofFor(f),btn=f.querySelector("[type=submit]");
  if(next==="not_delivered"&&!reason){message("Enter the reason for not delivering.","error");return;}
- if(next==="delivered"){try{validUpload(photo,["image/jpeg","image/png","image/webp"]);}catch(e){message(err(e),"error");return;}}
+ if(next==="delivered"){if(!photo){message("Wait for a valid parcel photo preview before saving.","error");return;}try{validUpload(photo,["image/jpeg","image/png","image/webp"]);}catch(e){message(err(e),"error");return;}}
  if(!confirm("Save status as "+label(next)+" for this order?"))return;
  lock(true);setBusy(btn,true);
  try{let proof=null;if(next==="delivered"){const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[photo.type];proof=o.id+"/"+crypto.randomUUID()+"."+ext;const u=await supabase.storage.from("delivery-proofs").upload(proof,photo,{contentType:photo.type,upsert:false});if(u.error)throw u.error;}
@@ -44,7 +115,13 @@ async function save(e){
 }
 async function init(){try{currentUser=await requireRole("delivery");if(!currentUser){$("#loading").innerHTML='<h2>Delivery staff login required</h2><a class="button" href="account.html?next=delivery.html">Sign in</a>';return;}$("#loading").classList.add("hide");$("#authorized").classList.remove("hide");await reload();}catch(e){message(err(e),"error");}}
 $("#refresh").addEventListener("click",reload);
-$("#clearFilters").addEventListener("click",()=>{if(busy)return;$("#deliveryFilter").value="all";$("#deliveryDate").value="";$("#deliverySearch").value="";render();});
-for(const id of ["deliveryDate","deliveryFilter","deliverySearch"])$("#"+id).addEventListener(id==="deliverySearch"?"input":"change",()=>{if(!busy)render();});
+$("#clearFilters").addEventListener("click",()=>{if(busy)return;$("#deliveryFilter").value="all";$("#deliveryArea").value="";$("#deliveryDate").value="";$("#deliverySearch").value="";render();});
+for(const id of ["deliveryDate","deliveryFilter","deliveryArea","deliverySearch"])$("#"+id).addEventListener(id==="deliverySearch"?"input":"change",()=>{if(!busy)render();});
 $("#teamArea").addEventListener("toggle",()=>{if(currentUser&&$("#teamArea").open)void mountAreaDesk($("#teamAreaEditor"),false);});
+$("#finishDuty").onclick=finishDuty;
+for(const [id,status] of [["dutyOpen","due"],["dutyPast","late"],["dutyMissed","not_delivered"]]){
+ $("#"+id).onclick=()=>{if(busy)return;$("#deliveryArea").value="";$("#deliverySearch").value="";$("#deliveryDate").value="";$("#deliveryFilter").value=status;render();$("#deliveryCount").scrollIntoView({block:"center"});};
+}
+setInterval(checkReminders,60000);
+document.addEventListener("visibilitychange",checkReminders);
 registerLogout();init();

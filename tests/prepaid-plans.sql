@@ -86,9 +86,21 @@ begin
  if (select count(*) from public.orders where subscription_id=sid and payment_status='verified')<>7 or
   (select sum(total_amount) from public.orders where subscription_id=sid)<>357 or
   (select count(*) from public.order_items i join public.orders o on o.id=i.order_id where o.subscription_id=sid and i.quantity=2)<>7 then raise exception 'wrong packing lists or double bill';end if;
- perform public.assign_delivery_order(inv,'payment_verified',(select delivery_updated_at from public.orders where id=inv),driver,vehicle);
+ -- Verify a duplicate stop rolls back the first assignment too.
+ deal:=jsonb_build_object('id',inv,'status','payment_verified','updated_at',(select delivery_updated_at from public.orders where id=inv));
+ begin
+  perform public.assign_delivery_area(today+1,'Demo','504208',jsonb_build_array(deal,deal),driver,vehicle);
+  raise exception 'duplicate stop accepted';
+ exception when others then if sqlerrm not like 'A stop changed%' then raise;end if;end;
+ if exists(select from public.orders where id=inv and driver_id is not null) then raise exception 'partial dispatch';end if;
+ if public.assign_delivery_area(today+1,' demo ','504208',jsonb_build_array(deal),driver,vehicle)<>1 then raise exception 'area assignment';end if;
  perform set_config('request.jwt.claim.sub',driver::text,true);
  if exists(select from public.plan_progress where id=sid) then raise exception 'plan leaked';end if;
+ if not exists(select from public.dispatch_stops where id=inv) then raise exception 'missing driver stop';end if;
+ begin
+  perform public.finish_delivery_duty(today,array[inv]);
+  raise exception 'closed a future duty';
+ exception when others then if sqlerrm not like 'No duty stops%' then raise;end if;end;
  begin
   update public.orders set status='out_for_delivery' where id=inv;
   raise exception 'premature delivery';
@@ -108,6 +120,7 @@ begin
  if (select available_credit from public.plan_balances where user_id=u) is distinct from 102::numeric then raise exception '2 skips credit';end if;
  perform set_config('request.jwt.claim.sub',driver::text,true);
  if exists(select from public.orders where id=inv) then raise exception 'skipped route still visible';end if;
+ if exists(select from public.dispatch_stops where id=inv) then raise exception 'skipped stop on duty';end if;
  perform set_config('request.jwt.claim.sub',boss::text,true);
  begin
   perform public.assign_delivery_order(inv,'assigned',(select delivery_updated_at from public.orders where id=inv),driver,vehicle);

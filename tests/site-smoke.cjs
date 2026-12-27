@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }

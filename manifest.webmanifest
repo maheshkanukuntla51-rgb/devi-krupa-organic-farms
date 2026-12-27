@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Devi Krupa Organic Farms",
+  "short_name": "Devi Krupa",
+  "description": "Farm products, orders and customer account in Mancherial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f0",
+  "theme_color": "#18422e",
+  "lang": "en",
+  "icons": [
+    {"src":"assets/install/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"assets/install/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"assets/install/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

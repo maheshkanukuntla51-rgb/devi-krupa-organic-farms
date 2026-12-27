@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pre-launch Registration · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pre-launch Registration · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Home</a><a href="account.html">My Account</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">PRE-LAUNCH INTEREST · NO PAYMENT</span><h1>Register Your Interest</h1><p>Tell us which products and quantities you may want when our Mancherial delivery service opens. <strong>This is not an order.</strong> We will ask you to reconfirm before ordering begins.</p></div>
 <div id="message" class="hide" role="status"></div><div id="loading" class="card">Checking registration access…</div>
@@ -116,4 +116,4 @@ existing={...existing,...row,id,plan_preference:inputValue("#planPreference")};$
 }catch(e){message("Registration not completed: "+err(e),"error")}finally{setBusy(btn,false);}});
 $("#saveResponse").addEventListener("click",async()=>{if(!existing)return;const response=$("#response").value||null;const {error}=await supabase.from("registrations").update({response,updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)message(err(error),"error");else message("Response saved. No order or payment was created.");});
 init();
-</script><script type="module" src="./logo-live.js"></script></body></html>
+</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

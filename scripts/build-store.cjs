@@ -17,9 +17,9 @@ function canonicalStore(env) {
 function build() {
   const origin = canonicalStore(process.env);
   const pages = ["invoice","index","area","account","register","owner","delivery","checkout","payment"].map(n=>n+".html");
-  const modules = ["billing","bill-history","invoice-app","accounting","owner-books","workbook","customer-inbox","dispatch","owner-dispatch","delivery-photo","area-app","area-map","area-desk","farm-core","staff-access","farm-art","farm-menu","logo-live","daily-video","catalog-live",
+  const modules = ["billing","bill-history","invoice-app","accounting","owner-books","workbook","customer-inbox","dispatch","owner-dispatch","delivery-photo","area-app","area-map","area-desk","farm-core","pwa","staff-access","farm-art","farm-menu","logo-live","daily-video","catalog-live",
     "village-photos","owner-app","owner-rewards","owner-delivery","owner-staff","owner-payments","owner-launch","delivery-app","payment-app","checkout-app","plan-billing"].map(n=>n+".js");
-  const files = [...pages, ...modules, "portal.css"];
+  const files = [...pages, ...modules, "portal.css", "pwa.css", "sw.js", "manifest.webmanifest", "offline.html"];
   fs.rmSync(out, {recursive:true, force:true});
   fs.mkdirSync(out);
   for (const file of files) fs.copyFileSync(path.join(root,file),path.join(out,file));

@@ -1,0 +1,6 @@
+.dko-connectivity{background:#f3e8c4;color:#624920;padding:10px 16px;text-align:center;font:600 14px/1.5 system-ui,sans-serif}
+.dko-connectivity[hidden]{display:none!important}
+.dko-install{max-width:1140px;width:92%;margin:22px auto;padding:18px;border:1px solid #dde6d9;background:#fff;border-radius:14px;color:#18422e;box-sizing:border-box;font:15px/1.5 system-ui,sans-serif}
+.dko-install button{font:inherit;font-weight:700;background:#18422e;color:white;border:0;border-radius:8px;padding:10px 15px;cursor:pointer}
+.dko-install button:focus-visible,.dko-install summary:focus-visible{outline:3px solid #a7814a;outline-offset:3px}
+.dko-install summary{cursor:pointer;font-weight:600}.dko-install p{margin:10px 0}.dko-install [hidden]{display:none!important}

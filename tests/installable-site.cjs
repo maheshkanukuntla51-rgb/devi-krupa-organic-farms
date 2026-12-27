@@ -1,0 +1,37 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,".."),read=x=>fs.readFileSync(path.join(root,x),"utf8");
+const manifest=JSON.parse(read("manifest.webmanifest"));
+assert.equal(manifest.scope,"./");assert.equal(manifest.start_url,"./");assert.equal(manifest.display,"standalone");
+for(const icon of manifest.icons){const size=Number(icon.sizes.split("x")[0]),data=fs.readFileSync(path.join(root,icon.src));assert.equal(data.readUInt32BE(16),size);assert.equal(data.readUInt32BE(20),size)}
+for(const page of ["index","account","owner","delivery","checkout","payment","invoice","register","area"]){
+ assert.match(read(page+".html"),/rel="manifest" href="\.\/manifest\.webmanifest"/);
+ assert.match(read(page+".html"),/src="\.\/pwa.js"/);
+}
+(async()=>{
+ for(const scope of ["https://farm.example/","https://farm.example/preview/"]){
+  const handlers={},cache=new Map(),deleted=[],network=[],foreign="some-other-app";
+  const ownPrefix="dko-offline:"+new URL(scope).pathname+":";
+  const caches={
+   keys:async()=>[foreign,ownPrefix+"old",ownPrefix+"20261228a"],
+   delete:async key=>deleted.push(key),
+   open:async()=>({addAll:async requests=>{for(const req of requests){assert.equal(req.credentials,"omit");cache.set(req.url,new Response(req.url));}},match:async key=>cache.get(key)?.clone()})
+  };
+  vm.runInNewContext(read("sw.js"),{self:{registration:{scope},addEventListener:(name,fn)=>handlers[name]=fn},URL,Request,Response,caches,Set,Promise,fetch:async(req,options)=>{network.push([req,options]);throw Error("offline")}});
+  const event=(name,params={})=>{let response;handlers[name]({...params,waitUntil:p=>response=p,respondWith:p=>response=p});return response};
+  await event("install");
+  assert.deepEqual([...cache.keys()].sort(),["offline.html","assets/install/icon-192.png","assets/install/icon-512.png","assets/install/icon-maskable-512.png"].map(x=>new URL(x,scope).href).sort());
+  await event("activate");assert.deepEqual(deleted,[ownPrefix+"old"]);
+  for(const name of ["owner.html?secret=test","delivery.html","checkout.html","payment.html?order=example","account.html","invoice.html?invoice=example",""]){
+   const response=await event("fetch",{request:{url:new URL(name,scope).href,method:"GET",mode:"navigate"}});
+   assert.equal(await response.text(),new URL("offline.html",scope).href);assert.equal(network.at(-1)[1].cache,"no-store");
+  }
+  for(const request of [
+   {url:new URL("owner-app.js",scope).href,method:"GET",mode:"cors"},
+   {url:new URL("checkout.html",scope).href,method:"POST",mode:"navigate"},
+   {url:"https://database.example/auth/v1/token",method:"GET",mode:"cors"},
+   {url:"https://database.example/rest/v1/orders",method:"POST",mode:"cors"},
+  ])assert.equal(event("fetch",{request}),undefined);
+  assert.equal(cache.size,4);
+ }
+ console.log("PASS installable website: root and subpath, PNG dimensions, scoped caches, offline fallback, no private/API caching, no queued writes");
+})().catch(e=>{console.error(e);process.exitCode=1;});

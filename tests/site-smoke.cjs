@@ -464,5 +464,18 @@ test("review and renewal reuse approval and never charge on registration",()=>{
  assert.match(read("scripts/build-store.cjs"),/"plan-billing"/);
  assert.match(read("payment-app.js"),/plan\.invoice_id!==id/);
 });
+test("launch highlights only listed products with enabled prices awaiting stock",()=>{
+ const code=read("owner-launch.js");
+ const methods=code.slice(code.indexOf("export function readinessRows"),code.indexOf("let state=null")).replaceAll("export ","");
+ const {pendingStock,readinessRows}=new Function("money",methods+";return {pendingStock,readinessRows}")(String);
+ const products=["Milk","Eggs","Oil","Other","Hidden"].map((name_en,id)=>({id,name_en,active:id!==4,availability:id===1}));
+ const variants=[0,0,1,2,3,4].map(product_id=>({product_id,available:product_id!==2,price:product_id===3?null:35}));
+ assert.deepEqual(pendingStock({products,variants}),[{id:0,name:"Milk",packs:2}]);
+ const settings={packs:0,fee:null,slots:["AM","PM"],payments:{upi:false,bank:false},drivers:0,vehicles:0};
+ assert.equal(readinessRows(settings).filter(r=>r[0]).length,1);
+ assert.ok(readinessRows({...settings,packs:1,products:1,fee:0,payments:{bank:true},drivers:1,vehicles:1}).every(r=>r[0]));
+ assert.ok(read("owner.html").includes('id="stockLinks"'));
+ assert.match(read("owner-app.js"),/editProduct\(id,true\)/);
+});
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

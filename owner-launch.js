@@ -1,4 +1,4 @@
-import {supabase, $, esc, money, err, message, readSettings, todayIndia} from "./farm-core.js";
+import {supabase, $, esc, money, err, message, readSettings, fetchCatalog, todayIndia} from "./farm-core.js";
 import {isStoreHost, storeOrigin} from "./store-host.js";
 
 export function readinessRows(r) {
@@ -6,14 +6,46 @@ export function readinessRows(r) {
   const payments=[r.payments?.upi && "UPI",r.payments?.bank && "Bank transfer"].filter(Boolean);
   return [
     [r.packs > 0,"Products & Prices",r.packs > 0 ? r.packs+" available "+(r.packs===1?"pack":"packs")+" across "+r.products+" "+(r.products===1?"product":"products") : "Price at least one pack and mark both the product and pack available.","products"],
-    [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per order","settings"],
+    [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per delivery","settings"],
     [slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",slots.join(" · ") || "Add at least one delivery slot.","settings"],
-    [payments.length>0,"Payment Settings",payments.join(" · ") || "Enable at least one receiving method.","payments"],
+    [payments.length>0,"Payment Settings",payments.join(" · ") || "Save a payee name and enable UPI or bank transfer. You can do this before opening orders.","payments"],
     [r.drivers>0,"Delivery staff",r.drivers ? r.drivers+" delivery "+(r.drivers===1?"account":"accounts") : "Assign a delivery role to a registered staff account.","staff"],
     [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff"]
   ];
 }
-let state=null, busy=false;
+export function pendingStock({products,variants}) {
+  const enabled=new Map();
+  for(const v of variants) {
+    const paise=Number(v.price)*100;
+    if(v.available && paise>0 && Math.abs(paise-Math.round(paise))<0.00001)
+      enabled.set(v.product_id,(enabled.get(v.product_id)||0)+1);
+  }
+  return products.filter(p=>p.active && !p.availability && enabled.has(p.id))
+    .map(p=>({id:p.id,name:p.name_en,packs:enabled.get(p.id)}));
+}
+let state=null, busy=false, editStock;
+const showStockReview = async () => {
+  const area=$("#stockReview"),links=$("#stockLinks");
+  area.classList.add("hide");
+  links.replaceChildren();
+  try {
+    const snapshot=await fetchCatalog();
+    const rows=pendingStock(snapshot);
+    for(const p of rows){
+      const line=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");
+      line.className="item";
+      label.textContent=p.name+" · "+p.packs+(p.packs===1?" priced pack":" priced packs");
+      button.type="button";button.className="button secondary";button.textContent="Review stock";
+      button.setAttribute("aria-label","Review stock for "+p.name);
+      button.addEventListener("click",()=>{selectTab("products");editStock(p.id,snapshot);});
+      line.append(label,button);links.append(line);
+    }
+    area.classList.toggle("hide",!rows.length);
+  }catch{
+    links.textContent="The stock list could not load. Refresh checks or open Products & Prices.";
+    area.classList.remove("hide");
+  }
+};
 const selectTab = key => document.querySelector('#tabs [data-tab="'+key+'"]')?.click();
 export function updateStoreStatus(open) {
   $("#prelaunchStatus").textContent=open ?
@@ -50,12 +82,13 @@ export async function refreshLaunch() {
   busy=true;state=null;updateAction();
   $("#launchSummary").textContent="Checking saved settings…";
   $("#launchChecks").replaceChildren();
+  $("#stockReview").classList.add("hide");
   try {
     const {data,error}=await supabase.rpc("owner_store_readiness");
     if(error)throw error;
     if(typeof data?.open!=="boolean")throw Error("Missing store status.");
     show(data);
-    const settings=await readSettings();
+    const [settings]=await Promise.all([readSettings(),showStockReview()]);
     $("#plannedLaunchDate").value=settings.planned_launch_date||"";
     $("#saveLaunchPlan").disabled=false;
     $("#launchPlanStatus").textContent=settings.planned_launch_date?"Saved planned date: "+settings.planned_launch_date:"No launch date selected.";
@@ -80,7 +113,8 @@ async function changeOrdering() {
   } catch(e) {message(err(e),"error");}
   finally {busy=false;await refreshLaunch();}
 }
-export function initLaunch() {
+export function initLaunch(onEditStock) {
+  editStock=onEditStock;
   $("#launchPlanForm").addEventListener("submit",async e=>{e.preventDefault();const b=$("#saveLaunchPlan");const date=$("#plannedLaunchDate").value||null;if(date&&date<todayIndia()){message("Choose today or a future launch date.","error");return;}b.disabled=true;try{const {data,error}=await supabase.from("settings").update({planned_launch_date:date}).eq("id",1).select("planned_launch_date").single();if(error)throw error;$("#launchPlanStatus").textContent=data.planned_launch_date?"Saved planned date: "+data.planned_launch_date:"Launch date cleared.";message("Launch plan saved. Ordering and payment status unchanged.");}catch(e){message(err(e),"error");}finally{b.disabled=false;}});
   $("#refreshLaunch").addEventListener("click",refreshLaunch);
   $("#storeAction").addEventListener("click",changeOrdering);

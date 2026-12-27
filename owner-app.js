@@ -1,7 +1,7 @@
 import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUpload,fileExt,downloadPrivate,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {villagePhoto} from "./village-photos.js";
 import {isStoreHost} from "./store-host.js";
-import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js";
+import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227b";
 import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
@@ -635,4 +635,12 @@ for(const id of ["orderSearch","orderStatus","orderDate"])S(id).addEventListener
 S("refreshReports").addEventListener("click",reports);
 S("grantDelivery").addEventListener("click",async()=>{const id=S("staffUser").value;if(!id){message("Select an existing employee.","error");return;}if(!confirm("Grant delivery-staff access to this account?"))return;const r=await supabase.from("user_roles").insert({user_id:id,role:"delivery"});if(r.error)message(err(r.error),"error");else{message("Delivery role granted.");staff();}});
 S("vehicleForm").addEventListener("submit",async e=>{e.preventDefault();const plate=val("plate"),description=val("vehicleDesc");const r=await supabase.from("vehicles").insert({plate_number:plate,description});if(r.error)message(err(r.error),"error");else{e.target.reset();message("Vehicle added.");staff();}});
-initLaunch();initPaymentSettings();registerLogout();init();
+initLaunch((id,snapshot)=>{
+ catalog=snapshot;
+ S("productSearchOwner").value="";
+ S("productVisibility").value="all";
+ renderProductList();
+ editProduct(id,true);
+});
+S("paymentToLaunch").addEventListener("click",()=>document.querySelector('[data-tab="launch"]').click());
+initPaymentSettings();registerLogout();init();

@@ -1,6 +1,6 @@
 # Devi Krupa Organic Farms
 
-The production storefront is built for Netlify. GitHub Pages is a [catalogue preview](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/) only. Use the production site for orders, payments and private business administration.
+The production storefront is built for Netlify. GitHub Pages hosts the [catalogue preview](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/) and pre-launch setup. A signed-in owner can open [Payment Settings](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#payments) to save receiving details directly in Supabase before launch. New orders, checkout, payment reviews and dispatch use the production store.
 
 ## Deploy from GitHub
 
@@ -21,6 +21,16 @@ Sign in with the existing owner account at `/owner.html#launch`. The Launch tab 
 - Refresh **Launch** and confirm the checks on the production store. Choose **Open ordering**. **Pause new orders** stops new requests and approvals. Accepted orders can still be paid and delivered. Existing order records remain intact.
 
 Interest selections and order baskets are stored separately in the browser. Only signed-in customers can request an order. The database validates the item prices, total, dates and availability. Customers receive instructions after owner approval. Verify the credit independently in the bank or UPI app before accepting a receipt. Screenshots alone do not confirm payment.
+
+## Prepaid subscriptions
+
+In Site Settings, set product discounts for 30 or 90 days. Both start at zero. The 7-day paid trial has no discount. Each visit includes the selected quantities and one delivery fee. Date-specific products require a separate one-time order.
+
+On the open production store, customers can review a saved registration or choose products from the catalogue. Checkout offers one delivery, daily deliveries or deliveries every other day. The database validates the full bill using current pack prices. The owner approves the request in Orders, Payments & Delivery. Customers pay the approved amount once and submit their reference and receipt. Only verify after confirming the full bank credit.
+
+The first delivery carries the bill. Verification creates the remaining prepaid deliveries. A late verification moves the full term to start the next day. Customers can review each delivery in My Account. From day six through the end of the trial, My Account shows an in-app reminder. No SMS or WhatsApp messages are sent. Customers can review a new term at current prices. Renewals require another request and verified payment.
+
+The Supabase migration `20261227033633_prepaid_plans` extends the existing order system. Read `plan_progress` for current dates and state in India time. To test an isolated copy after migration, run `tests/prepaid-plans.sql` as a single transaction with administrator privileges. The fixtures roll back.
 
 ## Hosting and tests
 

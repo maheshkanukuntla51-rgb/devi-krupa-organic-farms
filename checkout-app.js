@@ -1,5 +1,50 @@
 import {supabase,$,esc,session,readSettings,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
+import {plans,registrationPlan,quote,shiftDate} from "./plan-billing.js";
+const source=new URLSearchParams(location.search);
+let itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
+async function sourceLines(){
+ if(source.has("renew")){
+  const id=source.get("renew");
+  if(!uuid.test(id))throw Error("Open the plan from My Account.");
+  const {data:s,error}=await supabase.from("plan_progress").select("invoice_id,end_date,plan,interval_days").eq("user_id",user.id).eq("id",id).eq("payment_status","verified").single();
+  if(error||!s?.invoice_id)throw Error("Your previous plan was not found.");
+  const items=await supabase.from("order_items").select("variant_id,quantity").eq("order_id",s.invoice_id);
+  if(items.error)throw items.error;
+  selectedPlan=s.plan==="quarterly90"?"quarterly90":"monthly30";
+  interval=s.interval_days;
+  earliest=shiftDate(s.end_date,1);
+  $("#sourceNote").textContent="Previous quantities per delivery, at current prices. Review a new term before requesting it.";
+  return items.data;
+ }
+ if(source.has("registration")){
+  const reg=await supabase.from("registrations").select("id,plan_preference").eq("user_id",user.id).single();
+  if(reg.error)throw reg.error;
+  const items=await supabase.from("interest_lines").select("variant_id,quantity,preferred_date").eq("registration_id",reg.data.id);
+  if(items.error)throw items.error;
+  selectedPlan=registrationPlan[reg.data.plan_preference]||"once";
+  $("#sourceNote").textContent="Your saved registration, priced per delivery. Review quantities before you confirm.";
+  return items.data;
+ }
+ return readBasket();
+}
+function showBill(){
+ const plan=$("#orderPlan").value,recurring=plan!=="once",date=$("#orderDate");
+ $("#planOptions").classList.toggle("hide",!recurring);
+ const tomorrow=shiftDate(todayIndia(),1);
+ date.min=recurring?(earliest>tomorrow?earliest:tomorrow):todayIndia();
+ if(!requiredDate&&(!date.value||date.value<date.min))date.value=date.min;
+ $("#requestConfirm").checked=false;
+ total=null;
+ try{
+  const q=quote(plan,Number($("#planInterval").value),itemsPaise,feePaise,settings);
+  const term=recurring?" · through "+readableDate(shiftDate(date.value,q.days-1)):"";
+  total=q.total/100;
+  $("#finalBill").innerHTML="<strong>"+esc(plans[plan]+term)+"</strong><p>"+q.count+" × "+esc(money(itemsPaise/100))+" of products + "+esc(money(feePaise*q.count/100))+" delivery"+
+   (q.discount?" − "+esc(money(q.discount/100))+" offer ("+q.pct+"%)":"")+"</p><strong>Full amount after approval · "+esc(money(total))+"</strong>";
+ }catch(e){$("#finalBill").textContent=err(e);}
+ $("#submitOrder").disabled=total===null;
+}
 const KEY="dko_order_basket_v1",REQUEST_KEY="dko_direct_request_v1";
 let user=null,settings=null,lines=[],basketRaw="",total=null,busy=false,ready=false,requiredDate=null;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,8 +61,13 @@ function requestId(args){
 async function load(){
  settings=await readSettings();
  if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");return;}
- user=await session();if(!user){block("Sign in to request an order. No payment will be requested until approval.","account.html?next=checkout.html","Sign in / create account");return;}
- lines=readBasket();if(!lines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
+ user=await session();if(!user){const back=source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
+ block("Sign in to request an order. No payment will be requested until approval.","account.html?next="+encodeURIComponent(back),"Sign in / create account");return;}
+ lines=await sourceLines();
+ if(source.has("renew")||source.has("registration")){
+  $("#editBasket").href="./#products";$("#editBasket").textContent="Choose different products";
+ }
+ if(!lines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
  const [catalog,methods,profile]=await Promise.all([fetchCatalog(),supabase.rpc("direct_payment_methods"),supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code").eq("id",user.id).maybeSingle()]);
  if(methods.error)throw methods.error;if(profile.error)throw profile.error;
  const p=profile.data||{};const errors=[];let subtotalPaise=0;const dates=new Set();
@@ -32,7 +82,7 @@ async function load(){
  const fee=settings.delivery_fee==null?null:Number(settings.delivery_fee);if(fee===null||!Number.isFinite(fee)||fee<0||Math.abs(fee*100-Math.round(fee*100))>0.00001)errors.push("Delivery charge is not yet configured.");
  else total=(subtotalPaise+Math.round(fee*100))/100;
  if(total===null||total<=0)errors.push("A payable order total is required.");
- $("#checkoutTotal").innerHTML='<div class="item"><span>Items subtotal</span><strong>'+esc(money(subtotalPaise/100))+'</strong></div><div class="item"><span>Delivery charge</span><strong>'+esc(fee===null?"Not configured":money(fee))+'</strong></div><div class="payment-total"><strong>Estimated total</strong><b>'+esc(total===null?"Pending":money(total))+'</b></div>';
+ $("#checkoutTotal").innerHTML='<div class="item"><span>Items subtotal</span><strong>'+esc(money(subtotalPaise/100))+'</strong></div><div class="item"><span>Delivery charge</span><strong>'+esc(fee===null?"Not configured":money(fee))+'</strong></div><div class="payment-total"><strong>Per delivery before offers</strong><b>'+esc(total===null?"Pending":money(total))+'</b></div>';
  $("#checkoutProfile").innerHTML='<p><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" ")||"Name not saved")+'</b></p><p>'+esc(p.phone||"Mobile number not saved")+'</p><p>'+esc([p.address,p.area,p.pin_code].filter(Boolean).join(", ")||"Address not saved")+'</p>';
  if(!p.first_name?.trim()||!p.phone?.trim()||p.phone.length<7||!p.address?.trim()||!p.area?.trim()||!/^[0-9]{6}$/.test(p.pin_code||""))errors.push("Complete your delivery profile with name, phone, address, area and PIN code.");
  const d=$("#orderDate");d.min=todayIndia();d.value=requiredDate||todayIndia();if(requiredDate)d.readOnly=true;
@@ -41,16 +91,27 @@ async function load(){
  if(!methods.data?.upi&&!methods.data?.bank)errors.push("The owner has not enabled a payment method.");
  ready=errors.length===0;$("#orderFields").disabled=!ready;
  if(!ready)message(errors.join(" "),"error");
+ else {
+  itemsPaise=subtotalPaise;feePaise=Math.round(fee*100);
+  if(requiredDate){
+   selectedPlan="once";$("#orderPlan").disabled=true;
+   $("#sourceNote").textContent="Date-specific items need a one-time order. Choose other products separately for a plan.";
+  }
+  $("#orderPlan").value=selectedPlan;$("#planInterval").value=String(interval);showBill();
+  for(const id of ["orderPlan","planInterval","orderDate"])$("#"+id).addEventListener("change",showBill);
+ }
  $("#checkoutLoading").classList.add("hide");$("#checkoutContent").classList.remove("hide");
 }
 async function submit(e){
  e.preventDefault();if(busy||!ready||!user)return;
  const date=$("#orderDate").value,slot=$("#deliverySlot").value,method=$("#orderMethod").value,notes=$("#orderNotes").value.trim();
- if(!date||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
- if(!confirm("Request this order for "+money(total)+"? No payment is made now."))return;
+ if(total===null||!date||date<$("#orderDate").min||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
+ const plan=$("#orderPlan").value;
+ if(!confirm("Request "+plans[plan]+" for "+money(total)+"? No payment is made now."))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
+ if(plan!=="once")Object.assign(args,{p_plan:plan,p_interval:Number($("#planInterval").value)});
  const b=$("#submitOrder"),key=requestId(args);busy=true;setBusy(b,true);$("#orderFields").disabled=true;
- try{const r=await supabase.rpc("create_direct_order",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
+ try{const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
  try{if(localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}
  location.href="payment.html?order="+encodeURIComponent(r.data);
  }catch(e){message(err(e)+" Review My Account before resubmitting if unsure.","error");}finally{busy=false;setBusy(b,false);$("#orderFields").disabled=false;}

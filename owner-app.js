@@ -2,7 +2,9 @@ import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUp
 import {villagePhoto} from "./village-photos.js";
 import {isStoreHost} from "./store-host.js";
 import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js";
-import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js";
+import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227";
+import {plans} from "./plan-billing.js";
+let planMap=new Map();
 let catalog={categories:[],products:[],variants:[]},selected=null,settings=null,regRows=[],visibleRegRows=[],regInterestMap=new Map(),profiles=[],orders=[],drivers=[],vehicles=[];
 const S=id=>document.getElementById(id),val=id=>S(id)?.value?.trim()||"";
 function resetAlert(){const a=S("message");a.className="hide";a.textContent="";}
@@ -150,7 +152,7 @@ async function saveProduct(e){
  }finally{setBusy(btn,false);}
 }
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
-function formSettings(s){formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("deliverySlots").value=(s.delivery_slots||[]).join("\n");updateStoreStatus(s.ordering_open);S("trialPrice").value=s.trial_price??"";S("monthPrice").value=s.monthly_price??"";S("yearPrice").value=s.annual_price??"";S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
+function formSettings(s){formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";S("deliveryFee").value=s.delivery_fee??"";S("deliverySlots").value=(s.delivery_slots||[]).join("\n");updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 
 const LOGO_BUCKET="product-images";
 const LOGO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/product-images/branding/";
@@ -326,7 +328,7 @@ async function removeDailyVideo(){
 }
 async function saveSettings(e){e.preventDefault();const b=e.target.querySelector('button[type="submit"]');setBusy(b,true);try{const num=id=>val(id)===""?null:Number(val(id));const slots=val("deliverySlots").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  if(!slots.length||slots.some(x=>x.length>100)||new Set(slots).size!==slots.length)throw Error("Enter distinct delivery slots with up to 100 characters each.");
- const payload={delivery_slots:slots,tagline:val("tagline"),phone:val("phone")||null,whatsapp:val("whatsapp")||null,email:val("businessEmail")||null,registration_target:Number(val("target")),offer_text:val("offerText")||null,delivery_fee:num("deliveryFee"),trial_price:num("trialPrice"),monthly_price:num("monthPrice"),annual_price:num("yearPrice"),registration_open:S("registrationOpen").checked,launch_announced:S("reconfirmationOpen").checked};const r=await supabase.from("settings").update(payload).eq("id",1);if(r.error)throw r.error;settings=await readSettings();formSettings(settings);message("Website settings saved.");}catch(e){message(err(e),"error");}finally{setBusy(b,false);}}
+ const payload={delivery_slots:slots,tagline:val("tagline"),phone:val("phone")||null,whatsapp:val("whatsapp")||null,email:val("businessEmail")||null,registration_target:Number(val("target")),offer_text:val("offerText")||null,delivery_fee:num("deliveryFee"),annual_price:num("yearPrice"),monthly_discount_pct:num("monthDiscount"),quarterly_discount_pct:num("quarterDiscount"),registration_open:S("registrationOpen").checked,launch_announced:S("reconfirmationOpen").checked};const r=await supabase.from("settings").update(payload).eq("id",1);if(r.error)throw r.error;settings=await readSettings();formSettings(settings);message("Website settings saved.");}catch(e){message(err(e),"error");}finally{setBusy(b,false);}}
 
 const DATE_PRODUCT_ORDER=["Mutton","Fish","Live Chicken"];
 async function loadDateSchedule(){
@@ -539,15 +541,16 @@ async function loadOrders(){
  if(!isStoreHost()){S("ordersTable").textContent="Please use the published production site to manage orders, payments and deliveries.";return;}
  if(orderBusy)return;orderBusy=true;S("loadOrders").disabled=true;
  S("ordersTable").textContent="Loading orders…";
- try{const [a,b,vs,rs,ps,ls,is]=await Promise.all([
+ try{const [a,b,vs,rs,ps,ls,is,progress]=await Promise.all([
  orderRows(()=>supabase.from("orders").select("*").order("created_at",{ascending:false}).order("id")),
  orderRows(()=>supabase.from("payments").select("*").order("id")),
  orderRows(()=>supabase.from("vehicles").select("*").order("plate_number").order("id")),
  orderRows(()=>supabase.from("user_roles").select("user_id,role").eq("role","delivery").order("user_id")),
  orderRows(()=>supabase.from("profiles").select("id,email,first_name,last_name,phone").order("id")),
  orderRows(()=>supabase.from("order_items").select("id,order_id,product_name,size,quantity,unit_price,line_total").order("id")),
- orderRows(()=>supabase.from("order_payment_instructions").select("order_id,method,account_holder,bank_name,account_number,ifsc,upi_id").order("order_id"))
- ]);orders=a;orderPayments=b;vehicles=vs;drivers=rs;orderProfiles=ps;orderLines=ls;issuedInstructions=is;renderOrders();
+ orderRows(()=>supabase.from("order_payment_instructions").select("order_id,method,account_holder,bank_name,account_number,ifsc,upi_id").order("order_id")),
+ orderRows(()=>supabase.from("plan_progress").select("*").order("id"))
+ ]);planMap=new Map(progress.map(s=>[s.id,s]));orders=a;orderPayments=b;vehicles=vs;drivers=rs;orderProfiles=ps;orderLines=ls;issuedInstructions=is;renderOrders();
  }catch(e){orders=[];orderPayments=[];S("ordersTable").textContent="Unable to load orders. Refresh to try again.";S("orderMetrics").textContent="";S("orderCount").textContent="";message(err(e),"error");}
  finally{orderBusy=false;S("loadOrders").disabled=false;}
 }
@@ -555,18 +558,20 @@ function renderOrders(){
  const query=val("orderSearch").toLowerCase(),status=val("orderStatus"),date=val("orderDate");
  const getUser=id=>orderProfiles.find(p=>p.id===id);
  const visible=orders.filter(o=>(!status||status==="all"||o.status===status)&&(!date||o.delivery_date===date)&&(!query||[o.id,o.area,o.pin_code,o.delivery_address,personName(getUser(o.user_id)),getUser(o.user_id)?.phone,personName(getUser(o.driver_id))].filter(Boolean).join(" ").toLowerCase().includes(query)));
- const stats=[["Ready / retry",orders.filter(o=>assignmentStates.includes(o.status)&&o.status!=="assigned").length],["Assigned",orders.filter(o=>o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length]];
+ const stats=[["Ready / retry",orders.filter(o=>assignmentStates.includes(o.status)&&o.status!=="assigned"&&["verified","paid_cash"].includes(o.payment_status)&&(!o.subscription_id||["scheduled","active"].includes(planMap.get(o.subscription_id)?.phase))).length],["Assigned",orders.filter(o=>o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length]];
  S("orderMetrics").innerHTML=stats.map(([t,n])=>'<div class="stat"><span>'+esc(t)+'</span><b>'+n+'</b></div>').join("");
  S("orderCount").textContent=visible.length+" of "+orders.length+" orders";
  S("ordersTable").innerHTML=visible.length?'<table class="owner-orders"><thead><tr><th>Order / status</th><th>Customer / schedule</th><th>Payment</th><th>Driver & vehicle</th><th>Actions</th></tr></thead><tbody>'+visible.map(o=>{
- const id=esc(o.id),p=getUser(o.user_id),d=getUser(o.driver_id),v=vehicles.find(v=>v.id===o.vehicle_id),paid=["verified","paid_cash"].includes(o.payment_status),canAssign=assignmentStates.includes(o.status)&&paid;
+ const plan=planMap.get(o.subscription_id),included=o.plan_day>1;
+ const term=plan?'<p><b>'+esc(plans[plan.plan])+' · day '+esc(o.plan_day)+'</b><br>'+esc(plan.phase)+' · '+esc(plan.deliveries)+' deliveries · '+(plan.interval_days===2?'alternate days':'daily')+'<br>'+esc(readableDate(plan.start_date))+' – '+esc(readableDate(plan.end_date))+'</p>'+(included?'Prepaid under '+esc(plan.invoice_id.slice(0,8)):'Quantities per delivery · full plan discount '+esc(money(plan.discount_amount))):"";
+ const id=esc(o.id),p=getUser(o.user_id),d=getUser(o.driver_id),v=vehicles.find(v=>v.id===o.vehicle_id),paid=["verified","paid_cash"].includes(o.payment_status),canAssign=assignmentStates.includes(o.status)&&paid&&(!o.subscription_id||["scheduled","active"].includes(plan?.phase));
  const pay=orderPayments.filter(p=>p.order_id===o.id),pending=pay.find(p=>p.status==="unverified"&&p.proof_path),lines=orderLines.filter(l=>l.order_id===o.id),issued=issuedInstructions.find(i=>i.order_id===o.id);
  const assign=canAssign?'<label class="field">Driver<select data-driver="'+id+'"><option value="">Select driver</option>'+drivers.map(x=>'<option value="'+esc(x.user_id)+'" '+(x.user_id===o.driver_id?"selected":"")+'>'+esc(personName(getUser(x.user_id)))+'</option>').join("")+'</select></label><label class="field">Active vehicle<select data-vehicle="'+id+'"><option value="">Select vehicle</option>'+vehicles.filter(v=>v.active).map(v=>'<option value="'+esc(v.id)+'" '+(o.vehicle_id===v.id?"selected":"")+'>'+esc(v.plate_number)+'</option>').join("")+'</select></label>':'';
  const actions=(o.status==="pending_review"?'<button class="button secondary" data-accept="'+id+'">Accept & issue payment details</button><button class="button secondary" data-reject-order="'+id+'">Reject order</button>':'')+(o.status==="accepted"&&pending&&!paid?'<button class="button" data-verify="'+esc(pending.id)+'">Verify bank credit</button><button class="button secondary" data-reject-payment="'+esc(pending.id)+'">Reject receipt</button>':'')+(canAssign?'<button class="button" data-assign="'+id+'">'+(o.status==="not_delivered"?"Retry assignment":o.status==="assigned"?"Update assignment":"Assign delivery")+'</button>':'')+(o.delivery_proof_path?'<button class="button secondary" data-order-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':'');
- const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+' · '+esc(money(l.line_total))+'</p>').join("");
+ const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+(included?"":" · "+esc(money(l.line_total)))+'</p>').join("");
  const receipts=pay.map(x=>'<div class="payment-receipt-entry"><p><b>'+esc(money(x.amount))+'</b> · '+esc(x.status==="unverified"?"Awaiting review":deliveryStatus(x.status))+'</p><p class="muted sm">Ref: '+esc(x.reference||"Not supplied")+'</p>'+(x.review_note?'<p class="muted sm">'+esc(x.review_note)+'</p>':"")+(x.proof_path?'<button class="button secondary" data-payment-proof="'+esc(x.proof_path)+'">View receipt</button>':"")+'</div>').join("");
  const receiving=issued?'<p class="muted sm">Issued to: '+esc(issued.account_holder)+' · '+esc(issued.method==="manual_upi"?issued.upi_id:(issued.bank_name||"")+" ••••"+String(issued.account_number||"").slice(-4))+'</p>':"";
- return '<tr><td><strong>'+id.slice(0,8)+'</strong><p class="tag">'+esc(deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+orderSummary+'<p class="muted sm">Delivery fee: '+esc(money(o.delivery_fee))+'</p></td><td><strong>'+esc(money(o.total_amount))+'</strong><p>'+esc(deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
+ return '<tr><td><strong>'+id.slice(0,8)+'</strong><p class="tag">'+esc(deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p></td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
  }).join("")+'</tbody></table>':'<p class="muted">'+(orders.length?"No orders match your filters.":"No customer orders yet.")+'</p>';
  const table=S("ordersTable");
  table.querySelectorAll("[data-payment-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("payment-proofs",b.dataset.paymentProof)}catch(e){message(err(e),"error")}}));

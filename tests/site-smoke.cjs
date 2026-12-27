@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js'];
+const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -250,9 +250,9 @@ test('customer can search sizes, recover password, and review saved pre-launch i
  assert.match(registration,/rpc\("save_prelaunch_registration"/);
  assert.doesNotMatch(registration,/from\("registrations"\)\.upsert\(/);
  assert.match(registration,/registeredBefore/);
- assert.match(account,/async function showSavedInterest\(userId\)/);
+ assert.match(account,/async function showSavedInterest\(userId,open\)/);
  assert.match(account,/from\("interest_lines"\)\.select\("variant_id,quantity,preferred_date"\)/);
- assert.match(account,/await showSavedInterest\(user.id\)/);
+ assert.match(account,/await showSavedInterest\(user.id,open\)/);
  assert.match(account,/auth\.resetPasswordForEmail/);
  assert.match(account,/event==="PASSWORD_RECOVERY"/);
  assert.match(account,/auth\.updateUser\(\{password:pass\}\)/);
@@ -438,6 +438,31 @@ test('only the official owner page and production allow receiving setup before l
  assert.match(read("account.html"),/"owner.html#payments"/);
  assert.match(read("owner-app.js"),/location.hash==="#payments"/);
  assert.doesNotMatch(source,/change_store_ordering|ordering_open/);
+});
+test("subscription bills use full terms, whole paise, and product-only offers",()=>{
+ const src=read("plan-billing.js").replaceAll("export ","");
+ const {quote,shiftDate}=new Function(src+";return {quote,shiftDate}")();
+ const offers={monthly_discount_pct:10,quarterly_discount_pct:15};
+ assert.equal(quote("once",1,5100,400,offers).total,5500);
+ assert.equal(quote("trial7",1,5100,400,offers).total,38500);
+ assert.equal(quote("trial7",2,5100,400,offers).count,4);
+ assert.equal(quote("monthly30",2,5100,400,offers).total,74850);
+ assert.equal(quote("quarterly90",1,5100,400,offers).total,426150);
+ assert.equal(quote("monthly30",2,1,0,offers).discount,2);
+ assert.equal(shiftDate("2028-02-26",6),"2028-03-03");
+ assert.equal(shiftDate("2026-12-31",1),"2027-01-01");
+ assert.throws(()=>quote("trial7",0,5100,400,offers));
+});
+test("review and renewal reuse approval and never charge on registration",()=>{
+ const checkout=read("checkout-app.js"),account=read("account.html");
+ assert.match(checkout,/request_prepaid_plan/);
+ assert.match(checkout,/sourceLines/);
+ assert.match(account,/s\.trial_reminder/);
+ assert.match(account,/checkout\.html\?renew=/);
+ assert.match(account,/showPlans\(subs,open,user.id\)/);
+ assert.doesNotMatch(read("register.html"),/request_prepaid_plan/);
+ assert.match(read("scripts/build-store.cjs"),/"plan-billing"/);
+ assert.match(read("payment-app.js"),/plan\.invoice_id!==id/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Check delivery · Devi Krupa Organic Farms</title><link rel="stylesheet" href="portal.css?v=20261227g"></head>
+<body><header class="top"><strong>🌱 DEVI KRUPA · ORGANIC FARMS</strong><nav class="actions"><a href="./">Home</a><a href="./#products">Products</a><a href="account.html">My Account</a></nav></header>
+<main class="shell area-page">
+<div class="intro"><span class="tag">MANCHERIAL · TELANGANA</span><h1>Do we deliver to you?</h1><p>Enter your postal PIN and mark your doorstep. You can check delivery without signing in.</p></div>
+<div class="zone-grid">
+<section class="card">
+<label class="field">Postal PIN code<input id="areaPin" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="6 digits"></label>
+<input id="areaLink" type="hidden"><div id="picker"></div>
+</section>
+<aside>
+<section class="card" id="areaCard"><h2>Delivery waiting list</h2>
+<p id="areaIntro">Outside our current route? Check your location to request an update. Joining is free and creates no order or subscription.</p>
+<div id="areaStatus" class="hide" role="status"></div>
+<div id="currentWait" class="hide"></div>
+<div id="eligible" class="hide"><p>Save this pin with your delivery address in My Account before ordering.</p><a class="button" id="usePoint" href="account.html#address">Use this pin in My Account</a></div>
+<div id="subscribe" class="hide">
+<a id="loginWait" class="button hide" href="account.html?next=area.html">Sign in to join</a>
+<form id="waitForm" class="form hide">
+<label class="field">Area or village<input id="waitArea" minlength="2" maxlength="100" required autocomplete="address-level2"></label>
+<label class="field">Indian mobile number<input id="waitPhone" type="tel" maxlength="16" required autocomplete="tel"></label>
+<label class="zone-consent"><input type="checkbox" id="consent" required> I agree to share this location and phone number with the farm for delivery updates by WhatsApp or SMS. I can leave at any time.</label>
+<button class="button" id="joinWait">Notify Me When Available</button>
+</form></div>
+</section>
+<section class="card"><h3>Interested in farm products?</h3><p>You can save your preferences during pre-launch registration even if your address is outside our routes.</p><a href="register.html">Register interest</a></section>
+</aside></div>
+</main><footer class="foot">Devi Krupa Organic Farms · Mancherial, Telangana</footer>
+<script type="module" src="area-app.js?v=20261227g"></script><script type="module" src="./logo-live.js"></script></body></html>

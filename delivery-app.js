@@ -1,3 +1,4 @@
+import {mountAreaDesk} from "./area-desk.js?v=20261227g";
 import {supabase,$,esc,requireRole,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
 
 let currentUser=null,orders=[],customers=new Map(),vehicles=new Map(),items=new Map(),busy=false;
@@ -45,4 +46,5 @@ async function init(){try{currentUser=await requireRole("delivery");if(!currentU
 $("#refresh").addEventListener("click",reload);
 $("#clearFilters").addEventListener("click",()=>{if(busy)return;$("#deliveryFilter").value="all";$("#deliveryDate").value="";$("#deliverySearch").value="";render();});
 for(const id of ["deliveryDate","deliveryFilter","deliverySearch"])$("#"+id).addEventListener(id==="deliverySearch"?"input":"change",()=>{if(!busy)render();});
+$("#teamArea").addEventListener("toggle",()=>{if(currentUser&&$("#teamArea").open)void mountAreaDesk($("#teamAreaEditor"),false);});
 registerLogout();init();

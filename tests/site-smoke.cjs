@@ -6,8 +6,8 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
-const pages = ['index.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const pages = ['index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
+const modules = ['area-map.js','area-app.js','area-desk.js','farm-core.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -548,7 +548,7 @@ test("launch reviews eligible packs and distinguishes saved stock without assumi
  assert.equal(products[0].availability,false);
  const settings={packs:0,fee:null,slots:["AM","PM"],payments:{upi:false,bank:false},drivers:0,vehicles:0};
  assert.equal(readinessRows(settings).filter(r=>r[0]).length,1);
- assert.ok(readinessRows({...settings,packs:1,products:1,fee:0,payments:{bank:true},drivers:1,vehicles:1}).every(r=>r[0]));
+ assert.ok(readinessRows({...settings,area_ready:true,packs:1,products:1,fee:0,payments:{bank:true},drivers:1,vehicles:1}).every(r=>r[0]));
  assert.ok(read("owner.html").includes('id="stockLinks"'));
  assert.match(read("owner-app.js"),/editProduct\(id,true\)/);
 });
@@ -609,6 +609,32 @@ test("owner rules and checkout use the same verified reward and coupon terms",()
  for(const key of ["expected_coupon_discount","expected_reward_used","expected_reward_earned"])assert.ok(checkout.includes(key));
  for(const path of ["account.html","checkout-app.js"])assert.match(read(path),/available_order_coupons/);
  for(const path of ["payment-app.js","account.html","owner-app.js"])assert.match(read(path),/reward_on_verification/);
+});
+test("location picker produces a precise delivery link and rejects ambiguous coordinates",()=>{
+ const src=read("area-map.js").split("export const pinText")[0].replace(/^import .*$/gm,"").replaceAll("export ","");
+ const {parsePoint,pointLink}=new Function(src+";return {parsePoint,pointLink}")();
+ const link=pointLink([18.871,79.444]);
+ assert.equal(link,"https://maps.google.com/?q=18.871000,79.444000");
+ assert.deepEqual(parsePoint(link),[18.871,79.444]);
+ assert.deepEqual(parsePoint("18.871, 79.444"),[18.871,79.444]);
+ for(const raw of ["","91,77","0,181","https://maps.app.goo.gl/demo","https://example.org/?q=18,79"])assert.equal(parsePoint(raw),null);
+});
+test("delivery checks precede checkout and payment instructions",()=>{
+ const checkout=read("checkout-app.js"),bill=read("payment-app.js");
+ assert.ok(checkout.includes("await checkLocation(")&&checkout.indexOf("await checkLocation(")<checkout.indexOf('rpc("direct_payment_methods")'));
+ assert.ok(bill.includes("await checkLocation(")&&bill.indexOf("await checkLocation(")<bill.indexOf('from("order_payment_instructions")'));
+ assert.match(read("owner-launch.js"),/area_ready===true/);
+ for(const file of ["register.html","account.html"])assert.match(read(file),/pointPicker\(/);
+ assert.match(read("area.html"),/type="checkbox" id="consent" required/);
+ assert.match(read("area-app.js"),/update\("leave"\)/);
+});
+test("delivery team proposes a route and the owner manages customer requests",()=>{
+ assert.match(read("owner-app.js"),/mountAreaDesk\(S\("tab-area"\),true\)/);
+ assert.match(read("delivery-app.js"),/mountAreaDesk\(\$\("#teamAreaEditor"\),false\)/);
+ assert.match(read("area-desk.js"),/p_revision:state.revision/);
+ assert.match(read("account.html"),/owner.html#area/);
+ for(const file of ["mancherial.geojson","mancherial-streets.geojson"])assert.ok(JSON.parse(read("assets/"+file)).type);
+ assert.ok(read("assets/leaflet/leaflet.js").includes("Leaflet 1.9.4"));
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

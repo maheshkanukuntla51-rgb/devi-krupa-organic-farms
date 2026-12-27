@@ -1,5 +1,5 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css"></head><body>
-<header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="register.html">Pre-launch Registration</a></nav></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"></head><body>
+<header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
 <section id="anonymous"><div class="columns">
@@ -7,7 +7,7 @@
 <div class="card"><h2>Create account</h2><form id="signup" method="post" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Already clicked your email link? Try signing in, even if the page failed to open. Each link works once.</p></form><details style="margin-top:14px"><summary>Need a new verification link?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Open only the newest link. If you’ve already verified your email, sign in with your password.</p></form></details></div>
 </div></section>
 <section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
-<section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
+<section id="signedIn" class="hide"><div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="wide" id="address"><p class="muted sm">Mark your doorstep and save your profile. The delivery route and postal PIN must both match. Short map links need a new pin before ordering.</p><div id="accountPick"></div><p id="waitStatus" class="notice hide"></p></div><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a><a class="button secondary hide" id="dashLink">Open dashboard</a></div></form></div>
 <div class="card"><div class="actions" style="justify-content:space-between"><h3>My saved pre-launch interest</h3><a class="button secondary" href="register.html">View / Edit interest</a></div><a id="orderSaved" class="button hide" href="checkout.html?registration=1">Review current prices and request delivery</a><div id="savedInterest" aria-live="polite"><p class="muted">Loading your saved product choices…</p></div></div>
 <section id="myOffers" class="card hide"><h3>Rewards &amp; coupons</h3><div id="offerDetails"></div></section>
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><p id="planBalance" class="notice hide" role="status"></p><div id="subscriptions"></div></div>
@@ -27,6 +27,7 @@ const emailReturn=(()=>{
 })();
 </script>
 <script type="module">
+import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,role,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,todayIndia} from "./farm-core.js";
 import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261227f";
 const next=new URLSearchParams(location.search).get("next");
@@ -49,7 +50,7 @@ function signupIssue(e){
  }
  return err(e);
 }
-function goNext(){if(["owner.html","owner.html#launch","owner.html#payments","owner.html#staff","owner.html#delivery","owner.html#rewards","delivery.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
+function goNext(){if(["owner.html","owner.html#launch","owner.html#payments","owner.html#staff","owner.html#delivery","owner.html#rewards","owner.html#area","area.html","delivery.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
 
 let recoveringPassword=false;
 function emailError(e){
@@ -196,6 +197,13 @@ function showPlans(result,open,userId,balance){
   target.querySelectorAll("[data-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.proof)}catch(e){message(err(e),"error")}}));
  });
 }
+let profilePicker;
+async function showWaiting(userId){
+ const {data,error}=await supabase.from("delivery_waiting").select("area,pin_code,covered").eq("user_id",userId).maybeSingle();
+ const el=$("#waitStatus");el.classList.toggle("hide",!!error||!data);
+ if(!data)return;
+ el.innerHTML=(data.covered?"Your location is now covered":"On the waiting list")+" · "+esc(data.area)+" "+esc(data.pin_code)+' · <a href="area.html">Manage request</a>';
+}
 async function show(returnKind=""){
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
@@ -203,6 +211,16 @@ if(!user)return;
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
 if(error)message(err(error),"error");else {for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"]){$("#profile").elements[key].value=data?.[key]||(key==="first_name"||key==="last_name"?user.user_metadata?.[key]:"")||"";}}
+const fields=$("#profile").elements;
+const pick=location.hash==="#address"?takePoint():null;
+if(pick){
+ fields.pin_code.value=pick.pin;fields.maps_url.value=pick.link;
+ if(pick.area)fields.area.value=pick.area;
+ message("Review the address for this map pin and save your profile to apply it.");
+}
+profilePicker??=pointPicker($("#accountPick"),fields.pin_code,fields.maps_url,fields.area);
+void showWaiting(user.id).catch(()=>{});
+if(fields.pin_code.value)void profilePicker.check(false);
 const r=await role();const l=$("#dashLink");
 if(r==="owner"){l.classList.remove("hide");l.href="owner.html";l.textContent="Owner dashboard";} else if(r==="delivery"){l.classList.remove("hide");l.href="delivery.html";l.textContent="Delivery dashboard";}
 const [orders,subs,balance]=await Promise.all([supabase.from("orders").select("id,subscription_id,plan_day,created_at,status,total_amount,coupon_code,coupon_discount,payment_status,payment_method,delivery_date,delivery_slot,delivery_failure_reason,delivery_updated_at,delivered_at,delivery_proof_path").eq("user_id",user.id).or("plan_day.is.null,plan_day.eq.1").order("created_at",{ascending:false}).limit(15),supabase.from("plan_progress").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);
@@ -291,7 +309,7 @@ $("#resendConfirmation").addEventListener("submit",async e=>{
   message(signupIssue(e),"error");
  }finally{setBusy(b,false)}
 });
-$("#profile").addEventListener("submit",async e=>{e.preventDefault();const u=await session();if(!u){message("Sign in first.","error");return;}const b=e.target.querySelector('button[type="submit"]'),fd=new FormData(e.target);const record={};for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"])record[key]=String(fd.get(key)||"").trim()||null;record.first_name??="";record.last_name??="";setBusy(b,true);try{const {error}=await supabase.from("profiles").upsert({id:u.id,email:u.email,...record},{onConflict:"id"});if(error)throw error;message("Profile saved securely.");}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
+$("#profile").addEventListener("submit",async e=>{e.preventDefault();const u=await session();if(!u){message("Sign in first.","error");return;}profilePicker?.normalize();const b=e.target.querySelector('button[type="submit"]'),fd=new FormData(e.target);const record={};for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"])record[key]=String(fd.get(key)||"").trim()||null;record.first_name??="";record.last_name??="";setBusy(b,true);try{const {error}=await supabase.from("profiles").upsert({id:u.id,email:u.email,...record},{onConflict:"id"});if(error)throw error;message("Profile saved securely.");if(record.pin_code)await profilePicker?.check();}catch(e){message(err(e),"error");}finally{setBusy(b,false)}});
 
 $("#passwordRecoveryRequest").addEventListener("submit",async e=>{
  e.preventDefault();

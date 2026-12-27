@@ -1,10 +1,11 @@
+import {mountAreaDesk} from "./area-desk.js?v=20261227g";
 import {initRewards,loadRewards} from "./owner-rewards.js?v=20261227f";
 import {initDeliveryRules,fillDeliveryRules,syncQuickFee} from "./owner-delivery.js?v=20261227e";
 import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUpload,fileExt,downloadPrivate,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {initTeam,refreshTeam} from "./owner-staff.js?v=20261227d";
 import {villagePhoto} from "./village-photos.js";
 import {isStoreHost} from "./store-host.js";
-import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227e";
+import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227g";
 import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
@@ -593,12 +594,13 @@ function renderOrders(){
 }
 async function reports(){const [a,b,c]=await Promise.all([supabase.from("interest_lines").select("variant_id,quantity"),supabase.from("registrations").select("area,pin_code"),supabase.from("payments").select("amount,status")]);if(a.error||b.error||c.error){message("Unable to load reports.","error");return;}const quantities=new Map();for(const r of a.data||[]){quantities.set(r.variant_id,(quantities.get(r.variant_id)||0)+Number(r.quantity));}S("reportStats").innerHTML=[["Registrations",(b.data||[]).length],["Interest units",[...quantities.values()].reduce((s,x)=>s+x,0)],["Verified revenue",money((c.data||[]).filter(p=>p.status==="verified").reduce((s,p)=>s+Number(p.amount),0))]].map(x=>'<div class="stat"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join("");const demand=[...quantities].sort((a,b)=>b[1]-a[1]).map(([id,qty])=>{const v=catalog.variants.find(x=>x.id===id),p=catalog.products.find(x=>x.id===v?.product_id);return '<div class="item">'+esc(p?.name_en||"Product")+' · '+esc(v?.size||"")+' <strong>'+qty+'</strong></div>'}).join("");S("demand").innerHTML='<h3>Product demand</h3>'+(demand||'<p class="muted">No registrations yet.</p>');}
 async function init(){try{const user=await requireRole("owner");S("loading").classList.add("hide");if(!user){S("loading").classList.remove("hide");S("loading").innerHTML='<h3>Owner access required</h3><p>Sign in with your owner account. The owner role must be assigned securely in Supabase after verifying your account.</p><a class="button" href="account.html?next=owner.html">Owner sign in</a>';return;}S("dashboard").classList.remove("hide");
+ if(location.hash==="#area")document.querySelector('[data-tab="area"]').click();
  if(location.hash==="#rewards")document.querySelector('[data-tab="rewards"]').click();
  if(location.hash==="#delivery")document.querySelector('[data-tab="delivery"]').click();
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
  await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
-S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
+S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);
 S("registrationSearch").addEventListener("input",renderRegistrations);

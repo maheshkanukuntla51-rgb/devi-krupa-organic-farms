@@ -1,3 +1,4 @@
+import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,readSettings,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
 import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel} from "./plan-billing.js?v=20261227f";
@@ -111,9 +112,22 @@ function requestId(args){
 }
 async function load(){
  settings=await readSettings();
- if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");return;}
+ if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");
+ const a=document.createElement("a");a.href="area.html";a.className="button secondary";a.textContent="Check delivery or join the waiting list";$("#checkoutLoading").append(" ",a);return;}
  user=await session();if(!user){const back=source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
  block("Sign in to request an order. No payment will be requested until approval.","account.html?next="+encodeURIComponent(back),"Sign in / create account");return;}
+ const profile=await supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code,maps_url").eq("id",user.id).maybeSingle();
+ if(profile.error)throw profile.error;
+ const address=profile.data||{};
+ const service=await checkLocation(address.pin_code||"",address.maps_url);
+ if(service!=="covered"){
+  block(pinText[service]+" No order or payment has been created.","account.html#address","Edit delivery location");
+  const wait=()=>rememberPoint(address.pin_code,address.maps_url,address.area);
+  const a=document.createElement("a");a.href="area.html";a.className="button secondary";a.textContent="Check delivery or join the waiting list";a.onclick=wait;
+  $("#checkoutLoading").append(" ",a);
+  if(service!=="missing")outsideDialog(service,()=>{wait();location.href="area.html";});
+  return;
+ }
  const balance=await supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle();
  if(balance.error)throw balance.error;
  creditPaise=Math.max(0,Math.round(Number(balance.data?.available_credit||0)*100));
@@ -123,8 +137,8 @@ async function load(){
   $("#editBasket").href="./#products";$("#editBasket").textContent="Choose different products";
  }
  if(!lines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
- const [catalog,methods,profile,offers]=await Promise.all([fetchCatalog(),supabase.rpc("direct_payment_methods"),supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code").eq("id",user.id).maybeSingle(),supabase.rpc("available_order_coupons")]);
- if(methods.error)throw methods.error;if(profile.error)throw profile.error;
+ const [catalog,methods,offers]=await Promise.all([fetchCatalog(),supabase.rpc("direct_payment_methods"),supabase.rpc("available_order_coupons")]);
+ if(methods.error)throw methods.error;
  const p=profile.data||{};const errors=[];let subtotalPaise=0;const dates=new Set();
  $("#checkoutItems").innerHTML=lines.map(l=>{
   const v=catalog.variants.find(x=>x.id===l.variant_id),prod=catalog.products.find(x=>x.id===v?.product_id);

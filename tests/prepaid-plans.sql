@@ -11,7 +11,7 @@ begin
  insert into auth.users(id) values (u),(boss),(driver);
  insert into public.user_roles(user_id,role) values(boss,'owner'),(driver,'delivery');
  insert into public.vehicles(id,plate_number) values(vehicle,'TEST'||left(vehicle::text,6));
- update public.profiles set first_name='Fixture',phone='0000000000',address='Example address',area='Demo',pin_code='000000' where id=u;
+ update public.profiles set first_name='Fixture',phone='0000000000',address='Example address',area='Demo',pin_code='504208',maps_url='https://maps.google.com/?q=18.871000,79.444000' where id=u;
  insert into public.products(id,category_id,name_en,availability) select prod,id,'Fixture',true from public.categories limit 1;
  insert into public.variants(id,product_id,size,price,available) values(v,prod,'test pack',25.50,true);
  items:=jsonb_build_array(jsonb_build_object('variant_id',v,'quantity',2));
@@ -29,6 +29,8 @@ begin
  exception when others then if sqlerrm<>'Ordering is closed' then raise;end if;end;
  reset role;
  perform set_config('request.jwt.claim.sub',boss::text,true);
+ perform public.save_delivery_area('approve',(public.delivery_area_state()->>'revision')::uuid,
+  '[[18.865,79.435],[18.865,79.46],[18.883,79.46],[18.883,79.435]]',array['504208']);
  update public.settings set ordering_open=true where id=1;
  set local role authenticated;
  perform set_config('request.jwt.claim.sub',u::text,true);
@@ -123,8 +125,8 @@ begin
  -- Simulate an older paid month with 25 completed deliveries at 50 each.
  insert into public.subscriptions(id,user_id,plan,status,payment_status,start_date,end_date,price,deliveries)
  values(hist,u,'monthly30','active','verified',today-40,today-11,1500,30);
- insert into public.orders(subscription_id,plan_day,user_id,delivery_address,area,pin_code,delivery_date,delivery_slot,total_amount,payment_method,status,payment_status)
- select hist,i,u,'Test only','Area','000000',today-41+i,'6:00 AM - 9:00 AM',0,'manual_upi',case when i<=25 then 'delivered' else 'not_delivered' end,'verified' from generate_series(1,30) i;
+ insert into public.orders(subscription_id,plan_day,user_id,delivery_address,area,pin_code,maps_url,delivery_date,delivery_slot,total_amount,payment_method,status,payment_status)
+ select hist,i,u,'Test only','Area','504208','https://maps.google.com/?q=18.871000,79.444000',today-41+i,'6:00 AM - 9:00 AM',0,'manual_upi',case when i<=25 then 'delivered' else 'not_delivered' end,'verified' from generate_series(1,30) i;
  if not exists(select from public.plan_progress where id=hist and credited_deliveries=5 and delivered_count=25 and earned_credit=250)
   then raise exception '25 of 30 calculation';end if;
  set local role authenticated;

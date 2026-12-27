@@ -178,3 +178,46 @@
 #couponBlock label{min-width:0}
 #tab-rewards [role=status]:empty{display:none}
 @media(max-width:940px){#tab-rewards .columns{grid-template-columns:minmax(0,1fr)}}
+
+/* Delivery area, location picker and waiting list */
+.zone-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.zone-grid .card,.zone-picker,.zone-entry>*{min-width:0}
+.zone-grid h2,.zone-grid h3{margin:0 0 12px}
+.zone-grid p,.zone-dialog p,.zone-consent,.zone-output{font-size:.94rem;line-height:1.55}
+.zone-grid .field,.zone-grid .sm{font-size:.88rem}
+.zone-grid details{margin:12px 0}
+.zone-grid summary,.zone-group summary{cursor:pointer;font-weight:650;color:var(--g)}
+.zone-grid ol{font-size:.84rem;max-height:140px;overflow:auto}
+.zone-picker{display:grid;gap:12px;margin:14px 0}
+.zone-map{height:330px;width:100%;background:#edf1e8;isolation:isolate;z-index:0;border:1px solid var(--line);border-radius:12px}
+.zone-grid>.card>.zone-map{height:485px;margin:13px 0}
+.zone-map .zone-corner{padding:1px 4px;font-size:11px;font-weight:700}
+.zone-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin:14px 0}
+.zone-consent{display:flex;align-items:flex-start;gap:10px}
+.zone-consent input{flex:none;width:19px;height:19px;accent-color:var(--g)}
+.zone-output:empty,.zone-tile-note:empty{display:none}
+.zone-output{padding:12px;border-radius:10px;background:#eef2e8;color:var(--g)}
+.zone-output.error{color:#9a3c30;background:#fff0ed}
+.zone-dialog{max-width:min(450px,92vw);border:0;padding:26px;border-radius:18px;color:var(--ink)}
+.zone-dialog::backdrop{background:#0d2d23a6}
+.zone-key,.zone-key span{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:650}
+.zone-key span{gap:5px}
+.zone-key span:before{content:"";width:22px;border-bottom:3px solid #185633}
+.zone-key span:nth-child(2):before{border-bottom:3px dashed #a24110}
+.zone-key span:last-child:before{border-bottom:2px dashed #526483}
+.zone-group{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:14px;overflow-wrap:anywhere}
+.zone-group .item{flex-wrap:wrap}
+.area-page .card p{color:#455d4e}
+#areaCard{scroll-margin-top:18px}
+#areaPin{max-width:250px;letter-spacing:.07em;font-size:1rem}
+#teamArea{margin:14px 0}
+#teamArea>summary{color:var(--g);cursor:pointer;font-weight:700}
+@media(max-width:920px){.zone-grid{grid-template-columns:minmax(0,1fr);gap:0}.zone-grid>.card>.zone-map{height:340px}}
+@media(max-width:550px){.zone-map{height:280px}.zone-picker .button,.zone-entry .button{padding:11px;font-size:.85rem}.zone-grid .field input,.zone-entry .field input{font-size:1rem}.zone-grid .card{padding:14px}.zone-dialog{padding:20px}}
+
+.zone-map.leaflet-container{background:#e2eddb}
+.zone-basemap{padding:7px 0;border:0;background:none;color:var(--g);font-size:13px;font-weight:650;text-decoration:underline;cursor:pointer}
+.zone-tile-note{display:block;color:#52634f;line-height:1.5;margin-bottom:10px}
+.zone-place{text-align:center;font-weight:600;color:#374235;text-shadow:0 0 2px #fff,0 0 3px #fff,1px 1px 2px white;pointer-events:none}
+.zone-place.town{font-weight:750;font-size:15px}
+.local-wide .zone-place:not(.town){display:none}

@@ -16,6 +16,7 @@ Sign in with the existing owner account at `/owner.html#launch`. The [Launch tab
 
 - Under **Products & Prices**, enable a product and at least one priced pack. Use **Preferred Dates** for date-specific items. Products without a published date are unavailable for purchase until one is added.
 - Open **Delivery rules** to set times, one-time fees and a free delivery minimum. Confirm contact information and delivery coverage before launch.
+- Use **Delivery area & waiting list** to mark an approved route and enter the PIN codes it serves.
 - Under **Payment Settings**, set up UPI or bank transfer and verify the payee and QR if supplied. Keep receiving details out of Git and chat.
 - Use [Staff & Vehicles](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#staff) to check a confirmed employee account and register a vehicle.
 - Refresh **Launch** and confirm the checks on the production store. Choose **Open ordering**. **Pause new orders** stops new requests and approvals. Accepted orders can still be paid and delivered. Existing order records remain intact.
@@ -30,6 +31,18 @@ Interest selections and order baskets are stored separately in the browser. Only
 4. Choose **Review launch checks**. Staff and vehicle setup leaves orders closed. Assign drivers and vehicles to verified orders on the production store.
 
 The staff lookup requires the `verified_delivery_staff` migration. Only an owner can look up an eligible account. The database rechecks the confirmed sign-in address and account ID before assigning the delivery role. It leaves existing roles unchanged.
+
+## Mancherial delivery and waiting list
+
+Open [Delivery area and waiting list](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#area) in Owner Desk. No area is active on installation. Mark 3 to 80 corners in order and enter the six-digit PIN codes you serve. Delivery staff can submit a proposal from their dashboard. Only an owner can approve the displayed route. Clearing the drawing affects only the editor. Use **Pause new orders** in Launch to stop accepting orders.
+
+Check a few known addresses on [the delivery map](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/area.html) before launch. The postal PIN, approved polygon and Mancherial district must all match. Short links and attachments still work for interest registration. Ordering requires an explicit pin saved in My Account. Customers can use GPS, coordinates or a map click. The check uses that chosen location. Confirm the typed address matches it when reviewing an order.
+
+The database checks new orders and plans, rechecks pending bills on approval, and blocks payment submissions outside coverage. You cannot remove coverage from an accepted bill awaiting payment. Existing paid schedules continue. Registration remains available during pre-launch, including outside coverage.
+
+Customers sign in and opt in to store one waiting list request per account. They can replace it or leave. The owner sees requests grouped by area and PIN. When coverage expands, eligible requests appear under **Ready to contact**. Use a WhatsApp or SMS link, verify and send the message in your app, then select **Mark contacted**. The site displays coverage in My Account and sends no automatic messages.
+
+The district limit is a reference outline from [geoBoundaries gbOpen IND ADM2](https://www.geoboundaries.org/api/current/gbOpen/IND/ADM2/) for 2021, Pathways Data Pvt. Ltd. and lgdirectory.gov.in, rounded to six decimal places. Verify streets near the district edge before approval. The database and `assets/mancherial.geojson` use the same outline. [Leaflet](https://leafletjs.com/) is bundled under its BSD license. Detailed tiles come from [OpenStreetMap](https://www.openstreetmap.org/copyright). The central Mancherial overview in `assets/mancherial-streets.geojson` uses OpenStreetMap data from [OpenFreeMap](https://openfreemap.org/) and [OpenMapTiles](https://openmaptiles.org/), December 2026, selected roads, water and place names at zoom 12. Both geographic datasets are shared under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Delivery rules
 

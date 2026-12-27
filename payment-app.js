@@ -1,3 +1,4 @@
+import {checkLocation} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
 import {plans} from "./plan-billing.js";
@@ -12,7 +13,7 @@ function field(label,value){return '<div class="payment-detail"><span class="mut
 async function load(){
  canSubmit=false;order=null;$("#paymentInstructions").classList.add("hide");$("#receivingDetails").replaceChildren();$("#paymentQrPreview").replaceChildren();$("#paymentContent").classList.add("hide");$("#receiptHistory").classList.add("hide");block("Loading your order…");
  try{
- const r=await supabase.from("orders").select("id,user_id,subscription_id,plan_day,total_amount,delivery_fee,coupon_code,coupon_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
+ const r=await supabase.from("orders").select("id,user_id,pin_code,maps_url,subscription_id,plan_day,total_amount,delivery_fee,coupon_code,coupon_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
  let plan=null;
  if(order.subscription_id){
   const summary=await supabase.from("plan_progress").select("*").eq("user_id",user.id).eq("id",order.subscription_id).single();
@@ -37,6 +38,9 @@ async function load(){
  else if(verified||order.payment_status==="verified")state.textContent="Payment verified by the farm owner. Do not pay again. Follow delivery progress in My Account.";
  else if(pending)state.textContent="Receipt received. Awaiting manual bank-credit verification. Do not send another payment.";
  else if(order.status==="accepted"&&order.payment_status==="unverified"){state.textContent=rejected?"Your previous receipt was not verified. Review the reason below and submit corrected evidence. Do not pay again if you already transferred.":"Order accepted. The exact approved amount and receiving details are shown below.";
+ if(await checkLocation(order.pin_code,order.maps_url)!=="covered"){
+  block("The delivery location is outside the approved area. Do not send payment. Contact the farm about this order.");return;
+ }
  const instr=await supabase.from("order_payment_instructions").select("method,account_holder,bank_name,account_number,ifsc,upi_id,qr_path").eq("order_id",id).maybeSingle();
  if(instr.error)throw instr.error;
  if(instr.data&&instr.data.method===order.payment_method){

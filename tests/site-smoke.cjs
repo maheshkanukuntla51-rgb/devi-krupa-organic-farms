@@ -424,5 +424,20 @@ test('live orders use an independent basket and only available sizes',()=>{
  assert.doesNotMatch(shop,/!orderingOpen\|\|packReady\(v,p\)/);
  assert.match(read('checkout-app.js'),/KEY="dko_order_basket_v1"/);
 });
+test('only the official owner page and production allow receiving setup before launch',()=>{
+ const source=read("owner-payments.js");
+ const scope=source.slice(source.indexOf("export function canConfigurePayments"),source.indexOf("let current="));
+ const permitted=new Function("window","location","isStoreHost",scope.replace("export ","")+";return canConfigurePayments();");
+ const origin="https://maheshkanukuntla51-rgb.github.io",pathname="/devi-krupa-organic-farms/owner.html";
+ const top={},win={self:top,top};
+ assert.ok(permitted(win,{origin,pathname},()=>false));
+ assert.ok(!permitted(win,{origin,pathname:"/other/owner.html"},()=>false));
+ assert.ok(!permitted(win,{origin:"https://preview.invalid",pathname},()=>false));
+ assert.ok(!permitted({top,self:{}},{origin,pathname},()=>true));
+ assert.ok(permitted(win,{origin:"https://store.example",pathname:"/owner.html"},()=>true));
+ assert.match(read("account.html"),/"owner.html#payments"/);
+ assert.match(read("owner-app.js"),/location.hash==="#payments"/);
+ assert.doesNotMatch(source,/change_store_ordering|ordering_open/);
+});
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

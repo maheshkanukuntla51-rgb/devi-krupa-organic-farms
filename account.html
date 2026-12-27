@@ -47,7 +47,7 @@ function signupIssue(e){
  }
  return err(e);
 }
-function goNext(){if(["owner.html","owner.html#launch","delivery.html","register.html","checkout.html"].includes(next)||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
+function goNext(){if(["owner.html","owner.html#launch","owner.html#payments","delivery.html","register.html","checkout.html"].includes(next)||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
 
 let recoveringPassword=false;
 function emailError(e){

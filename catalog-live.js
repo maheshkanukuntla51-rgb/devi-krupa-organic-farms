@@ -129,7 +129,7 @@ function render(){
   selected=b.dataset.filter;
   render();
  }));
- const visible=catalog.products.filter(p=>p.active&&(!wishlistOnly||wishlist.has(String(p.id)))&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery));
+ const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id))));
  const wishToggle=document.querySelector("#wishlistToggle");
  if(wishToggle){wishToggle.textContent=wishLabels()[wishlistOnly?3:2]+" ("+wishlist.size+")";wishToggle.setAttribute("aria-pressed",String(wishlistOnly));}
  const sort=document.querySelector("#catalogSort")?.value||"default";

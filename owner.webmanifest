@@ -3,30 +3,24 @@
   "name": "Devi Krupa – Owner Desk",
   "short_name": "Owner Desk",
   "description": "Private business management portal. Owner sign-in required.",
-  "start_url": "./owner.html",
-  "scope": "./",
+  "start_url": "./owner.html?launch=owner",
+  "scope": "./owner.html",
   "display": "standalone",
   "background_color": "#faf8f0",
   "theme_color": "#18422e",
   "lang": "en",
   "icons": [
     {
-      "src": "assets/install/icon-192.png",
+      "src": "assets/install/owner-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/install/icon-512.png",
+      "src": "assets/install/owner-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "assets/install/icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ]
 }

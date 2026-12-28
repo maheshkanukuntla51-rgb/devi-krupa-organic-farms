@@ -4,13 +4,30 @@ const manifest=JSON.parse(read("manifest.webmanifest"));
 assert.equal(manifest.scope,"./");assert.equal(manifest.start_url,"./");assert.equal(manifest.display,"standalone");
 for(const icon of manifest.icons){const size=Number(icon.sizes.split("x")[0]),data=fs.readFileSync(path.join(root,icon.src));assert.equal(data.readUInt32BE(16),size);assert.equal(data.readUInt32BE(20),size)}
 const ownerManifest=JSON.parse(read("owner.webmanifest"));
-assert.equal(ownerManifest.start_url,"./owner.html");assert.equal(ownerManifest.id,"./owner.html");assert.equal(ownerManifest.scope,"./");assert.match(read("owner.html"),/rel="manifest" href="\.\/owner\.webmanifest"/);
+assert.equal(ownerManifest.id,"./owner.html");
+assert.equal(ownerManifest.display,"standalone");
+assert.equal(ownerManifest.scope,"./owner.html");
+assert.equal(ownerManifest.start_url,"./owner.html?launch=owner");
+const ownerPage=read("owner.html");
+assert.match(ownerPage,/rel="manifest" href="\.\/owner\.webmanifest\?v=\w+"/);
+assert.match(ownerPage,/name="apple-mobile-web-app-capable" content="yes"/);
+assert.match(ownerPage,/name="apple-mobile-web-app-title" content="Owner Desk"/);
+assert.match(ownerPage,/rel="apple-touch-icon" href="\.\/assets\/install\/owner-192\.png"/);
+assert.match(ownerPage,/href="\.\/" target="_blank" rel="noopener noreferrer">View Website/);
+for(const icon of ownerManifest.icons){
+ const size=Number(icon.sizes.split("x")[0]),data=fs.readFileSync(path.join(root,icon.src));
+ assert.equal(data.readUInt32BE(16),size);assert.equal(data.readUInt32BE(20),size);
+ assert(!manifest.icons.some(x=>x.src===icon.src));
+}
 for(const page of ["index","account","delivery","checkout","payment","invoice","register","area"]){
  assert.match(read(page+".html"),/rel="manifest" href="\.\/manifest\.webmanifest"/);
  assert.match(read(page+".html"),/src="\.\/pwa.js"/);
 }
 (async()=>{
  for(const scope of ["https://farm.example/","https://farm.example/preview/"]){
+  const ownerScope=new URL(ownerManifest.scope,scope).href;
+  assert(new URL(ownerManifest.start_url,scope).href.startsWith(ownerScope));
+  for(const file of ["","index.html","account.html","delivery.html"])assert(!new URL(file,scope).href.startsWith(ownerScope));
   const handlers={},cache=new Map(),deleted=[],network=[],foreign="some-other-app";
   const ownPrefix="dko-offline:"+new URL(scope).pathname+":";
   const caches={

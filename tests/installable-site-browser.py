@@ -36,6 +36,14 @@ with sync_playwright() as pw:
   keys=page.evaluate('''async()=>{const keys=await caches.keys(),c=await caches.open(keys.find(k=>k.startsWith("dko-offline:")));return (await c.keys()).map(r=>r.url)}''')
   assert sorted(keys)==sorted(root+x for x in ['offline.html','assets/install/icon-192.png','assets/install/icon-512.png','assets/install/icon-maskable-512.png'])
   page.goto(root+'owner.html');page.locator('#loading form').wait_for()
+  launch=page.evaluate("""async()=>{const link=document.querySelector('link[rel="manifest"]').href;
+    const m=await (await fetch(link)).json();return new URL(m.start_url,link).href}""")
+  assert launch==root+'owner.html?launch=owner'
+  page.goto(launch);page.locator('#loading form').wait_for()
+  assert page.url==launch and not page.locator('#dashboard').is_visible()
+  assert 'Restricted access' in page.locator('#loading').inner_text()
+  assert not page.locator('#productGrid').count()
+  assert page.locator('link[rel="apple-touch-icon"]').get_attribute('href').endswith('owner-192.png')
   Handler.offline=True
   context.set_offline(True)
   page.locator('.dko-connectivity').first.wait_for()

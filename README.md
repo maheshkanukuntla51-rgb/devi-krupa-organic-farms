@@ -175,3 +175,11 @@ This manual register records handovers. It does not initiate transfers, adjust i
 ## Today's Fresh Harvest
 
 In [Fresh Harvest](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#harvest), choose up to 24 active products genuinely harvested today. Save with the display off for a draft, or turn it on to add the harvest filter and labels in the menu. Only products with an available, priced pack and stock appear in the selection. Dated products need an offered date. The selection expires at midnight in India and must be confirmed afresh each day.
+
+## Vacation mode
+
+Open [Vacation mode](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#vacation) under Settings to allow early returns. This switch starts off. Existing skip requests and credits remain available.
+
+In the production customer account, open a verified plan and choose Vacation mode. Review the first and last dates, affected scheduled deliveries, estimated credit and next delivery. Only future dates in India are eligible. Skipping keeps the original end date and credits the unused delivery value toward future plans. The account balance after confirmation is authoritative.
+
+If enabled, choose Resume skipped deliveries and review the dates and credit required. Resuming removes the corresponding credit from the available balance. If the balance would become negative, the schedule has changed or the dates are ineligible, the entire change is rejected. No automatic payment is made.

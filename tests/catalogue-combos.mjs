@@ -324,6 +324,30 @@ const ordinaryPlan=await weekly(420,[{variant_id:b,quantity:1}],'monthly30',405,
 await who(1);
 await q("update orders set status='rejected' where id=$1",[ordinaryPlan]);
 console.log('PASS alternate-day plan without family metadata');
+const vacationSQL=sql("vacation_delivery_credits");
+await admin("alter table delivery_skips add primary key(order_id)");
+await run(vacationSQL.slice(vacationSQL.indexOf('create function app_private.pause_deliveries'),vacationSQL.indexOf('create or replace function app_private.request_prepaid_plan')));
+await run(sql('vacation_resume_and_tracking'));
+const vacationPlan=(await q('select id from subscriptions where invoice_id=$1',[monthBox]))[0].id;
+const resume=(days=[8,15],amount=234)=>q('select public.resume_deliveries($1,$2,$3) n',[vacationPlan,days,amount]);
+const pause=()=>q("select public.pause_deliveries($1,"+day+"+9,"+day+"+16) n",[vacationPlan]);
+await who(2);assert.equal((await pause())[0].n,2);assert.equal((await pause())[0].n,0);
+await assert.rejects(resume(),/paused/);
+await who(1);await q('update settings set vacation_resume_enabled=true');
+for(const i of [1,4,7]){await who(i);await assert.rejects(resume(),/verified plan/);}
+await run('reset role;set role anon');await assert.rejects(resume(),/permission denied/);
+await who(2);await assert.rejects(resume([8,8]),/Schedule changed/);
+await assert.rejects(resume([2]),/Schedule changed/);await assert.rejects(resume([8,15],233),/Credit changed/);
+await admin("update subscriptions set applied_credit=200,user_id='"+uuid(2)+"' where id='"+uuid(99)+"'");
+await who(2);await assert.rejects(resume(),/already in use/);
+await admin("update subscriptions set applied_credit=0,user_id=null where id='"+uuid(99)+"'");
+await who(2);assert.equal((await resume([8],117))[0].n,1);
+await assert.rejects(resume([8],117),/Schedule changed/);
+assert.equal((await resume([15],117))[0].n,1);
+assert.equal((await q('select sum(credit_reversed)::text reversed from plan_resumes'))[0].reversed,'234.00');
+await who(4);assert.equal((await q('select * from plan_resumes')).length,0);
+await who(1);assert.equal((await q('select * from plan_resumes')).length,2);
+console.log('PASS weekly vacation pause, owner switch, isolated customer access, partial resume, stale previews, spent credit rollback and audit');
 const ledger=async()=>q('select * from bottle_register order by delivery_date');
 const movement=(key,order,action,units,method,issued=0,returned=0,refunded=0,rate=1250)=>
  q("select public.log_bottles($1,$2,$3,$4,$5,$6,$7,$8,$9) as id",[uuid(key),order,action,units,method,rate,issued,returned,refunded]);

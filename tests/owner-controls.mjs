@@ -121,3 +121,15 @@ await admin("select 1");await assert.rejects(run("update orders set status='acce
 assert.equal((await q("select count(*)::int n from orders where id in ($1,$2,$3,$4)",[initial,promo,first,second]))[0].n,4);
 console.log("PASS isolated database: default preservation, owner-only controls/history, stale revisions, one-time and plan gates, idempotency, coupon preservation, loyalty promises/redemption, payment validation, public notice, emergency close and no reopening bypass");
 await db.close();
+
+// The vacation preview uses the same cumulative rounding as plan_progress.
+const {vacationDates}=await import('../plan-billing.js');
+for(const [step,n] of [[1,7],[1,30],[2,15],[7,5],[7,13]]){
+ const plan={start_date:'2030-01-01',end_date:'2030-03-31',price:98.02,applied_credit:1.99,interval_days:step,deliveries:n,skipped_days:[1+step]};
+ const preview=(resume,day='2029-12-31')=>vacationDates(plan,plan.start_date,plan.end_date,resume,day);
+ assert.equal(preview(false).credit+preview(true).credit,10001);
+ assert.equal(preview(false).picked.length,n-1);
+ assert.equal(preview(false,'2030-01-01').picked.length,n-2);
+ assert.deepEqual(preview(true).picked.map(x=>x.day),[1+step]);
+}
+console.log('PASS vacation credit allocation to the last paise for daily, alternate-day and weekly plans');

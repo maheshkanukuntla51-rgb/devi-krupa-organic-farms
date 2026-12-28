@@ -1,17 +1,23 @@
 # January 1, 2027 launch priorities
 
-Target: controlled launch on January 1, subject to verified readiness. This plan does not certify implementation.
+January 1 remains a target pending launch checks. January 4 is the handover target.
+
+## December 29 progress
+
+- The GitHub Pages preview includes Family Essentials, product disclosures and labels, bottle deposits and Fresh Harvest. Database tests used isolated customer and payment fixtures. No real deposits or orders were created.
+- The vacation preview and early-return control are covered by the schedule, credit and mobile tests. Verify the deployed switch before enabling it.
+- No eligible pack was ready for ordering when checked. Configure actual prices, availability and inventory. No payment method was enabled, and no delivery staff account was assigned. Confirm the required licence records and complete the hosting, security and recovery checks before business launch.
 
 ## P0 — launch blockers
 - Check the English and Telugu disclosure in About, the catalogue and footer. Verify any organic claim against a current product certificate before publication.
-- Verify current repository and deployed database; finish weekly family bundles including mobile editor.
+- Configure real family boxes only after stock and pack prices are confirmed. Verify the customer checkout on the production host.
 - Verify authentication, owner/staff permissions, catalogue pricing and stock, delivery coverage, order and subscription flows, manual payments, invoices and dispatch.
 - Verify owner emergency controls, essential error monitoring, backup and tested recovery, mobile and desktop security checks.
 - Configure Netlify, owner-purchased domain devikrupaorganicfarm.in, HTTPS and authentication redirects.
 - Keep ordering closed until owner approval and all critical checks pass.
 
 ## P1 — finish early where safe
-- Bottle deposits, fresh harvest, suppliers, purchases, expiry/wastage, vacation mode and emergency extra milk.
+- Emergency extra milk, suppliers, purchases and expiry and wastage management.
 - Keep incomplete optional features disabled.
 
 ## P2 — remaining upgrades, no scope removed

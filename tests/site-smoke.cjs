@@ -534,7 +534,7 @@ test("review and renewal reuse approval and never charge on registration",()=>{
  assert.match(checkout,/sourceLines/);
  assert.match(account,/s\.trial_reminder/);
  assert.match(account,/checkout\.html\?renew=/);
- assert.match(account,/showPlans\(subs,subscriptionOpen,user.id,balance\)/);
+ assert.match(account,/showPlans\(subs,subscriptionOpen,user\.id,balance,resumeAllowed\)/);
  assert.doesNotMatch(read("register.html"),/request_prepaid_plan/);
  assert.match(read("scripts/build-store.cjs"),/"plan-billing"/);
  assert.match(read("payment-app.js"),/plan\.invoice_id!==id/);
@@ -577,6 +577,8 @@ test("launch requires an explicit fee and limits quick saves to stock and delive
 test("future breaks and credit are billed separately from occasional purchases",()=>{
  const checkout=read("checkout-app.js"),account=read("account.html"),owner=read("owner-app.js");
  assert.match(account,/rpc\("pause_deliveries"/);
+ assert.match(account,/rpc\("resume_deliveries"/);
+ assert.match(account,/resumeAllowed=settings.vacation_resume_enabled===true/);
  assert.match(account,/s\.renewal_reminder/);
  assert.match(account,/s\.skipped_days\.includes/);
  assert.match(checkout,/applied=recurring\?Math.min\(q.total,creditPaise\):0/);
@@ -877,7 +879,7 @@ test("customer UI honours control gates without removing existing bills or rewar
  assert.match(checkout,/settings.one_time_requests_enabled===false/);
  assert.match(checkout,/settings.subscription_requests_enabled===false/);
  assert.match(checkout,/settings.coupons_enabled===false/);
- assert.match(account,/showPlans\(subs,subscriptionOpen,user.id,balance\)/);
+ assert.match(account,/showPlans\(subs,subscriptionOpen,user\.id,balance,resumeAllowed\)/);
  assert.match(plan,/earned:settings.loyalty_earning_enabled!==false/);
  assert.match(plan,/const used=Math.min\(net,Math.max\(0,balance\)\)/);
  assert.match(core,/box.textContent=value/);

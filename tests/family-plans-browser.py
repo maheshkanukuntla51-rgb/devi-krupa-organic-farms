@@ -11,7 +11,7 @@ base=f'http://127.0.0.1:{server.server_address[1]}/'
 stub=r"""
 export const createClient=()=>{
  const role=localStorage.role||'customer',user={id:role,email:role+'@example.test'};
- const conf=()=>({id:1,bottles_enabled:!!localStorage.bottles,bottle_rate_paise:Number(localStorage.rate||0),ordering_open:!localStorage.closed,family_essentials_enabled:!!localStorage.master,registration_open:true,
+ const conf=()=>({id:1,vacation_resume_enabled:!!localStorage.allowResume,bottles_enabled:!!localStorage.bottles,bottle_rate_paise:Number(localStorage.rate||0),ordering_open:!localStorage.closed,family_essentials_enabled:!!localStorage.master,registration_open:true,
  catalogue_revision:'R',combos_enabled:false,monthly_discount_pct:10,quarterly_discount_pct:15,
  delivery_fee:5,delivery_slots:['6:00 AM - 9:00 AM'],delivery_slot_minutes:60,plan_delivery_start:'06:00',plan_delivery_end:'09:00'});
  const ids=[1,2,3].map(i=>'00000000-0000-4000-8000-00000000000'+i);
@@ -22,17 +22,20 @@ export const createClient=()=>{
  const log=()=>JSON.parse(localStorage.log||'[]');
  const count=k=>log().filter(x=>x.action===k).reduce((a,x)=>a+x.units,0);
  const register=()=>({order_id:ids[0],delivery_date:'2030-02-01',user_id:'customer',bottle_rate_paise:1250,packs:2,issued:count("issue"),returned:count("return"),refunded:count("refund")});
- const prior={id:ids[2],user_id:role,invoice_id:ids[0],start_date:"2030-01-01",end_date:"2030-01-30",price:765,payment_status:'verified',interval_days:7,deliveries:5,plan:'monthly30',family_id:boxes()[0]?.id,family_label:"Breakfast box",family_telugu:"అల్పాహార బుట్ట",phase:'scheduled',skipped_days:[]};
+ const prior={id:ids[2],user_id:role,invoice_id:ids[0],start_date:"2030-01-01",end_date:"2030-01-30",price:765,payment_status:'verified',interval_days:7,deliveries:5,plan:'monthly30',family_id:boxes()[0]?.id,family_label:"Breakfast box",family_telugu:"అల్పాహార బుట్ట",phase:'scheduled',skipped_days:JSON.parse(localStorage.skipDays||"[]"),applied_credit:0,credited_deliveries:0,earned_credit:0,delivered_count:0};
  return {auth:{getUser:async()=>({data:{user:role==='guest'?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({daily_harvest:[JSON.parse(localStorage.harvest||'{"id":1,"enabled":false,"revision":"first","harvest_day":"","product_ids":[]}')],bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
+  const data=({plan_balances:[{user_id:user.id,available_credit:localStorage.spent?0:prior.skipped_days.length*153,available_reward:0}],daily_harvest:[JSON.parse(localStorage.harvest||'{"id":1,"enabled":false,"revision":"first","harvest_day":"","product_ids":[]}')],bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
   let add,patch;
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},
    update(v){patch=v;return o},insert(v){add=v;return o},
    maybeSingle(){
     if(add||patch){
      if(role!=='owner')throw Error('owner only');
-     if(table==='daily_harvest'&&o.data.length){
+     if(table==='settings'&&o.data.length&&'vacation_resume_enabled' in patch){
+      localStorage.allowResume=patch.vacation_resume_enabled?"1":"";
+      o.data=[conf()];
+     }else if(table==='daily_harvest'&&o.data.length){
       o.data=[{id:1,...patch,revision:crypto.randomUUID()}];localStorage.harvest=JSON.stringify(o.data[0])
      }else if(table==='settings'&&o.data.length&&'bottles_enabled' in patch){
       if(patch.bottles_enabled)localStorage.bottles=1;else delete localStorage.bottles;
@@ -52,6 +55,14 @@ export const createClient=()=>{
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(k,a){
+  if(k==='pause_deliveries'){
+   if(a.p_from!=='2030-01-08'||a.p_to!=='2030-01-15')throw Error('wrong vacation range');
+   localStorage.skipDays='[8,15]';return {data:2}
+  }
+  if(k==='resume_deliveries'){
+   if(a.p_days.join()!=="8"||a.p_expected_credit!==153)throw Error('wrong restored days or credit');
+   localStorage.skipDays='[15]';return {data:1}
+  }
   if(k==='log_bottles'){
    if(role!=='owner'||a.p_rate!==1250)throw Error('inconsistent rate or role');
    const all=log();all.unshift({id:a.p_key,action:a.p_action,order_id:a.p_order,method:a.p_method,units:a.p_units,unit_paise:a.p_rate,user_id:'customer',recorded_at:new Date().toISOString()});
@@ -111,6 +122,8 @@ with sync_playwright() as pw:
   q('#bottleAction').select_option('refund');q('#bottleMethod').select_option('cash');q('#bottleEntry button').click()
   has('#bottleLog','Refund paid');has('#bottleSummary','₹0 due back');fits()
   q('#bottlesEnabled').check();q('#bottleConfig button').click();has('#bottleSummary','Enabled')
+  q('[data-tab="settings"]').click();has('#resumeStatus','Early returns off')
+  q('#allowResume').click();has('#resumeStatus','Early returns enabled')
   role('customer');go('account.html')
   has('#myBottles','₹12.5')
   q('#myBottles summary').click();has('#myBottles','Refund paid')
@@ -167,6 +180,21 @@ with sync_playwright() as pw:
   assert page.evaluate('localStorage.dko_order_basket_v1')==basket
   page.evaluate('localStorage.renew=1');go('checkout.html?renew=00000000-0000-4000-8000-000000000003')
   has('#finalBill','₹765');assert q('#orderDate').get_attribute('min')=='2030-02-05'
+  go('account.html')
+  q('[data-vacation-title]').click()
+  q('[data-pause] input[name=first]').fill('2030-01-08')
+  q('[data-pause] input[name=last]').fill('2030-01-15')
+  has('[data-vacation-preview]','₹306');has('[data-vacation-preview]','2030-01-22')
+  q('#language').select_option('te');has('[data-vacation-preview]','క్రెడిట్');fits();q('#language').select_option('en')
+  q('[data-pause] button[type=submit]').click();has('#message','Deliveries skipped')
+  page.evaluate('localStorage.spent=1');page.reload()
+  q('[data-vacation-title]').click();q('[data-pause] select').select_option('resume')
+  has('[data-vacation-preview]','insufficient');assert q('[data-pause] button[type=submit]').is_disabled()
+  page.evaluate('delete localStorage.spent');page.reload()
+  q('[data-vacation-title]').click();q('[data-pause] select').select_option('resume')
+  has('[data-vacation-preview]','₹153')
+  q('[data-pause] button[type=submit]').click();has('#message','Deliveries restored')
+  assert page.evaluate("localStorage.skipDays")=='[15]'
   page.set_viewport_size({'width':1330,'height':880});fits()
   page.evaluate('localStorage.milk=15');go('index.html#family')
   q('[data-family-plan]').wait_for();q('[data-term=quarterly90]').click()
@@ -175,7 +203,7 @@ with sync_playwright() as pw:
   role('customer');go(link);has('#checkoutLoading','paused')
   go('owner.html#family');has('#loading','Restricted access');assert not q('#familyEditor').is_visible()
   assert not errors,errors
-  print('PASS bottle register, partial returns, deposit notice and refund history, weekly boxes, templates, private drafts, public switch, stock, pricing, checkout isolation, dates, renewals and access')
+  print('PASS vacation preview, early return, spent credit block, bottle register, partial returns, deposit notice and refund history, weekly boxes, templates, private drafts, public switch, stock, pricing, checkout isolation, dates, renewals and access')
  finally:
   if errors:print(errors)
   browser.close()

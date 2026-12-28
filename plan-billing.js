@@ -101,3 +101,27 @@ export function orderExtras(plan,prefs,day,optIn=false){
  const donation=optIn&&prefs.donation_enabled===true?amount(prefs.donation_amount):0;
  return {handling,surge,donation};
 }
+
+// Match plan_progress: allocate the rounded cumulative credit, then take differences.
+export function vacationDates(plan,first,last,resume,today){
+ const n=Number(plan.deliveries),net=Math.round((Number(plan.price)+Number(plan.applied_credit||0))*100);
+ const interval=Number(plan.interval_days);
+ if(!Number.isInteger(n)||n<1||n>90||![1,2,7].includes(interval)||!Number.isSafeInteger(net)||net<0)throw Error("Check the current subscription.");
+ const cumulative=i=>Number((BigInt(net)*BigInt(i)*2n+BigInt(n))/(BigInt(n)*2n));
+ const past=new Set(plan.skipped_days||[]),eligible=[],picked=[];
+ let credit=0,next=null;
+ for(let i=0;i<n;i++){
+  const day=1+i*interval,date=shiftDate(plan.start_date,day-1);
+  if(date<=today||date>plan.end_date)continue;
+  const skipped=past.has(day);
+  if(skipped===resume){
+   eligible.push(date);
+   if(date>=first&&date<=last){
+    picked.push({date,day});
+    credit+=cumulative(i+1)-cumulative(i);
+   }
+  }
+  if(!skipped&&date>last&&!next)next=date;
+ }
+ return {eligible,picked,credit,next};
+}

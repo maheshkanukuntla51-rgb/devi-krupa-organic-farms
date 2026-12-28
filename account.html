@@ -90,7 +90,7 @@ import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 let closeChat;
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,showMaintenanceNotice,todayIndia} from "./farm-core.js";
-import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261228b";
+import {plans,shiftDate,couponLabel,vacationDates} from "./plan-billing.js?v=20261229d";
 const next=new URLSearchParams(location.search).get("next");
 // Keep confirmation links on the deployed website; localhost is not a public login URL.
 import {isStoreHost,storeOrigin,storeIsOpen} from "./store-host.js";
@@ -184,17 +184,80 @@ function explainReturn(kind,user){
   }
  }
 }
-function vacationForm(s) {
+function vacationForm(s,resumeAllowed){
  const tomorrow=shiftDate(todayIndia(),1),min=s.start_date>tomorrow?s.start_date:tomorrow;
  if(!isStoreHost()||!s.invoice_id||s.payment_status!=="verified"||!["active","paused","scheduled"].includes(s.phase)||min>s.end_date)return "";
- return '<details><summary>Skip deliveries while away</summary><form class="form" data-pause="'+esc(s.id)+'">'+
- '<p>Choose future dates within this plan. Skipped visits become credit for a new subscription bill. Deliveries resume on the next scheduled date after your break. Confirmed skips cannot be undone here.</p>'+
- '<label class="field">Away from<input type="date" name="first" min="'+esc(min)+'" max="'+esc(s.end_date)+'" required></label>'+
- '<label class="field">Through this date<input type="date" name="last" min="'+esc(min)+'" max="'+esc(s.end_date)+'" required></label>'+
- '<button class="button secondary" type="submit">Review skipped dates</button></form></details>';
+ const skip=vacationDates(s,min,s.end_date,false,todayIndia()).eligible.length;
+ const resume=resumeAllowed&&vacationDates(s,min,s.end_date,true,todayIndia()).eligible.length;
+ if(!skip&&!resume)return "";
+ return '<details data-no-translate><summary data-vacation-title></summary><form class="form" data-pause="'+esc(s.id)+'">'+
+  '<label class="field"><span data-vacation-mode></span><select name="mode">'+(skip?'<option value="skip"></option>':'')+(resume?'<option value="resume"></option>':'')+'</select></label>'+
+  '<div class="rule-pair"><label class="field"><span data-from></span><input type="date" name="first" min="'+esc(min)+'" max="'+esc(s.end_date)+'" required></label>'+
+  '<label class="field"><span data-through></span><input type="date" name="last" min="'+esc(min)+'" max="'+esc(s.end_date)+'" required></label></div>'+
+  '<button class="button secondary" type="button" data-next></button>'+
+  '<div class="notice" data-vacation-preview aria-live="polite"></div><button class="button" type="submit"></button></form></details>';
+}
+const vacationText=(en,te,hi)=>document.documentElement.lang==="te"?te:document.documentElement.lang==="hi"?hi:en;
+function attachVacation(form,s,balance){
+ const t=vacationText,get=selector=>form.querySelector(selector),mode=form.elements.mode,first=form.elements.first,last=form.elements.last;
+ const submit=get('[type="submit"]'),preview=get("[data-vacation-preview]");
+ let busy=false;
+ function update(reset=false){
+  const resume=mode.value==="resume",today=todayIndia();
+  const {eligible}=vacationDates(s,today,s.end_date,resume,today);
+  form.parentElement.querySelector("summary").textContent=t("Vacation mode · manage deliveries","సెలవుల్లో డెలివరీల నిర్వహణ","छुट्टी के दौरान डिलीवरी");
+  get("[data-vacation-mode]").textContent=t("Change schedule","షెడ్యూల్ మార్చండి","समय बदलें");
+  for(const o of mode.options)o.textContent=o.value==="resume"?t("Resume skipped deliveries","నిలిపిన డెలివరీలు పునఃప్రారంభించండి","रुकी डिलीवरी फिर शुरू करें"):t("Skip deliveries while away","డెలివరీలు తాత్కాలికంగా ఆపండి","डिलीवरी रोकें");
+  get("[data-from]").textContent=t("From","నుంచి","से");
+  get("[data-through]").textContent=t("Through (inclusive)","వరకు (ఆ రోజుతో సహా)","तक (इस दिन सहित)");
+  get("[data-next]").textContent=t("Select next eligible date","తదుపరి అర్హమైన తేదీ","अगली उपलब्ध तारीख");
+  if(reset)first.value=last.value=eligible[0]||"";
+  submit.disabled=true;
+  submit.textContent=resume?t("Review early return","పునఃప్రారంభం సమీక్షించండి","वापसी की समीक्षा करें"):t("Review skipped dates","తేదీలు సమీక్షించండి","तारीखें जाँचें");
+  const result=vacationDates(s,first.value,last.value,resume,today);
+  const {picked,credit,next}=result;
+  if(!first.value||!last.value||first.value>last.value||!first.validity.valid||!last.validity.valid||!picked.length){
+   preview.textContent=t("No eligible future deliveries in these dates.","ఈ తేదీలలో అర్హమైన డెలివరీలు లేవు.","इन तारीखों में कोई योग्य डिलीवरी नहीं है।");return;
+  }
+  const dates=picked.map(x=>x.date).join(", ");
+  const amount=money(credit/100);
+  const insufficient=resume&&(balance.error||balance.data?.available_credit==null||Math.round(Number(balance.data.available_credit)*100)<credit);
+  const impact=resume?t("Delivery credit used to restore these dates","ఈ తేదీలకు ఉపయోగించే క్రెడిట్","इन तारीखों के लिए उपयोग होने वाला क्रेडिट"):t("Estimated credit for a future plan","తదుపరి ప్లాన్ కోసం అంచనా క్రెడిట్","अगले प्लान का अनुमानित क्रेडिट");
+  const after=resume?picked[0].date:next;
+  const follow=after?t("Next delivery from this break","విరామం తర్వాత డెలివరీ","विराम के बाद डिलीवरी")+" · "+after:
+   t("No later deliveries in this term.","ఈ ప్లాన్‌లో ఇంకా డెలివరీలు లేవు.","इस प्लान में आगे कोई डिलीवरी नहीं है।");
+  preview.textContent=picked.length+" "+t("deliveries","డెలివరీలు","डिलीवरी")+" · "+dates+" · "+impact+" "+amount+". "+follow+".";
+  if(insufficient)preview.textContent+=" "+t("Available credit is insufficient or could not be verified.","అందుబాటులో ఉన్న క్రెడిట్ సరిపోదు లేదా నిర్ధారించలేకపోయాం.","उपलब्ध क्रेडिट कम है या सत्यापित नहीं हो सका।");
+  submit.disabled=!!insufficient||busy;
+  return result;
+ }
+ get("[data-next]").onclick=()=>update(true);
+ mode.onchange=()=>update(true);
+ first.onchange=()=>{if(first.value>last.value)last.value=first.value;update();};
+ first.oninput=last.oninput=last.onchange=()=>update();
+ form.addEventListener("vacation-language",()=>update());
+ update(true);
+ form.onsubmit=async e=>{
+  e.preventDefault();if(busy)return;
+  const result=update();if(!result||submit.disabled)return;
+  const resume=mode.value==="resume",expected=result.picked.length;
+  const prompt=resume?t("Restore these deliveries and use the credit shown?","చూపిన క్రెడిట్‌తో డెలివరీలను తిరిగి ప్రారంభించాలా?","दिखाए गए क्रेडिट से डिलीवरी शुरू करें?"):
+   t("Skip these deliveries? Credit can be used on a later plan. Restoring dates depends on the farm setting and available credit.","ఈ డెలివరీలను ఆపాలా? క్రెడిట్‌ను తరువాతి ప్లాన్‌కు వాడవచ్చు. మళ్లీ ప్రారంభించడానికి అనుమతి, క్రెడిట్ అవసరం.","ये डिलीवरी रोकें? क्रेडिट अगले प्लान में लगेगा। वापसी के लिए अनुमति और क्रेडिट ज़रूरी हैं।");
+  if(!confirm(preview.textContent+"\n\n"+prompt))return;
+  busy=true;submit.disabled=true;
+  try{
+   const r=resume?await supabase.rpc("resume_deliveries",{p_plan:s.id,p_days:result.picked.map(x=>x.day),p_expected_credit:result.credit/100}):
+    await supabase.rpc("pause_deliveries",{p_plan:s.id,p_from:first.value,p_to:last.value});
+   if(r.error)throw r.error;
+   await show();
+   const done=resume?t("Deliveries restored","డెలివరీలు పునఃప్రారంభించాం","डिलीवरी बहाल हुईं"):t("Deliveries skipped","డెలివరీలు నిలిపాం","डिलीवरी रोकी गईं");
+   message(done+" · "+r.data+". "+t("Check the updated schedule and credit.","షెడ్యూల్, క్రెడిట్ తనిఖీ చేయండి.","अपडेट किया शेड्यूल और क्रेडिट देखें।"),r.data===expected?"success":"error");
+  }catch(ex){message(err(ex),"error");}finally{busy=false;update();}
+ };
 }
 let currentOffers=[];
 window.addEventListener("farm:language",()=>{
+ for(const f of document.querySelectorAll("[data-pause]"))f.dispatchEvent(new Event("vacation-language"));
  const div=$("#accountCampaigns");if(div)div.innerHTML=campaignCards(currentOffers);
 });
 async function showOffers(settings,balance){
@@ -216,7 +279,7 @@ async function showOffers(settings,balance){
  $("#offerDetails").innerHTML=items.join("");
  $("#myOffers").classList.toggle("hide",items.length===0);
 }
-function showPlans(result,open,userId,balance){
+function showPlans(result,open,userId,balance,resumeAllowed){
  const credit=$("#planBalance");
  credit.classList.toggle("hide",!result.data?.length&&!balance.error);
  credit.textContent=balance.error?"Unable to check credit. Refresh before renewing.":"Unused delivery credit for your next plan · "+money(balance.data?.available_credit||0);
@@ -234,26 +297,9 @@ function showPlans(result,open,userId,balance){
    (s.reward_used>0&&s.phase!=="ended"?'<p>Loyalty reward applied · '+esc(money(s.reward_used))+'</p>':"")+
    (s.reward_on_verification>0&&s.phase!=="ended"?'<p>'+(s.payment_status==="verified"?'Loyalty reward earned':'Reward after verification')+' · '+esc(money(s.reward_on_verification))+'</p>':"")+
    (s.payment_status==="verified"?'<p>'+esc(s.delivered_count)+' delivered · '+esc(s.credited_deliveries)+' credited · '+esc(money(s.earned_credit))+' earned</p>':"")+reminder+
-   '<div class="actions">'+bill+renew+'</div>'+progress+vacationForm(s)+'</article>';
+   '<div class="actions">'+bill+renew+'</div>'+progress+vacationForm(s,resumeAllowed)+'</article>';
  }).join("")||'<p class="muted">No plan requested. A saved registration does not start a subscription.</p>';
- for(const form of box.querySelectorAll("[data-pause]"))form.addEventListener("submit",async e=>{
-  e.preventDefault();
-  const s=rows.find(s=>s.id===form.dataset.pause),first=form.elements.first.value,last=form.elements.last.value;
-  const dates=[];
-  for(let i=0;i<s.deliveries;i++){
-   const day=1+i*s.interval_days,date=shiftDate(s.start_date,day-1);
-   if(date>=first&&date<=last&&!s.skipped_days.includes(day))dates.push(date);
-  }
-  if(!dates.length){message("No remaining deliveries in this range. Review your schedule.","error");return;}
-  if(!confirm("Skip "+dates.length+" deliveries from "+readableDate(dates[0])+" through "+readableDate(dates.at(-1))+"? Their value will carry forward. This cannot be undone here."))return;
-  const btn=form.querySelector("button");setBusy(btn,true);
-  try{
-   const r=await supabase.rpc("pause_deliveries",{p_plan:s.id,p_from:first,p_to:last});
-   if(r.error)throw r.error;
-   await show();
-   message(r.data+" deliveries skipped. Your updated plan credit is shown in My Account.");
-  }catch(e){message(err(e),"error");}finally{setBusy(btn,false);}
- });
+ for(const form of box.querySelectorAll("[data-pause]"))attachVacation(form,rows.find(s=>s.id===form.dataset.pause),balance);
  for(const panel of box.querySelectorAll("[data-progress]"))panel.addEventListener("toggle",async()=>{
   if(!panel.open)return;
   const target=panel.querySelector("div");target.textContent="Loading deliveries…";
@@ -325,8 +371,8 @@ else {
  $("#orders").querySelectorAll("[data-my-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.myProof)}catch(e){message(err(e),"error")}}));
 }
 closeChat?.();startInbox(user.id);billHistory(user.id);
-let open=false,subscriptionOpen=false;
-try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;closeChat=mountWhatsApp($("#farmChat"),settings,readSettings);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
+let open=false,subscriptionOpen=false,resumeAllowed=false;
+try{const settings=await readSettings();showMaintenanceNotice(settings);resumeAllowed=settings.vacation_resume_enabled===true;open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;closeChat=mountWhatsApp($("#farmChat"),settings,readSettings);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
 const last=(orders.data||[]).find(o=>!o.subscription_id&&!o.plan_day&&o.status==="delivered");
 if(last){const button=document.createElement("button");button.type="button";button.className="button secondary";button.id="repeatLast";button.textContent="Repeat last delivered order";$("#ordersIntro").after(button);
 button.addEventListener("click",async()=>{button.disabled=true;try{
@@ -341,7 +387,7 @@ localStorage.setItem("dko_order_basket_v1",JSON.stringify(rows.map(x=>({variant_
 }catch(e){message(err(e),"error");}finally{button.disabled=false;}});
 }}
 $("#ordersIntro").textContent=open?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
-showPlans(subs,subscriptionOpen,user.id,balance);
+showPlans(subs,subscriptionOpen,user.id,balance,resumeAllowed);
 await showSavedInterest(user.id,open);
 if(!next&&location.hash==="#updates")$("#updates").scrollIntoView({block:"start"});
 goNext();

@@ -7,7 +7,7 @@ import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
-import {initControls,refreshControls} from "./owner-controls.js?v=20261229c";
+import {initControls,refreshControls} from "./owner-controls.js?v=20261229d";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261228c";
 import {orderLinks} from "./billing.js?v=20261228c";
@@ -228,7 +228,27 @@ async function saveProduct(e){
  }finally{setBusy(btn,false);}
 }
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
-function formSettings(s){formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
+function vacationControls(s){
+ const button=S("allowResume"),status=S("resumeStatus");
+ if(typeof s.vacation_resume_enabled!=="boolean"){
+  button.disabled=true;status.textContent="Early-return settings could not be loaded.";return;
+ }
+ const was=s.vacation_resume_enabled;
+ button.disabled=false;
+ button.textContent=was?"Pause early returns":"Allow early returns";
+ status.textContent=was?"Early returns enabled. Only verified future dates with enough credit can be restored.":"Early returns off. Vacation skips and existing credits remain available.";
+ button.onclick=async()=>{
+  if(!confirm(was?"Pause new early returns? Existing dates and credits stay unchanged.":"Allow customers to restore future skipped deliveries using available credit?"))return;
+  button.disabled=true;
+  try{
+   const {data,error}=await supabase.from("settings").update({vacation_resume_enabled:!was}).eq("id",1).eq("vacation_resume_enabled",was).select("vacation_resume_enabled").maybeSingle();
+   if(error||data?.vacation_resume_enabled!==!was)throw Error("Could not verify the saved setting.");
+   s.vacation_resume_enabled=!was;
+   vacationControls(s);
+  }catch{status.textContent="Refresh Owner Desk to check the latest setting before trying again.";}
+ };
+}
+function formSettings(s){vacationControls(s);formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 
 const LOGO_BUCKET="product-images";
 const LOGO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/product-images/branding/";
@@ -755,7 +775,7 @@ function renderOrders(){
 async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
  void refreshDocumentAlert();
  void startSupport(user.id,true);
- if(["#whatsapp","#settings"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
+ if(["#whatsapp","#settings","#vacation"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();
  if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();
  if(location.hash==="#harvest")document.querySelector('[data-tab="harvest"]').click();

@@ -1,6 +1,7 @@
+import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228e";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261228d";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
-import {initControls,refreshControls} from "./owner-controls.js?v=20261228c";
+import {initControls,refreshControls} from "./owner-controls.js?v=20261228e";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261228c";
 import {orderLinks} from "./billing.js?v=20261228c";
@@ -543,7 +544,7 @@ function exportCSV(){
  a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-let orderPayments=[],orderProfiles=[],orderLines=[],issuedInstructions=[],orderBusy=false;
+let orderPayments=[],orderProfiles=[],orderLines=[],issuedInstructions=[],orderGifts=[],orderBusy=false;
 const assignmentStates=["accepted","payment_verified","assigned","not_delivered"];
 const deliveryStatus=s=>String(s||"").replaceAll("_"," ");
 const personName=p=>p?[p.first_name,p.last_name].filter(Boolean).join(" ")||p.email||p.id.slice(0,8):"Unknown account";
@@ -553,7 +554,7 @@ async function loadOrders(){
  if(orderBusy)return;orderBusy=true;S("loadOrders").disabled=true;
  S("cashHandover").classList.add("hide");S("cashHandover").replaceChildren();
  S("ordersTable").textContent="Loading orders…";
- try{const [a,b,vs,rs,ps,ls,is,progress]=await Promise.all([
+ try{const [a,b,vs,rs,ps,ls,is,progress,gifts]=await Promise.all([
  orderRows(()=>supabase.from("orders").select("*").order("created_at",{ascending:false}).order("id")),
  orderRows(()=>supabase.from("payments").select("*").order("id")),
  orderRows(()=>supabase.from("vehicles").select("*").order("plate_number").order("id")),
@@ -561,8 +562,9 @@ async function loadOrders(){
  orderRows(()=>supabase.from("profiles").select("id,email,first_name,last_name,phone").order("id")),
  orderRows(()=>supabase.from("order_items").select("id,order_id,product_name,size,quantity,unit_price,line_total").order("id")),
  orderRows(()=>supabase.from("order_payment_instructions").select("order_id,method,account_holder,bank_name,account_number,ifsc,upi_id").order("order_id")),
- orderRows(()=>supabase.from("plan_progress").select("*").order("id"))
- ]);planMap=new Map(progress.map(s=>[s.id,s]));orders=a;orderPayments=b;vehicles=vs;drivers=rs;orderProfiles=ps;orderLines=ls;issuedInstructions=is;drawCashHandover();renderOrders();
+ orderRows(()=>supabase.from("plan_progress").select("*").order("id")),
+ orderRows(()=>supabase.from("reward_awards").select("id,source,label,fulfillment_order,fulfilled_at").eq("kind","gift").order("id")).catch(()=>[])
+ ]);planMap=new Map(progress.map(s=>[s.id,s]));orders=a;orderPayments=b;vehicles=vs;drivers=rs;orderProfiles=ps;orderLines=ls;issuedInstructions=is;orderGifts=gifts;drawCashHandover();renderOrders();
  }catch(e){orders=[];orderPayments=[];S("ordersTable").textContent="Unable to load orders. Refresh to try again.";S("orderMetrics").textContent="";S("orderCount").textContent="";message(err(e),"error");}
  finally{orderBusy=false;S("loadOrders").disabled=false;}
 }
@@ -628,7 +630,7 @@ function renderOrders(){
  const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+(included?"":" · "+esc(money(l.line_total)))+'</p>').join("");
  const receipts=pay.map(x=>'<div class="payment-receipt-entry"><p><b>'+esc(money(x.amount))+'</b> · '+esc(x.status==="unverified"?"Awaiting review":deliveryStatus(x.status))+'</p><p class="muted sm">'+(x.method==="cash"?"Cash on delivery":"Ref: "+esc(x.reference||"Not supplied"))+'</p>'+(x.review_note?'<p class="muted sm">'+esc(x.review_note)+'</p>':"")+(x.proof_path?'<button class="button secondary" data-payment-proof="'+esc(x.proof_path)+'">View receipt</button>':"")+'</div>').join("");
  const receiving=issued?'<p class="muted sm">Issued to: '+esc(issued.account_holder)+' · '+esc(issued.method==="manual_upi"?issued.upi_id:(issued.bank_name||"")+" ••••"+String(issued.account_number||"").slice(-4))+'</p>':"";
- return '<tr><td><strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p>'+[['Handling',o.handling_fee],['Surge',o.surge_fee],['Voluntary contribution',o.donation_amount]].filter(([,v])=>Number(v)>0).map(([label,v])=>'<p class="muted sm">'+label+': '+esc(money(v))+'</p>').join('')+'</td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(cashDue(o)&&o.status==="delivered"?"Cash with driver":deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
+ return '<tr><td><strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+orderGifts.filter(g=>g.fulfillment_order===o.id).map(g=>'<p class="notice">Free gift: '+esc(g.label)+(g.fulfilled_at?" · handed over":" · reserved")+'</p>').join("")+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p>'+[['Handling',o.handling_fee],['Surge',o.surge_fee],['Voluntary contribution',o.donation_amount]].filter(([,v])=>Number(v)>0).map(([label,v])=>'<p class="muted sm">'+label+': '+esc(money(v))+'</p>').join('')+'</td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(cashDue(o)&&o.status==="delivered"?"Cash with driver":deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
  }).join("")+'</tbody></table>':'<p class="muted">'+(orders.length?"No orders match your filters.":"No customer orders yet.")+'</p>';
  const table=S("ordersTable");
  table.querySelectorAll("[data-payment-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("payment-proofs",b.dataset.paymentProof)}catch(e){message(err(e),"error")}}));
@@ -649,12 +651,13 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#reports")document.querySelector('[data-tab="reports"]').click();
  if(location.hash==="#dispatch")document.querySelector('[data-tab="dispatch"]').click();
  if(location.hash==="#area")document.querySelector('[data-tab="area"]').click();
+ if(location.hash==="#advanced-rewards")document.querySelector('[data-tab="advanced-rewards"]').click();
  if(location.hash==="#rewards")document.querySelector('[data-tab="rewards"]').click();
  if(location.hash==="#delivery")document.querySelector('[data-tab="delivery"]').click();
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
  await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
-S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
+S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="advanced-rewards")await refreshAdvancedRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);
 S("registrationSearch").addEventListener("input",renderRegistrations);
@@ -713,4 +716,4 @@ initLaunch((id,snapshot)=>{
  syncQuickFee(fee);
 });
 S("paymentToLaunch").addEventListener("click",()=>document.querySelector('[data-tab="launch"]').click());
-initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();
+S("openAdvancedRewards").onclick=()=>document.querySelector('[data-tab="advanced-rewards"]').click();initAdvancedRewards();initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();

@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -914,6 +914,25 @@ test("expiry classifications and public certificate rules fail closed",()=>{
  assert.equal(publicCertificate(row,"2026-12-29"),null);
  assert.equal(publicCertificate({...row,copy_path:"private/"+id+".png"},today).copy,null);
  assert.equal(publicCertificate({...row,copy_path:"https://example.test/certificate.png"},today).copy,null);
+});
+test("weighted wheel renders server-selected result, with no browser-side draw",()=>{
+ const code=read("reward-wheel.js").replaceAll("export ","");
+ const wheel=new Function(code+";return {wheelSegments,wheelBackground,winningRotation};")();
+ const x=wheel.wheelSegments([{id:1,weight:2},{id:2,weight:1}]);
+ assert.equal(x[0].end,240);assert.equal(x[1].end,360);
+ for(const seg of x){const rotation=wheel.winningRotation(811,seg);assert.ok(rotation>811);assert.ok(Math.abs((rotation+(seg.start+seg.end)/2)%360)<0.001);}
+ assert.match(wheel.wheelBackground(x),/^conic-gradient/);
+ const client=read("customer-rewards.js");
+ assert.match(client,/spin_customer_reward/);assert.doesNotMatch(client,/Math\.random/);
+ assert.match(client,/today_spin/);assert.match(client,/spinPreview/);
+});
+test("advanced rewards are owner-controlled, single claim, stock limited, and delivery visible",()=>{
+ const sql=read("supabase/migrations/20261228012849_advanced_customer_rewards.sql");
+ for(const key of ["spin_enabled","daily_enabled","membership_enabled","referral_enabled"])assert.match(sql,new RegExp(key+" boolean not null default false"));
+ for(const key of ["reward_spin_once_day","reward_spin_retry","reward_daily_once_qualifier","reward_referral_once","security_invoker","owner_confirm_reward_gift","owner_review_referral"])assert.ok(sql.includes(key),key);
+ assert.match(sql,/remaining=remaining-1/);
+ assert.match(read("delivery-app.js"),/Free gift to include/);
+ assert.match(read("owner-advanced-rewards.js"),/p_revision:config.revision/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

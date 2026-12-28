@@ -4,7 +4,7 @@ import {bindPhoto,proofFor} from "./delivery-photo.js?v=20261227h";
 import {mountAreaDesk} from "./area-desk.js?v=20261227g";
 import {supabase,$,esc,requireRole,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate,todayIndia} from "./farm-core.js";
 
-let currentUser=null,orders=[],customers=new Map(),vehicles=new Map(),items=new Map(),busy=false;
+let currentUser=null,orders=[],customers=new Map(),vehicles=new Map(),items=new Map(),giftItems=new Map(),giftsUnavailable=false,busy=false;
 const active=o=>["assigned","out_for_delivery"].includes(o.status);
 const label=s=>String(s||"").replaceAll("_"," ");
 const name=o=>{const p=customers.get(o.user_id)||{};return [p.first_name,p.last_name].filter(Boolean).join(" ")||"Customer";};
@@ -55,6 +55,7 @@ async function finishDuty(){
   message("Duty finished for today.");await load();
  }catch(e){stale=true;message(err(e),"error");}finally{lock(false);}
 }
+function giftSignature(list){return list.map(g=>[g.id,g.fulfillment_order,g.fulfilled_at].join("|")).sort().join(",");}
 function signature(list){
  return list.map(o=>[o.id,o.status,o.delivery_updated_at].join("|")).sort().join(",");
 }
@@ -64,8 +65,9 @@ async function checkReminders(){
  try{
   const next=await all(()=>supabase.from("dispatch_stops").select("id,status,delivery_updated_at")
    .eq("driver_id",currentUser.id).lte("delivery_date",todayIndia()).order("id"));
+  const gifts=await related("reward_awards","id,fulfillment_order,fulfilled_at","fulfillment_order",orders.map(o=>o.id)).catch(()=>null);
   if(seq!==revision||busy)return;
-  stale=signature(next)!==signature(orders.filter(dueToday));
+  stale=signature(next)!==signature(orders.filter(dueToday))||gifts!==null&&(giftsUnavailable||giftSignature(gifts)!==giftSignature([...giftItems.values()].flat()));
  }catch{if(seq===revision)stale=true;}
  finally{checking=false;if(!busy)showDuty();}
 }
@@ -87,7 +89,7 @@ function render(){
    (cashDue(o)?'<label class="field delivery-cash" hidden>Cash collected (₹)<input type="number" min="0.01" step="0.01" name="cash" inputmode="decimal" autocomplete="off"><small>Collect exactly '+esc(money(o.total_amount))+' before handing over the parcel. If unpaid, choose Not delivered.</small></label>':'')+
    '<div class="field delivery-photo"><label class="field">Parcel photo (required)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><small class="muted">Photograph only the parcel. Keep people and private documents out of the frame. Uploads are resized to fit 5 MB.</small><img data-preview alt="Parcel proof preview" hidden><small data-photo-hint role="status"></small><button type="button" data-retake class="button secondary" hidden>Retake photo</button></div><label class="field delivery-reason">Reason for not delivering<textarea name="reason" maxlength="300" placeholder="For example: customer unavailable"></textarea><small class="muted">Shared with owner and customer. Do not include sensitive information.</small></label><button class="button" type="submit">Save delivery status</button></form>':'<p class="muted">No further updates are available for this delivery.</p>';
   return '<article class="card delivery-card"><div class="delivery-heading"><div><span class="tag">'+state+'</span> '+(o.plan_day?'<span class="tag">Morning plan</span> ':"")+'<span class="tag dispatch-warn hide" data-late="'+id+'">Past slot</span><h2>'+esc(name(o))+'</h2><span class="muted sm">Order '+id.slice(0,8)+'</span></div><div><strong>'+esc(readableDate(o.delivery_date))+'</strong><p>'+esc(o.delivery_slot)+'</p></div></div><div class="delivery-details"><div><b>Address</b><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><b>Customer mobile</b><p>'+esc(p.phone||"Not provided")+'</p></div><div><b>Vehicle</b><p>'+esc(v? v.plate_number+(v.description?" · "+v.description:""):"Not available")+'</p><b>Payment</b><p>'+(
-  cashDue(o)?'<strong>'+(o.status==="delivered"?"Cash collected · awaiting handover":o.status==="not_delivered"?"Cash not collected":"Collect cash at delivery")+' · '+esc(money(o.total_amount))+'</strong>':o.plan_day?"Plan prepaid · day "+esc(o.plan_day):esc(label(o.payment_status))+' · '+esc(money(o.total_amount)))+'</p></div></div><b>Products</b><ul class="delivery-items">'+(lines.map(i=>'<li>'+esc(i.product_name)+' ('+esc(i.size)+') × '+esc(i.quantity)+'</li>').join("")||'<li>Products not available</li>')+'</ul><p><strong>Instructions:</strong> '+esc(o.notes||"None")+'</p>'+(o.delivery_failure_reason?'<p class="notice"><b>Not delivered:</b> '+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p class="muted">Delivered: '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+'<div class="actions"><a class="button secondary" target="_blank" rel="noopener noreferrer" href="'+esc(maps(o))+'">Open Google Maps</a>'+phoneLink(p.phone)+(o.delivery_proof_path?'<button class="button secondary" data-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>'+form+'</article>';
+  cashDue(o)?'<strong>'+(o.status==="delivered"?"Cash collected · awaiting handover":o.status==="not_delivered"?"Cash not collected":"Collect cash at delivery")+' · '+esc(money(o.total_amount))+'</strong>':o.plan_day?"Plan prepaid · day "+esc(o.plan_day):esc(label(o.payment_status))+' · '+esc(money(o.total_amount)))+'</p></div></div><b>Products</b><ul class="delivery-items">'+(lines.map(i=>'<li>'+esc(i.product_name)+' ('+esc(i.size)+') × '+esc(i.quantity)+'</li>').join("")||'<li>Products not available</li>')+'</ul>'+(giftsUnavailable?'<p class="muted sm">Gift list unavailable; check with the owner.</p>':(giftItems.get(id)||[]).map(g=>'<p class="notice"><b>Free gift to include:</b> '+esc(g.label)+(g.fulfilled_at?" · handed over":"")+'</p>').join(""))+'<p><strong>Instructions:</strong> '+esc(o.notes||"None")+'</p>'+(o.delivery_failure_reason?'<p class="notice"><b>Not delivered:</b> '+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p class="muted">Delivered: '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+'<div class="actions"><a class="button secondary" target="_blank" rel="noopener noreferrer" href="'+esc(maps(o))+'">Open Google Maps</a>'+phoneLink(p.phone)+(o.delivery_proof_path?'<button class="button secondary" data-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>'+form+'</article>';
  }).join("")||'<div class="card"><h2>'+ (orders.length?"No matching deliveries":"No assigned deliveries") +'</h2><p class="muted">'+(orders.length?"Change the filters to see more deliveries.":"When the owner assigns an order and vehicle to you, it will appear here.")+'</p></div>';
  $("#assigned").querySelectorAll("[data-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.proof)}catch(e){message(err(e),"error")}}));
  $("#assigned").querySelectorAll("form[data-delivery]").forEach(f=>{bindPhoto(f);const sync=()=>{const next=f.elements.status.value;if(f.elements.cash){
@@ -105,9 +107,9 @@ async function load(){
  try{const result=await supabase.from("delivery_duties").select("finished_at,delivered_count,missed_count").eq("driver_id",currentUser.id).eq("duty_date",current).maybeSingle();
  if(result.error)throw result.error;
  const list=await all(()=>supabase.from("dispatch_stops").select("id,user_id,driver_id,plan_day,delivery_address,area,pin_code,maps_url,delivery_date,delivery_slot,notes,total_amount,payment_method,payment_status,status,vehicle_id,delivery_proof_path,delivered_at,delivery_failure_reason,delivery_updated_at").eq("driver_id",currentUser.id).order("delivery_date").order("delivery_slot").order("id"));
- const [ps,vs,ls]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("order_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id))]);
- duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();for(const line of ls){if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
- }catch(e){duty=null;dutyDay="";stale=true;orders=[];areas();customers.clear();vehicles.clear();items.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
+ const [ps,vs,ls,gs]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("order_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id)),related("reward_awards","id,label,fulfillment_order,fulfilled_at","fulfillment_order",list.map(o=>o.id)).then(rows=>({rows,failed:false})).catch(()=>({rows:[],failed:true}))]);
+ duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();giftItems=new Map();giftsUnavailable=gs.failed;for(const gift of gs.rows){if(!giftItems.has(gift.fulfillment_order))giftItems.set(gift.fulfillment_order,[]);giftItems.get(gift.fulfillment_order).push(gift);}for(const line of ls){if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
+ }catch(e){duty=null;dutyDay="";stale=true;orders=[];areas();customers.clear();vehicles.clear();items.clear();giftItems.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
 }
 async function reload(){if(busy)return;lock(true);try{await load();}finally{lock(false);}}
 async function save(e){

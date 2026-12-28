@@ -5,7 +5,7 @@ const rules=[
  ["subscription_requests_enabled","Subscription requests & renewals","Pauses new paid trials and new terms. Existing plans, skips and credits continue."],
  ["registration_open","Pre-launch interest registration","Controls new and edited interest registrations, not customer sign-in."],
  ["coupons_enabled","One-time coupons","Pauses new coupon claims without deleting codes or changing existing bills."],
- ["loyalty_earning_enabled","Future loyalty earnings","Pauses new reward promises. Previously promised and earned rewards are preserved."]
+ ["loyalty_earning_enabled","Future loyalty earnings","Pauses new subscription reward promises. Advanced reward programs have separate controls; existing promises and earned rewards are preserved."]
 ];
 const paymentRules=[
  ["upi_enabled","UPI transfer","New requests and approvals only; configured payee details are retained."],

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228e"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -30,6 +30,21 @@
 <div class="card"><div class="actions" style="justify-content:space-between"><h2 style="margin:0">Account information</h2><button class="button secondary" data-logout>Sign out</button></div><p id="userEmail"></p><form id="profile" class="form cols"><label class="field">First name<input name="first_name" required></label><label class="field">Last name<input name="last_name" required></label><label class="field">Mobile number<input name="phone" inputmode="tel"></label><label class="field">Area<input name="area"></label><label class="field wide">Address<input name="address"></label><label class="field">PIN code<input name="pin_code" pattern="[0-9]{6}"></label><label class="field">Google Maps link<input name="maps_url" type="url"></label><div class="wide" id="address"><p class="muted sm">Mark your doorstep and save your profile. The delivery route and postal PIN must both match. Short map links need a new pin before ordering.</p><div id="accountPick"></div><p id="waitStatus" class="notice hide"></p></div><div class="actions wide"><button class="button" type="submit">Save profile</button><a class="button secondary" href="register.html">Register interest</a></div></form></div>
 <div class="card"><div class="actions" style="justify-content:space-between"><h3>My saved pre-launch interest</h3><a class="button secondary" href="register.html">View / Edit interest</a></div><a id="orderSaved" class="button hide" href="checkout.html?registration=1">Review current prices and request delivery</a><div id="savedInterest" aria-live="polite"><p class="muted">Loading your saved product choices…</p></div></div>
 <section id="myOffers" class="card hide"><h3>Rewards &amp; coupons</h3><div id="offerDetails"></div></section>
+<section class="card hide customer-rewards" id="customerRewards">
+ <div class="team-toolbar"><div><h2>My rewards</h2><p id="customerRewardBalance"></p></div><button type="button" class="button secondary" id="rewardRefresh">Refresh rewards</button></div>
+ <p id="customerRewardStatus" role="status" aria-live="polite"></p>
+ <div class="reward-member-panel hide" id="rewardMember"><h3 id="rewardTier">Green member</h3><progress id="rewardMemberProgress" value="0" max="1"></progress><p id="rewardMemberDetail"></p></div>
+ <section id="rewardWheelArea" class="reward-wheel-area hide">
+  <div class="wheel-layout"><div class="wheel-stage"><div class="wheel-pointer" aria-hidden="true"></div><div id="rewardWheel" class="wheel-disc" aria-hidden="true"></div><span class="wheel-centre" aria-hidden="true">DEVI<br>KRUPA</span></div><div class="wheel-info"><h3>Daily spin wheel</h3><p>Free promotional reward. Each available segment's chance is shown below. Prize credits are for eligible prepaid plans, not cash.</p><p class="muted sm" id="rewardOddsCaption"></p><ul id="rewardLegend" class="wheel-legend"></ul><button type="button" class="button" id="rewardSpin" disabled>Spin for free</button><p id="rewardSpinResult" class="notice" role="status" aria-live="polite"></p></div></div>
+ </section>
+ <section id="rewardDaily" class="reward-member-panel hide"><h3>Daily appreciation gift</h3><b id="rewardDailyTitle"></b><p id="rewardDailyDetail"></p></section>
+ <section id="rewardReferral" class="reward-member-panel hide"><h3>Refer &amp; Earn</h3><p id="referralTerms"></p><button id="referralGenerate" class="button secondary hide" type="button">Generate my referral code</button>
+ <div class="actions hide" id="referralShare"><strong id="myReferralCode" class="referral-code"></strong><button class="button secondary" type="button" id="referralCopy">Copy code</button></div><p id="referralCounts" class="muted sm"></p><p id="incomingReferral"></p>
+ <form class="form hide" id="referralApplyForm"><label class="field">Enter a friend's referral code before your first order<input id="referralCodeInput" maxlength="12" pattern="[A-Fa-f0-9]{12}" required autocomplete="off" autocapitalize="characters"></label><button type="submit" id="referralApply" class="button secondary">Apply referral code</button></form>
+ </section>
+ <h3>Earned rewards &amp; gifts</h3><div id="rewardHistory"></div><p class="muted sm">A gift marked reserved or attached has no extra payment. Confirmed handover appears after the owner records delivery of the gift.</p>
+</section>
+
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><p id="planBalance" class="notice hide" role="status"></p><div id="subscriptions"></div></div>
 <div class="card"><div class="actions"><h3>Your current orders</h3><a id="newOrderLink" class="button secondary hide" href="checkout.html">Request an order</a></div><p class="muted" id="ordersIntro">New order requests are closed here.</p><div id="orders"></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
@@ -47,6 +62,7 @@ const emailReturn=(()=>{
 })();
 </script>
 <script type="module">
+import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./customer-rewards.js?v=20261228e";
 import {billHistory} from "./bill-history.js?v=20261228c";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261228c";
 import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261227i";
@@ -230,7 +246,8 @@ async function showWaiting(userId){
 async function show(returnKind=""){
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
-if(!user)return;
+if(!user){stopCustomerRewards();return;}
+void startCustomerRewards(user.id,async()=>{try{const [settings,balance]=await Promise.all([readSettings(),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);await showOffers(settings,balance);}catch{}});
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
 if(error)message(err(error),"error");else {for(const key of ["first_name","last_name","phone","area","address","pin_code","maps_url"]){$("#profile").elements[key].value=data?.[key]||(key==="first_name"||key==="last_name"?user.user_metadata?.[key]:"")||"";}}
@@ -358,7 +375,7 @@ $("#passwordRecoveryRequest").addEventListener("submit",async e=>{
  }finally{setBusy(b,false)}
 });
 supabase.auth.onAuthStateChange(event=>{
- if(event==="SIGNED_OUT"){startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+ if(event==="SIGNED_OUT"){stopCustomerRewards();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");
@@ -385,5 +402,5 @@ $("#setNewPassword").addEventListener("submit",async e=>{
 });
 
 if(location.hash==="#passwordRecoveryRequest")$("#passwordRecoveryRequest").closest("details").open=true;
-registerLogout();show(emailReturn);
+initCustomerRewards();registerLogout();show(emailReturn);
 </script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

@@ -161,3 +161,13 @@ Videos uploaded through the dashboard go to a public Supabase Storage bucket (`f
 ## Scope
 
 Customer registration uses a private document and a location link or attachment. Delivery staff can view assigned orders and upload delivery proof. UPI, direct bank transfers and cash handovers are reviewed manually. Automatic renewals, live GPS tracking and outbound messaging are not enabled. Homepage navigation has language options. Some portal text is in English only.
+## Returnable milk bottles
+
+Use [Bottle deposits](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#bottles) in Owner Desk. The switch starts off and the rate starts at zero. To track bottles without money, enable it at zero. Otherwise enter the refundable deposit per bottle in rupees. The maximum configurable amount is ₹1,000. The rate for a new plan is fixed for its deliveries. Pausing prevents new issues and leaves returns and refunds available.
+
+1. At delivery, agree on the count with the customer. Count only returnable glass bottles actually handed over. The register covers packs named Cow Milk or Buffalo Milk, including those inside combos and weekly plans.
+2. After the delivery is marked delivered, choose the customer and order. Confirm the full issue quantity once for that delivery. If a deposit applies, collect it separately, choose cash, UPI or bank and confirm the amount already received.
+3. On return, log the number received against the original delivery. If a balance is due, pay the customer separately and record the refund. Partial returns and refunds are supported.
+4. Check outstanding bottles, deposits held and refunds due. Customers can see their own balance and handover history in My Account. If a save is interrupted, refresh and check the register before retrying.
+
+This manual register records handovers. It does not initiate transfers, adjust invoices or count refundable deposits as sales. Reconcile actual deposits and refunds separately. No past order acquires a new charge. The owner cannot delete a confirmed entry in this register.

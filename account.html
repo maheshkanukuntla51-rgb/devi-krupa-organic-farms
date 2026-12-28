@@ -60,6 +60,7 @@
 </section>
 
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><p id="planBalance" class="notice hide" role="status"></p><div id="subscriptions"></div></div>
+<section class="card" data-no-translate hidden id="myBottles"></section>
 <div class="card"><div class="actions"><h3>Your current orders</h3><a id="newOrderLink" class="button secondary hide" href="checkout.html">Request an order</a></div><p class="muted" id="ordersIntro">New order requests are closed here.</p><div id="orders"></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
 <script>
@@ -77,6 +78,7 @@ const emailReturn=(()=>{
 </script>
 <script type="module">
 import {startSupport,clearSupport,supportHash,supportSessionChanged} from "./support.js?v=20261228l";
+import {clearBottles,customerBottles} from "./bottles.js?v=20261229b";
 import {showReviews,clearReviews} from "./customer-reviews.js?v=20261228l";
 import {campaignCards,special} from "./offer-display.js?v=20261228k";
 import {loadOccasions,clearOccasions} from "./occasion-gifts.js?v=20261228l";
@@ -296,11 +298,12 @@ async function myWatches(uid,enabled){
  }catch{if(token===watchVersion){root.classList.remove("hide");items.textContent="Alerts could not load. Please refresh.";}}
 }
 async function show(returnKind=""){
+clearBottles();
  clearSupport();clearReviews();clearOccasions();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
 if(!user){stopCustomerRewards();return;}
-void loadOccasions(user.id);
+void customerBottles(user.id);void loadOccasions(user.id);
 void startCustomerRewards(user.id,async()=>{try{const [settings,balance]=await Promise.all([readSettings(),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);await showOffers(settings,balance);}catch{}});
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -450,7 +453,7 @@ window.addEventListener("hashchange",()=>{
 });
 supabase.auth.onAuthStateChange((event,currentSession)=>{
  if(event==="SIGNED_IN"){supportSessionChanged(currentSession?.user?.id);clearOccasions(currentSession?.user?.id);}
- if(event==="SIGNED_OUT"){currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+ if(event==="SIGNED_OUT"){clearBottles();currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");

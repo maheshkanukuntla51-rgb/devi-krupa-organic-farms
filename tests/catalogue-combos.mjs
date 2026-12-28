@@ -265,6 +265,8 @@ const scheduleSQL=loyaltySQL.slice(loyaltySQL.indexOf("CREATE OR REPLACE FUNCTIO
 await run(scheduleSQL.slice(0,scheduleSQL.indexOf('$function$;')+11));
 await run("create trigger sync_prepaid_schedule before update on orders for each row when(old.subscription_id is not null) execute function app_private.sync_prepaid_schedule()");
 await run(sql("weekly_family_essentials"));
+await run("grant select on public.order_items to authenticated;update products set name_en='Cow Milk' where id=1");
+await run(sql("milk_bottle_register"));
 const familyPacks=[{variant_id:a,quantity:2},{variant_id:b,quantity:1}];
 const createBox=(packs)=>q("insert into family_bundles(label,telugu,members,packs) values('Family box','కుటుంబం',3,$1) returning *",[JSON.stringify(packs)]);
 await who(2);await assert.rejects(createBox(familyPacks),/row-level security/);
@@ -303,9 +305,11 @@ const verifyBox=async (invoice)=>{
  await who(1);
  await q("update orders set status='payment_verified',payment_status='verified' where id=$1",[invoice]);
 };
+await who(1);await q("update settings set bottles_enabled=true,bottle_rate_paise=1250");
 await who(2);const monthBox=await weekly(412);
 await who(4);const quarterBox=await weekly(413,linesWeekly,'quarterly90',1436.50);
 await who(1);await q("update family_bundles set enabled=false,label='Changed box'");await q("update settings set family_essentials_enabled=false");
+await q("update settings set bottle_rate_paise=2500");
 await verifyBox(monthBox);await verifyBox(quarterBox);
 await admin("select 1");
 for(const [invoice,count] of [[monthBox,5],[quarterBox,13]]){
@@ -320,4 +324,44 @@ const ordinaryPlan=await weekly(420,[{variant_id:b,quantity:1}],'monthly30',405,
 await who(1);
 await q("update orders set status='rejected' where id=$1",[ordinaryPlan]);
 console.log('PASS alternate-day plan without family metadata');
+const ledger=async()=>q('select * from bottle_register order by delivery_date');
+const movement=(key,order,action,units,method,issued=0,returned=0,refunded=0,rate=1250)=>
+ q("select public.log_bottles($1,$2,$3,$4,$5,$6,$7,$8,$9) as id",[uuid(key),order,action,units,method,rate,issued,returned,refunded]);
+await who(1);assert.deepEqual(await ledger(),[]);
+await assert.rejects(movement(500,monthBox,'issue',2,'cash'),/delivered milk/);
+// Use the actual first weekly invoice and its later drops. No payment is changed here.
+await admin("alter table orders disable trigger user");
+await q("update orders set status='delivered' where subscription_id=(select id from subscriptions where invoice_id=$1)",[monthBox]);
+await run("alter table orders enable trigger user");
+await who(1);
+const entries=await ledger();
+assert.equal(entries.length,5);assert.ok(entries.every(o=>o.bottle_rate_paise===1250&&+o.packs===2));
+const issue=()=>movement(501,monthBox,'issue',2,'upi');
+for(const i of [2,7]){await who(i);await assert.rejects(issue(),/Owner access/);}
+await run("reset role;set role anon");await assert.rejects(issue(),/permission denied/);
+await who(1);
+await assert.rejects(movement(502,monthBox,'issue',3,'cash'),/count/);
+await assert.rejects(movement(503,monthBox,'issue',1,'none'),/payment method/);
+await assert.rejects(movement(504,monthBox,'issue',1,'upi',0,0,0,2500),/balance changed/);
+assert.deepEqual(await issue(),await issue());
+await assert.rejects(movement(501,monthBox,'issue',1,'upi'),/already used/);
+await assert.rejects(movement(505,monthBox,'issue',1,'cash'),/balance changed/);
+await assert.rejects(movement(506,monthBox,'refund',1,'cash',2),/exceeds/);
+await q("update settings set bottles_enabled=false");
+await assert.rejects(movement(507,entries[1].order_id,'issue',1,'cash'),/paused/);
+await assert.rejects(movement(508,monthBox,'return',3,'none',2),/Too many/);
+await movement(509,monthBox,'return',1,'none',2);
+await assert.rejects(movement(510,monthBox,'return',1,'none',2),/balance changed/);
+await assert.rejects(movement(511,monthBox,'refund',2,'cash',2,1),/exceeds/);
+await movement(512,monthBox,'refund',1,'cash',2,1);
+await movement(513,monthBox,'return',1,'none',2,1,1);
+await movement(514,monthBox,'refund',1,'upi',2,2,1);
+await who(2);const paid=(await ledger())[0];
+assert.equal(+paid.issued,2);assert.equal(+paid.returned,2);assert.equal(+paid.refunded,2);
+assert.equal((await q('select * from bottle_movements')).length,5);
+await assert.rejects(q('delete from bottle_movements'),/permission denied/);
+await assert.rejects(q('update orders set bottle_rate_paise=0 where id=$1',[monthBox]),/fixed|access|denied/i);
+for(const i of [4,7]){await who(i);assert.deepEqual(await ledger(),[]);assert.deepEqual(await q('select * from bottle_movements'),[]);}
+await who(1);assert.equal(+(await q('select total_amount from orders where id=$1',[monthBox]))[0].total_amount,585);
+console.log("PASS bottle terms across weekly drops, limits, duplicate requests, staff privacy, partial returns and refunds while paused");
 await db.close();

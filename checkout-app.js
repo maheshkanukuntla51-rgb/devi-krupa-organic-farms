@@ -1,3 +1,4 @@
+import {milkCount,explainDeposit} from "./bottles.js?v=20261229b";
 import {terms,familyPath,familyName,getFamily,deliveryCalendar,text} from "./family.js?v=20261228q";
 import {campaignCards,syncOfferSelection} from "./offer-display.js?v=20261228k";
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
@@ -240,6 +241,9 @@ async function load(){
  comboItems=comboLines.map(row=>checkCombo(catalog,bundles,row));
  stockLines=[...lines,...comboItems.flatMap(row=>row.packs)];
  checkStock(catalog,stockLines);
+ const milkUnits=milkCount(catalog,stockLines);
+ const showDeposit=()=>explainDeposit($("#bottleTerms"),settings,milkUnits);
+ showDeposit();window.addEventListener("farm:language",showDeposit);
  const p=profile.data||{};const errors=[];let subtotalPaise=0;const dates=new Set();
  $("#checkoutItems").innerHTML=lines.map(l=>{
   const v=catalog.variants.find(x=>x.id===l.variant_id),prod=catalog.products.find(x=>x.id===v?.product_id);
@@ -318,7 +322,15 @@ async function submit(e){
   expected_delivery_fee:deliveryPaise/100,expected_handling_fee:extras.handling/100,expected_surge_fee:extras.surge/100,
   donation_opt_in:$("#donationOptIn").checked,expected_donation_amount:extras.donation/100});
  const b=$("#submitOrder"),key=requestId(args);busy=true;setBusy(b,true);$("#orderFields").disabled=true;
- try{const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
+ try{
+  if(milkCount(checkoutCatalog,stockLines)){
+   const fresh=await readSettings();
+   if(fresh.bottles_enabled!==settings.bottles_enabled||fresh.bottles_enabled&&fresh.bottle_rate_paise!==settings.bottle_rate_paise){
+    $("#requestConfirm").checked=false;
+    throw Error("Milk bottle terms changed. Refresh checkout and review them before submitting.");
+   }
+  }
+  const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
  try{if(comboRaw!==null&&localStorage.getItem(comboKey)===comboRaw)localStorage.removeItem(comboKey);if(!family&&localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}
  location.href="payment.html?order="+encodeURIComponent(r.data);
  }catch(e){message(err(e)+" Review My Account before resubmitting if unsure.","error");}finally{busy=false;setBusy(b,false);$("#orderFields").disabled=false;}

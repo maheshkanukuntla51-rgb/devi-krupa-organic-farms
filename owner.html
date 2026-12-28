@@ -2,7 +2,7 @@
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="support">Complaints &amp; feedback<span id="supportBadge"></span></button><button data-tab="reviews">Customer reviews</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="family">Family Essentials</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="support">Complaints &amp; feedback<span id="supportBadge"></span></button><button data-tab="reviews">Customer reviews</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="family">Family Essentials</button><button data-tab="bottles">Bottle deposits</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
 <div id="tab-support" class="tabpanel hide">
  <section class="card" id="supportPanel" aria-label="Private complaints and feedback"></section>
 </div>
@@ -28,6 +28,47 @@
    <div class="actions"><button class="button secondary" id="reviewPrev" type="button">Previous</button><span id="reviewRange"></span><button class="button secondary" id="reviewNext" type="button">Next</button></div>
    <details><summary>Last 20 changes</summary><ol id="reviewLog"></ol></details>
   </div>
+ </section>
+</div>
+<div id="tab-bottles" class="tabpanel hide">
+ <section class="card">
+  <div class="team-toolbar"><h2>Returnable milk bottles</h2><button class="button secondary" type="button" id="reloadBottles">Refresh register</button></div>
+  <p id="bottleSummary" class="tag"></p>
+  <p>Record glass bottles for delivered Cow Milk and Buffalo Milk packs. Confirm the deposit with the customer at handover. This register does not transfer funds or change the sale, invoice or delivery payment.</p>
+  <form id="bottleConfig" class="form">
+   <fieldset class="form control-fields" id="bottleControls" disabled>
+    <label><input type="checkbox" id="bottlesEnabled"> Enable new bottle issues</label>
+    <label class="field">Refundable deposit per bottle (₹)<input type="number" required min="0" max="1000" step="0.01" inputmode="decimal" id="bottleRate"></label>
+    <p class="muted sm">Use zero to track bottles without a deposit. New rates apply to new orders and plans. You can record returns and refunds even while paused.</p>
+    <button type="submit" class="button secondary">Save bottle settings</button>
+   </fieldset>
+  </form>
+ </section>
+ <p id="bottleStatus" role="status" class="notice">Loading register…</p>
+ <section class="card">
+  <h2>Bottle handovers</h2>
+  <form class="form" id="bottleRecord">
+   <fieldset class="form control-fields" id="bottleFields" disabled>
+    <div class="rule-pair">
+     <label class="field">Find a customer or delivery<input type="search" id="bottleSearch" placeholder="Name, last 4 digits or order ID"></label>
+     <label class="field">Show<select id="bottleView"><option value="all">All deliveries</option><option value="new">No issue recorded</option><option value="out">Bottles outstanding</option><option value="due">Refund due</option></select></label>
+    </div>
+    <label class="field">Milk delivery<select required id="bottleOrder"></select></label>
+    <div id="bottleDetail" hidden>
+     <p id="bottleBalance"></p><p id="bottleClosed"></p>
+     <div id="bottleEntry" hidden>
+      <label class="field">Handover<select id="bottleAction"></select></label>
+      <div class="rule-pair">
+       <label class="field">Bottles<input type="number" id="bottleUnits" required min="1" step="1" inputmode="numeric"></label>
+       <div id="bottleMethodBox"><label class="field">Payment already made by<select required id="bottleMethod"><option value="">Select method</option><option value="cash">Cash</option><option value="upi">UPI</option><option value="bank">Bank transfer</option></select></label></div>
+      </div>
+      <p id="bottleSum" role="status"></p>
+      <button class="button" type="submit">Record handover</button>
+     </div>
+     <div id="bottleLog"></div>
+    </div>
+   </fieldset>
+  </form>
  </section>
 </div>
 <div id="tab-family" class="tabpanel hide">
@@ -590,4 +631,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261229a"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261229b"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

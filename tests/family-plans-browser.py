@@ -11,7 +11,7 @@ base=f'http://127.0.0.1:{server.server_address[1]}/'
 stub=r"""
 export const createClient=()=>{
  const role=localStorage.role||'customer',user={id:role,email:role+'@example.test'};
- const conf=()=>({id:1,ordering_open:!localStorage.closed,family_essentials_enabled:!!localStorage.master,registration_open:true,
+ const conf=()=>({id:1,bottles_enabled:!!localStorage.bottles,bottle_rate_paise:Number(localStorage.rate||0),ordering_open:!localStorage.closed,family_essentials_enabled:!!localStorage.master,registration_open:true,
  catalogue_revision:'R',combos_enabled:false,monthly_discount_pct:10,quarterly_discount_pct:15,
  delivery_fee:5,delivery_slots:['6:00 AM - 9:00 AM'],delivery_slot_minutes:60,plan_delivery_start:'06:00',plan_delivery_end:'09:00'});
  const ids=[1,2,3].map(i=>'00000000-0000-4000-8000-00000000000'+i);
@@ -19,17 +19,23 @@ export const createClient=()=>{
  const variants=ids.map((id,i)=>({id,product_id:i+1,available:true,price:[50,30,40][i],size:['1000 ml','500 g','6 pcs'][i]}));
  const boxes=()=>JSON.parse(localStorage.boxes||'[]');
  const profile={id:user.id,first_name:'Sample',last_name:'Buyer',phone:'9000000000',address:'Farm road',pin_code:'504208',area:'East'};
+ const log=()=>JSON.parse(localStorage.log||'[]');
+ const count=k=>log().filter(x=>x.action===k).reduce((a,x)=>a+x.units,0);
+ const register=()=>({order_id:ids[0],delivery_date:'2030-02-01',user_id:'customer',bottle_rate_paise:1250,packs:2,issued:count("issue"),returned:count("return"),refunded:count("refund")});
  const prior={id:ids[2],user_id:role,invoice_id:ids[0],start_date:"2030-01-01",end_date:"2030-01-30",price:765,payment_status:'verified',interval_days:7,deliveries:5,plan:'monthly30',family_id:boxes()[0]?.id,family_label:"Breakfast box",family_telugu:"అల్పాహార బుట్ట",phase:'scheduled',skipped_days:[]};
  return {auth:{getUser:async()=>({data:{user:role==='guest'?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
+  const data=({bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
   let add,patch;
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},
    update(v){patch=v;return o},insert(v){add=v;return o},
    maybeSingle(){
     if(add||patch){
      if(role!=='owner')throw Error('owner only');
-     if(table==='settings'&&o.data.length){
+     if(table==='settings'&&o.data.length&&'bottles_enabled' in patch){
+      if(patch.bottles_enabled)localStorage.bottles=1;else delete localStorage.bottles;
+      localStorage.rate=patch.bottle_rate_paise;
+     }else if(table==='settings'&&o.data.length){
       if(Object.keys(patch).join('')!=='family_essentials_enabled')throw Error('unrelated settings');
       if(patch.family_essentials_enabled)localStorage.master=1;else delete localStorage.master;
      }else if(table==='family_bundles'){
@@ -44,6 +50,12 @@ export const createClient=()=>{
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(k,a){
+  if(k==='log_bottles'){
+   if(role!=='owner'||a.p_rate!==1250)throw Error('inconsistent rate or role');
+   const all=log();all.unshift({id:a.p_key,action:a.p_action,order_id:a.p_order,method:a.p_method,units:a.p_units,unit_paise:a.p_rate,user_id:'customer',recorded_at:new Date().toISOString()});
+   localStorage.log=JSON.stringify(all);
+   return {data:a.p_key};
+  }
   if(k==='visible_product_labels')return {data:[{product_id:products[0].id,classification:'organic',valid_until:'2032-01-01'}]};
   if(k==='catalogue_stock')return {data:{[ids[0]]:Number(localStorage.milk||50)}};
   if(k==='customer_inbox')return {data:{items:[],unread:0,total:0}};
@@ -81,6 +93,22 @@ with sync_playwright() as pw:
   page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
   q('#familyEditor button[type=submit]').click();has('#familySaved','Draft')
   q('#familyMaster').click();has('#familyState','enabled')
+  q('[data-tab="bottles"]').click();has('#bottleSummary','Paused')
+  q('#bottlesEnabled').check();q('#bottleRate').fill('12.50')
+  q('#bottleConfig button').click();has('#bottleSummary','Enabled')
+  q('#bottleOrder').select_option(index=1);has('#bottleSum','₹25')
+  q('#bottleMethod').select_option('upi');q('#bottleEntry button').click()
+  has('#bottleBalance','outstanding 2');has('#bottleLog','Issued')
+  q('#bottlesEnabled').uncheck();q('#bottleConfig button').click();has('#bottleSummary','Paused')
+  q('#bottleOrder').select_option(index=1)
+  q('#bottleUnits').fill('1');q('#bottleEntry button').click();has('#bottleSummary','₹12.5 due back')
+  q('#bottleAction').select_option('refund');q('#bottleMethod').select_option('cash');q('#bottleEntry button').click()
+  has('#bottleLog','Refund paid');has('#bottleSummary','₹0 due back');fits()
+  q('#bottlesEnabled').check();q('#bottleConfig button').click();has('#bottleSummary','Enabled')
+  role('customer');go('account.html')
+  has('#myBottles','₹12.5')
+  q('#myBottles summary').click();has('#myBottles','Refund paid')
+  assert 'Issued × 2' in q('#myBottles').inner_text()
   role('guest');go('index.html');has('#productCount','3 products');assert q('#family').is_hidden()
   role('owner');go('owner.html#family');q('[data-family-edit]').click()
   q('#familyEnabled').check();q('#familyEditor button[type=submit]').click();has('#familySaved','Published')
@@ -106,6 +134,7 @@ with sync_playwright() as pw:
   basket=page.evaluate('localStorage.dko_order_basket_v1')
   assert len(page.evaluate('JSON.parse(localStorage.dko_order_basket_v1)'))==3
   go(link);has('#finalBill','₹1,878.5')
+  has('#bottleTerms','₹25 per delivery')
   assert q('#planInterval').input_value()=='7' and q('#planInterval').is_disabled()
   assert not q('#orderMethod option[value=cash]').count()
   assert q('#orderPlan option').count()==2
@@ -114,7 +143,7 @@ with sync_playwright() as pw:
   q('#orderPlan').select_option('monthly30');has('#finalBill','₹765')
   q('#orderDate').fill('2030-02-01')
   assert q('#familySchedule time').last.get_attribute('datetime')=='2030-03-01'
-  q('#language').select_option('te');has('#familySchedule','వారపు')
+  q('#language').select_option('te');has('#familySchedule','వారపు');has('#bottleTerms','డిపాజిట్')
   fits()
   q('#language').select_option('en')
   q('#orderMethod').select_option('manual_upi')
@@ -135,7 +164,7 @@ with sync_playwright() as pw:
   role('customer');go(link);has('#checkoutLoading','paused')
   go('owner.html#family');has('#loading','Restricted access');assert not q('#familyEditor').is_visible()
   assert not errors,errors
-  print('PASS weekly boxes, templates, private drafts, public switch, stock, pricing, checkout isolation, dates, renewals and access')
+  print('PASS bottle register, partial returns, deposit notice and refund history, weekly boxes, templates, private drafts, public switch, stock, pricing, checkout isolation, dates, renewals and access')
  finally:
   if errors:print(errors)
   browser.close()

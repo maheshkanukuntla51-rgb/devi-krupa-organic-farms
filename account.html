@@ -269,7 +269,17 @@ else {
 }
 startInbox(user.id);billHistory(user.id);
 let open=false,subscriptionOpen=false;
-try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;inboxSupport(settings.whatsapp);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);$("#ordersIntro").textContent=open?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
+try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;inboxSupport(settings.whatsapp);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
+const last=(orders.data||[]).find(o=>!o.subscription_id&&!o.plan_day&&o.status==="delivered");
+if(last){const button=document.createElement("button");button.type="button";button.className="button secondary";button.textContent="Repeat last delivered order";$("#ordersIntro").after(button);
+button.addEventListener("click",async()=>{button.disabled=true;try{
+const items=await supabase.from("order_items").select("variant_id,quantity").eq("order_id",last.id);if(items.error)throw items.error;
+const rows=items.data||[];if(!rows.length||rows.length>100||rows.some(x=>!(/^[0-9a-f-]{36}$/i.test(x.variant_id||""))||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<1||Number(x.quantity)>1000)||new Set(rows.map(x=>x.variant_id)).size!==rows.length)throw Error("This order cannot be repeated automatically.");
+if(!confirm("Replace your current basket with these previous selections? Current prices and availability will be checked at checkout."))return;
+localStorage.setItem("dko_order_basket_v1",JSON.stringify(rows.map(x=>({variant_id:x.variant_id,quantity:Number(x.quantity),preferred_date:null}))));sessionStorage.removeItem("dko_direct_request_v1");location.href="checkout.html";
+}catch(e){message(err(e),"error");}finally{button.disabled=false;}});
+}}
+$("#ordersIntro").textContent=open?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
 showPlans(subs,subscriptionOpen,user.id,balance);
 await showSavedInterest(user.id,open);
 if(!next&&location.hash==="#updates")$("#updates").scrollIntoView({block:"start"});

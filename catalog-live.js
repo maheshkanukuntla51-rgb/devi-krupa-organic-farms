@@ -123,8 +123,12 @@ function render(){
   render();
  }));
  const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery));
+ const sort=document.querySelector("#catalogSort")?.value||"default";
+ const minPrice=p=>Math.min(Infinity,...catalog.variants.filter(v=>v.product_id===p.id&&packReady(v,p)).map(v=>Number(v.price)));
+ if(sort==="name")visible.sort((a,b)=>productName(a).localeCompare(productName(b),language));
+ if(sort==="price")visible.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return x===y?0:x-y;});
  const readyProducts=new Set(catalog.variants.filter(v=>packReady(v,catalog.products.find(p=>p.id===v.product_id))).map(v=>v.product_id));
- if(orderingOpen)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
+ if(orderingOpen&&sort==="default")visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
  const count=document.querySelector("#productCount");
  if(count)count.textContent=visible.length+" "+(visible.length===1?"product":"products")+(searchQuery.trim()?" found":"");
  root.innerHTML=visible.map(p=>{
@@ -202,6 +206,15 @@ function renderBasket(){
  if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length||requestsPaused);
  if(orderingOpen){const mode=document.querySelector("#basketMode"),title=document.querySelector("#basketActionTitle"),desc=document.querySelector("#basketActionDescription"),advice=document.querySelector("#catalogueAdvice");if(mode)mode.textContent=requestsPaused?"New requests paused":"Order requests open · owner approval required";if(title)title.textContent=requestsPaused?"Selections saved":"Request an order";if(desc)desc.textContent=requestsPaused?"New one-time and subscription requests are temporarily paused. Your selections remain on this device.":"Review selected products, delivery details and the total. Wait for owner approval before making any payment.";if(advice)advice.textContent="Product photos are illustrative. Adding a product selects it for your order request; no payment is taken here.";}
 }
+const sortLabel=document.createElement("label");
+sortLabel.textContent="Sort: ";
+const sortControl=document.createElement("select");
+sortControl.id="catalogSort";
+sortControl.setAttribute("aria-label","Sort products");
+for(const [value,label] of [["default","Default"],["name","Name A–Z"],["price","Price low to high"]]){const option=document.createElement("option");option.value=value;option.textContent=label;sortControl.append(option);}
+sortLabel.append(sortControl);
+document.querySelector(".farm-menu-meta")?.append(sortLabel);
+sortControl.addEventListener("change",()=>{if(catalog.products.length)render();});
 const searchInput=document.querySelector("#productSearch");
 if(searchInput)searchInput.addEventListener("input",event=>{
  searchQuery=event.target.value||"";

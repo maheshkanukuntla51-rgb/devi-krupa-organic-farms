@@ -2,7 +2,7 @@ import {supabase,esc,$,session} from "./farm-core.js";
 let generation=0;
 let lang="en";
 try{lang=localStorage.getItem("dko_language")||"en";}catch{}
-const t=(en,te,hi)=>lang==="te"?te:lang==="hi"?hi:en;
+const t=(en,te,hi)=>window.farmLanguage?.label(en,te,hi)??(lang==="te"?te:lang==="hi"?hi:en);
 const labels={
  pending:t("Awaiting approval","ఆమోదం కోసం వేచి ఉంది","स्वीकृति बाकी है"),
  approved:t("Approved","ఆమోదించబడింది","स्वीकृत"),

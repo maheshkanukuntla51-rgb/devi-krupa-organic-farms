@@ -24,7 +24,7 @@ export function startSupport(uid,owner=false){
  if(!root||!shell)return;
  let lang="en";
  if(!owner)try{lang=localStorage.getItem("dko_language")||"en";}catch{}
- const t=(en,te,hi)=>lang==="te"?te:lang==="hi"?hi:en;
+ const t=(en,te,hi)=>window.farmLanguage?.label(en,te,hi)??(lang==="te"?te:lang==="hi"?hi:en);
  const title=t("Complaints & feedback","ఫిర్యాదులు, అభిప్రాయాలు","शिकायतें और सुझाव");
  const types={complaint:t("Complaint","ఫిర్యాదు","शिकायत"),feedback:t("Feedback","అభిప్రాయం","सुझाव")};
  const topics={quality:t("Product quality","ఉత్పత్తి నాణ్యత","उत्पाद की गुणवत्ता"),safety:t("Food safety","ఆహార భద్రత","खाद्य सुरक्षा"),

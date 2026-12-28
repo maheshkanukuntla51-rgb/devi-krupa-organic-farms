@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pre-launch Registration · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pre-launch Registration · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261227g"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Home</a><a href="account.html">My Account</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">PRE-LAUNCH INTEREST · NO PAYMENT</span><h1>Register Your Interest</h1><p>Tell us which products and quantities you may want when our Mancherial delivery service opens. <strong>This is not an order.</strong> We will ask you to reconfirm before ordering begins.</p></div>
 <div id="message" class="hide" role="status"></div><div id="loading" class="card">Checking registration access…</div>
@@ -9,6 +9,7 @@
 </div><aside class="card"><h3>How it works</h3><ul><li>One account per verified email</li><li>Required delivery location</li><li>Select sizes and quantities</li><li>Owner reviews area-wise interest</li><li>Respond to the launch announcement</li><li>Place an order only after you reconfirm</li></ul><div id="registeredBefore" class="hide"><h3>Your existing registration</h3><p id="previousStatus"></p><div id="responseBox" class="form"><label class="field">Response to launch invitation<select id="response"><option value="">Not responded</option><option value="interested">Interested</option><option value="not_interested">Not Interested</option><option value="modify_products">Modify Products</option><option value="contact_me">Contact Me</option></select></label><button class="button secondary" type="button" id="saveResponse">Save response</button></div></div></aside></div></section>
 </main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · No pre-launch payments</footer>
 <script type="module">
+import {matchesSearch} from "./farm-menu.js?v=20261228l";
 import {pointPicker} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,fetchCatalog,readSettings,showMaintenanceNotice,validUpload,fileExt,message,err,setBusy,todayIndia,readableDate} from "./farm-core.js";
 let currentUser=null,existing=null,catalog=null,settings=null,registrationPicker;
@@ -20,8 +21,8 @@ function renderInterest(){
   const vs=catalog.variants.filter(v=>v.product_id===p.id&&v.available&&Number(v.price)>0);
   if(!vs.length)continue;
   const dates=p.requires_preferred_date?(catalog.dates||[]).filter(d=>d.product_id===p.id&&d.available_on>=todayIndia()):[];
-  view+='<details class="card interest-product" data-product-name="'+esc((p.name_en+" "+p.name_te).toLowerCase())+'">'+
-   '<summary><strong>'+esc(p.name_en)+'</strong> <span class="muted sm">'+esc(p.name_te)+'</span>'+
+  view+='<details class="card interest-product" data-product-id="'+esc(p.id)+'" data-product-name="'+esc((p.name_en+" "+p.name_te).toLowerCase())+'">'+
+   '<summary><strong data-en-label="'+esc(p.name_en)+'" data-te-label="'+esc(p.name_te||p.name_en)+'">'+esc(p.name_en)+'</strong> <span class="muted sm" data-en-label="'+esc(p.name_te||"")+'" data-te-label="'+esc(p.name_te?p.name_en:"")+'">'+esc(p.name_te)+'</span>'+
    ' <span class="tag" data-selected-count>0 selected</span></summary>';
   if(p.requires_preferred_date){
    view+='<label class="field" style="margin:12px 0">Preferred date'+
@@ -76,7 +77,8 @@ function restorePreferredDate(variantId,date){
 $("#interestSearch").addEventListener("input",e=>{
  const term=String(e.target.value||"").trim().toLowerCase();
  document.querySelectorAll("#interestList .interest-product").forEach(group=>{
-  group.hidden=!!term&&!group.dataset.productName.includes(term);
+  const p=catalog?.products.find(x=>String(x.id)===group.dataset.productId);
+  group.hidden=!!term&&!group.dataset.productName.includes(term)&&(!p||!matchesSearch(p,term));
   if(term&&!group.hidden)group.open=true;
  });
 });
@@ -116,4 +118,4 @@ existing={...existing,...row,id,plan_preference:inputValue("#planPreference")};$
 }catch(e){message("Registration not completed: "+err(e),"error")}finally{setBusy(btn,false);}});
 $("#saveResponse").addEventListener("click",async()=>{if(!existing)return;const response=$("#response").value||null;const {error}=await supabase.from("registrations").update({response,updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)message(err(error),"error");else message("Response saved. No order or payment was created.");});
 init();
-</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228l"></script><script src="./language.js?v=20261228l"></script></body></html>

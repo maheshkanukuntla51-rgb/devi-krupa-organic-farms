@@ -1,5 +1,5 @@
 import {loadRatings,bindRatings} from "./product-reviews.js?v=20261228h";
-import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228g";
+import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228l";
 let offers=[],comboBasket=[],watches=new Set(),loaded=false;
 const catalogTools=document.querySelector("#catalogTools"),comboGrid=document.querySelector("#comboGrid");
 const query=new URLSearchParams(location.search);
@@ -8,7 +8,7 @@ import {deliveryCharge,morningWindow,upcomingSlots,shiftDate,orderExtras} from "
 import {esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {villagePhoto} from "./village-photos.js?v=20261228g";
-import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js?v=20261228g";
+import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js?v=20261228l";
 
 import {storeIsOpen} from "./store-host.js";
 let BASKET_KEY="dko_interest_v1",shopSettings=null;
@@ -54,7 +54,7 @@ function pageMode() {
   document.querySelectorAll('a[data-lang="interest"]').forEach(e=>{e.textContent=w("view");e.href="#cart";});
   document.querySelectorAll('a[href="register.html"],#register').forEach(e=>e.classList.add("hide"));
   set("#about .text p","We supply farm products to families in Mancherial, Telangana. Choose your preferred delivery date and slot when requesting an order.");
-  set('[data-lang="how"]',"How to order");
+  set('[data-lang="how"]',localText("How to order","ఆర్డర్ ఎలా చేయాలి?","ऑर्डर कैसे दें"));
   const steps=[["1. Fill your basket","Choose products, pack sizes and quantities."],["2. Request your order","Choose a time for one delivery or get free morning delivery with a prepaid plan. Wait for farm approval."],["3. Pay and track delivery","Pay using the details in My Account. Submit your receipt and follow delivery after verification."]];
   document.querySelectorAll(".steps .step").forEach((step,i)=>{if(steps[i]){step.querySelector("h3").textContent=steps[i][0];step.querySelector("p").textContent=steps[i][1];}});
   set(".wide-cta h2","Ready to request an order?");
@@ -71,7 +71,10 @@ function pageMode() {
 }
 function productDescription(p){
  const d=(p.description||"").trim();
- if(!orderingOpen)return d||"Product details and availability will be confirmed before launch.";
+ if(!orderingOpen){
+  const note=d||"Product details and availability will be confirmed before launch.";
+  return language==="te"?(window.farmLanguage?.translate(note)||note):note;
+ }
  if(d==="Illustrative product picture. Size, price and stock are subject to confirmation at launch."||d==="Product details and availability will be confirmed before launch.")return "";
  if(d==="Live chicken. Choose an owner-published preferred date. This is a pre-launch interest enquiry only.")return "Choose a published delivery date.";
  return d;
@@ -104,7 +107,7 @@ function imageBlock(p,c){
  return '<img class="product-photo" loading="lazy" decoding="async" width="414" height="414"'+
   ' src="'+esc(initial)+'" data-photo-product="'+esc(p.name_en)+'"'+
   ' data-owner-photo="'+(safeUrl?"true":"false")+'"'+
-  ' alt="'+esc(p.name_en)+'" title="'+esc(p.name_en)+'">';
+  ' alt="'+esc(productName(p))+'" title="'+esc(productName(p))+'">';
 }
 function hydrateProductPhotos(){
  root?.querySelectorAll('img[data-photo-product]').forEach(img=>{
@@ -196,7 +199,7 @@ function render(){
   const sizes=catalog.variants.filter(v=>v.product_id===p.id).map(v=>v.size);
   const planned=sizes.length?'<small class="pack-preview">'+localText("Pack sizes","పరిమాణాలు","पैक के आकार")+'<br>'+esc(sizes.join(" · "))+'</small>':"";
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
-  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
+  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):localText("From ","ప్రారంభ ధర ","से ")+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
  }).join("");
  if(!visible.length&&!bundles.length){
   const message=wishlistOnly&&!wishlist.size?localText("Your wishlist is empty.","మీ ఇష్టాల జాబితా ఖాళీగా ఉంది.","आपकी पसंद की सूची खाली है।"):
@@ -319,7 +322,7 @@ function renderBasket(){
   const note=document.createElement("p");note.setAttribute("role","alert");note.textContent=e.message;cartRoot.append(note);
  }
  showDeliveryEstimate(items);
- const hint=document.querySelector("#basketHint");if(hint)hint.textContent=count?count+" "+(comboBasket.length?"selections":w("items"))+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
+ const hint=document.querySelector("#basketHint");if(hint)hint.textContent=count?count+" "+(comboBasket.length?"selections":w("items"))+(orderingOpen?localText(". Review your selections to request an order.",". ఆర్డర్ పంపే ముందు మీ ఎంపికలు సరిచూడండి.",". ऑर्डर भेजने से पहले अपनी पसंद जाँचें।"):localText(". No order or payment will be created.",". ఆర్డర్ లేదా చెల్లింపు జరగదు.",". ऑर्डर या भुगतान नहीं होगा।")):w("empty");
  if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen||shopSettings?.registration_open===false);}
  const checkout=document.querySelector("#checkoutSelected");const requestsPaused=shopSettings?.one_time_requests_enabled===false&&shopSettings?.subscription_requests_enabled===false;
  if(checkout)checkout.classList.toggle("hide",!orderingOpen||!count||!items||requestsPaused);
@@ -387,6 +390,23 @@ async function init(){
   if(catRoot)catRoot.innerHTML='<p>Categories are temporarily unavailable.</p>';
   if(cartRoot)cartRoot.innerHTML='<p>Interest list unavailable until catalogue loads.</p>';
  }
- window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(loaded){render();renderBasket();pageMode();}});
+ window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(loaded){
+  const controls=()=>root.querySelectorAll("[data-size],[data-preferred-date],.stock-watch select");
+  const controlKey=s=>s.dataset.size?"size:"+s.dataset.size:s.dataset.preferredDate?"date:"+s.dataset.preferredDate:"alert:"+s.closest("[data-recent-id]")?.dataset.recentId;
+  const saved=new Map([...controls()].map(s=>[controlKey(s),s.value]));
+  const picked=new Map([...comboGrid.querySelectorAll("[data-offer]")].map(card=>[card.dataset.offer,new Set([...card.querySelectorAll("input:checked")].map(i=>i.value))]));
+  render();renderBasket();pageMode();
+  for(const s of controls()){
+   const value=saved.get(controlKey(s));
+   if([...s.options].some(o=>o.value===value&&!o.disabled)){
+    s.value=value;if(s.closest(".stock-watch"))s.onchange?.();
+   }
+  }
+  for(const card of comboGrid.querySelectorAll("[data-offer]")){
+   const selected=picked.get(card.dataset.offer);if(!selected)continue;
+   for(const input of card.querySelectorAll('input[type="checkbox"]'))input.checked=!input.disabled&&selected.has(input.value);
+   card.dispatchEvent(new Event("change"));
+  }
+ }});
 }
 init();

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -71,10 +71,10 @@ const emailReturn=(()=>{
 })();
 </script>
 <script type="module">
-import {startSupport,clearSupport,supportHash,supportSessionChanged} from "./support.js?v=20261228i";
-import {showReviews,clearReviews} from "./customer-reviews.js?v=20261228h";
+import {startSupport,clearSupport,supportHash,supportSessionChanged} from "./support.js?v=20261228l";
+import {showReviews,clearReviews} from "./customer-reviews.js?v=20261228l";
 import {campaignCards,special} from "./offer-display.js?v=20261228k";
-import {loadOccasions,clearOccasions} from "./occasion-gifts.js?v=20261228j";
+import {loadOccasions,clearOccasions} from "./occasion-gifts.js?v=20261228l";
 import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./customer-rewards.js?v=20261228j";
 import {billHistory} from "./bill-history.js?v=20261228c";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261228c";
@@ -184,6 +184,10 @@ function vacationForm(s) {
  '<label class="field">Through this date<input type="date" name="last" min="'+esc(min)+'" max="'+esc(s.end_date)+'" required></label>'+
  '<button class="button secondary" type="submit">Review skipped dates</button></form></details>';
 }
+let currentOffers=[];
+window.addEventListener("farm:language",()=>{
+ const div=$("#accountCampaigns");if(div)div.innerHTML=campaignCards(currentOffers);
+});
 async function showOffers(settings,balance){
  const items=[],available=Number(balance.data?.available_reward||0);
  if(available>0)items.push('<p class="notice"><b>'+esc(money(available))+' in loyalty rewards</b> · Automatically applied to your next 30- or 90-day plan after unused delivery credit.</p>');
@@ -194,7 +198,8 @@ async function showOffers(settings,balance){
  const {data,error}=await supabase.rpc("available_order_coupons");
  if(error)items.push("<p>Coupons could not load. Refresh to try again.</p>");
  else if(data?.length){
-   items.push(campaignCards(data));
+   currentOffers=data;
+   items.push('<div id="accountCampaigns">'+campaignCards(data)+'</div>');
    const regular=data.filter(c=>!special(c));
    if(regular.length)items.push("<h4>One-time order coupons</h4><p>Choose one eligible coupon at checkout. Dates use India time.</p>");
    for(const c of regular)items.push('<div class="item"><span>'+esc(couponLabel(c,money))+'<br>Through '+esc(readableDate(c.ends_on))+'</span></div>');
@@ -273,7 +278,7 @@ async function myWatches(uid,enabled){
   items.innerHTML=r.data.map(row=>{
    const v=cat.variants.find(x=>x.id===row.variant_id),p=cat.products.find(x=>x.id===v?.product_id);
    const title=p?p.name_en+" · "+v.size:"Unavailable product";
-   return '<div class="item"><span>'+esc(title)+'</span><button type="button" class="button secondary" data-cancel-watch="'+esc(row.variant_id)+'" aria-label="Cancel alert for '+esc(title)+'">Cancel alert</button></div>';
+   return '<div class="item"><span data-en-label="'+esc(title)+'" data-te-label="'+esc(p?.name_te?p.name_te+" · "+v.size:title)+'">'+esc(title)+'</span><button type="button" class="button secondary" data-cancel-watch="'+esc(row.variant_id)+'" aria-label="Cancel alert for '+esc(title)+'">Cancel alert</button></div>';
   }).join("")||'<p>No pending requests.</p>';
   for(const b of items.querySelectorAll("[data-cancel-watch]"))b.onclick=async()=>{
    b.disabled=true;
@@ -438,7 +443,7 @@ window.addEventListener("hashchange",()=>{
 });
 supabase.auth.onAuthStateChange((event,currentSession)=>{
  if(event==="SIGNED_IN"){supportSessionChanged(currentSession?.user?.id);clearOccasions(currentSession?.user?.id);}
- if(event==="SIGNED_OUT"){clearSupport();clearReviews();clearOccasions();stopCustomerRewards();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+ if(event==="SIGNED_OUT"){currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");
@@ -466,4 +471,4 @@ $("#setNewPassword").addEventListener("submit",async e=>{
 
 if(location.hash==="#passwordRecoveryRequest")$("#passwordRecoveryRequest").closest("details").open=true;
 initCustomerRewards();registerLogout();show(emailReturn);
-</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228l"></script><script src="./language.js?v=20261228l"></script></body></html>

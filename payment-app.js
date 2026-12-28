@@ -64,7 +64,7 @@ async function save(e){
  if(!/^[A-Z0-9][A-Z0-9/-]{5,63}$/.test(reference)){message("Enter the transaction reference (6–64 letters, numbers, slashes or hyphens).","error");return;}
  if(!$("#paidConfirmation").checked){message("Confirm the transfer before submitting.","error");return;}
  try{validUpload(file,Object.keys(extensions));}catch(e){message(err(e),"error");return;}
- if(!confirm("Submit receipt for "+money(order.total_amount)+"? This does not make a payment or mark it verified."))return;
+ if(!confirm(document.documentElement.lang==="te"?money(order.total_amount)+" రసీదు పంపాలా? దీని వల్ల చెల్లింపు లేదా ధృవీకరణ జరగదు.":"Submit receipt for "+money(order.total_amount)+"? This does not make a payment or mark it verified."))return;
  busy=true;setBusy(b,true);$("#refreshPayment").disabled=true;
  try{const path=id+"/"+crypto.randomUUID()+"."+extensions[file.type];const upload=await supabase.storage.from("payment-proofs").upload(path,file,{contentType:file.type,upsert:false});if(upload.error)throw upload.error;
  const r=await supabase.rpc("submit_direct_payment",{p_order:id,p_reference:reference,p_proof:path});if(r.error)throw r.error;

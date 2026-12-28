@@ -91,6 +91,11 @@ with sync_playwright() as pw:
  assert not l('[data-offer-code=HARVEST]').count() and not l('#specialOffers img').count()
  click('[data-offer-code=FIRST10]');has('#finalBill','coupon FIRST10')
  assert l('#orderCoupon').input_value()=='FIRST10' and '₹100' in l('#finalBill').inner_text()
+ l('#language').select_option('te')
+ has('#specialOffers','మొదటి ఆర్డర్');has('#checkoutTotal','నిర్వహణ రుసుము')
+ assert l('#orderCoupon').input_value()=='FIRST10' and '₹100' in l('#finalBill').inner_text()
+ assert l('#specialOffers .selected').count()==1
+ l('#language').select_option('en');has('#checkoutTotal','Handling charge')
  l('#requestConfirm').check()
  click('[data-offer-code=LIGHTS]');has('#finalBill','₹97.5')
  assert 'FIRST10' not in l('#finalBill').inner_text() and not l('#requestConfirm').is_checked()

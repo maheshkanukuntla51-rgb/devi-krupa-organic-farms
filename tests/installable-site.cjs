@@ -12,7 +12,7 @@ for(const page of ["index","account","owner","delivery","checkout","payment","in
   const handlers={},cache=new Map(),deleted=[],network=[],foreign="some-other-app";
   const ownPrefix="dko-offline:"+new URL(scope).pathname+":";
   const caches={
-   keys:async()=>[foreign,ownPrefix+"old",ownPrefix+"20261228a"],
+   keys:async()=>[foreign,ownPrefix+"old",ownPrefix+"20261228a",ownPrefix+"20261228l"],
    delete:async key=>deleted.push(key),
    open:async()=>({addAll:async requests=>{for(const req of requests){assert.equal(req.credentials,"omit");cache.set(req.url,new Response(req.url));}},match:async key=>cache.get(key)?.clone()})
   };
@@ -20,7 +20,7 @@ for(const page of ["index","account","owner","delivery","checkout","payment","in
   const event=(name,params={})=>{let response;handlers[name]({...params,waitUntil:p=>response=p,respondWith:p=>response=p});return response};
   await event("install");
   assert.deepEqual([...cache.keys()].sort(),["offline.html","assets/install/icon-192.png","assets/install/icon-512.png","assets/install/icon-maskable-512.png"].map(x=>new URL(x,scope).href).sort());
-  await event("activate");assert.deepEqual(deleted,[ownPrefix+"old"]);
+  await event("activate");assert.deepEqual(deleted,[ownPrefix+"old",ownPrefix+"20261228a"]);
   for(const name of ["owner.html?secret=test","delivery.html","checkout.html","payment.html?order=example","account.html","invoice.html?invoice=example",""]){
    const response=await event("fetch",{request:{url:new URL(name,scope).href,method:"GET",mode:"navigate"}});
    assert.equal(await response.text(),new URL("offline.html",scope).href);assert.equal(network.at(-1)[1].cache,"no-store");

@@ -43,6 +43,7 @@ with sync_playwright() as pw:
   assert page.locator('#dashboard').count()==0
   page.goto(root+'payment.html?order=test');page.get_by_role('heading',name="You're offline").wait_for()
   assert page.locator('form').count()==0
+  assert 'ఇంటర్నెట్ కనెక్షన్ లేదు' in page.locator('main').inner_text()
   Handler.offline=False
   context.set_offline(False);page.goto(root+'owner.html');page.locator('#loading form').wait_for()
   print('PASS',root,'installation assets, service worker scope, online restoration, private-page offline fallback')

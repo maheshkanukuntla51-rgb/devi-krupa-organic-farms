@@ -1,0 +1,27 @@
+.top .select-lang,.sitebar .select-lang{font:600 14px/1.5 system-ui,sans-serif;padding:7px 9px;border:1px solid #8aa48f;border-radius:10px;background:#fff;color:#18462e;min-height:42px;max-width:125px;flex:none;cursor:pointer;letter-spacing:normal}
+.sitebar .select-lang{order:2}
+.sitebar #menu{order:3}
+.top .select-lang:focus-visible,.sitebar .select-lang:focus-visible{outline:3px solid #cd9440;outline-offset:3px}
+html:lang(te) body,html:lang(te) :is(button,select,textarea,input,h1,h2,h3,h4,strong,.tag,.pill,.eyebrow,.button,.identity small,.identity strong){font-family:"Noto Sans Telugu","Nirmala UI","Kohinoor Telugu","Gautami",system-ui,sans-serif;letter-spacing:normal;line-height:1.65}
+html:lang(te) :is(.field,.card,.panel,.item,.actions,.intro,.notice,.button,.tag,.pill,.product,.brand,.identity,.farm-menu-pill){min-width:0;overflow-wrap:anywhere}
+html:lang(te) :is(.button,.farm-menu-pill,.tag,.pill){white-space:normal;height:auto}
+html:lang(te) :is(.top,.top .actions,.product-bottom,.team-toolbar){flex-wrap:wrap}
+html:lang(te) :is(.top .actions,.top strong,.field select,.zone-entry input,.payment-fieldset){max-width:100%;min-width:0}
+html:lang(te) .sitebar .identity strong{font-size:clamp(14px,1.6vw,20px)}
+html:lang(te) .sitebar .identity small{font-size:11px}
+html:lang(te) .hero h1{font-size:clamp(32px,4.2vw,65px);line-height:1.42}
+html:lang(te) .sitebar .navigation{gap:12px}
+html:lang(te) .shell :is(.field,.button,.success,.error){line-height:1.7}
+html:lang(te) .shell .card h1,html:lang(te) .shell .card h2{line-height:1.5}
+@media(max-width:760px){
+ .sitebar .inner{gap:8px}
+ .sitebar .select-lang{margin-left:auto;padding-inline:5px;max-width:99px;font-size:13px}
+ html:lang(te) .sitebar .identity{gap:5px}
+ html:lang(te) .top{position:relative;gap:8px}
+ html:lang(te) .top .actions{gap:8px 12px;font-size:14px}
+ html:lang(te) .intro h1{font-size:28px;line-height:1.5}
+ html:lang(te) .shell .button{padding:10px 14px;font-size:14px}
+ html:lang(te) .interest-product .item{flex-wrap:wrap}
+}
+@media(max-width:390px){.sitebar .identity .mark{display:none}.sitebar .identity{min-width:0}.sitebar .identity strong{font-size:14px}.sitebar .identity small{font-size:10px}}
+@media print{.select-lang{display:none!important}}

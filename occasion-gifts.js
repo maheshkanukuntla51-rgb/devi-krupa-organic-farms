@@ -30,14 +30,24 @@ const copy={
  }
 };
 const panel=()=>document.getElementById("occasions");
-let epoch=0,activeUser=null;
+let epoch=0,activeUser=null,currentRows=[];
+window.addEventListener("farm:language",()=>{
+ const root=panel();
+ if(!activeUser||root.inert||root.classList.contains("hide"))return;
+ // These drafts stay in memory and are never written to browser storage.
+ const drafts=new Map();
+ for(const f of root.querySelectorAll("form[data-occasion]")){
+  if(f.elements.consent)drafts.set(f.dataset.occasion,[f.elements.month.value,f.elements.day.value,f.elements.consent.checked]);
+ }
+ if(currentRows.length)void loadOccasions(activeUser,null,drafts);
+});
 function language(){
  try{const lang=localStorage.getItem("dko_language");if(lang==="hi"||lang==="te")return lang;}catch{}
  return "en";
 }
 export function clearOccasions(nextUser){
  if(nextUser&&nextUser===activeUser)return;
- ++epoch;activeUser=null;panel().replaceChildren();panel().classList.add("hide");panel().inert=false;
+ ++epoch;activeUser=null;currentRows=[];panel().replaceChildren();panel().classList.add("hide");panel().inert=false;
 }
 function card(row,t){
  const saved=row.month_day!=null;
@@ -75,21 +85,26 @@ function dates(form,row,lang){
  days(row.month_day%100);
  month.onchange=()=>days(Number(day.value));
 }
-export async function loadOccasions(uid,feedback=null){
+export async function loadOccasions(uid,feedback=null,drafts=null){
  const token=++epoch,root=panel(),lang=language(),t=copy[lang];
  activeUser=uid;
  try{
-  const {data,error}=await supabase.rpc("my_occasions");
+  const {data,error}=drafts?{data:currentRows}:await supabase.rpc("my_occasions");
   if(token!==epoch)return;
   if(error)throw error;
   const rows=Array.isArray(data)?data.filter(r=>["birthday","anniversary"].includes(r.occasion)):[];
-  root.lang=lang;root.classList.toggle("hide",!rows.length&&!feedback);
+  currentRows=rows;root.lang=lang;root.classList.toggle("hide",!rows.length&&!feedback);
   if(!rows.length&&!feedback){root.replaceChildren();return;}
   root.innerHTML='<h2>'+t.title+'</h2>'+(rows.length?'<p>'+t.intro+'</p><p class="muted sm">'+t.rule+'</p>':"")+
    '<div class="occasion-grid">'+rows.map(row=>card(row,t)).join("")+'</div><span role="status" data-feedback></span>';
   for(const row of rows){
    const form=root.querySelector('[data-occasion="'+row.occasion+'"]');
    dates(form,row,lang);
+   if(row.enabled&&drafts?.has(row.occasion)){
+    const [month,day,checked]=drafts.get(row.occasion);
+    form.elements.month.value=month;form.elements.month.onchange();
+    form.elements.day.value=day;form.elements.consent.checked=checked;
+   }
    // Keep unsaved input on the other card only for the same preferences and offer.
    const draft=feedback?.draft;
    if(draft&&row.occasion===draft.row.occasion&&row.enabled&&row.gift===draft.row.gift&&
@@ -108,6 +123,7 @@ export async function loadOccasions(uid,feedback=null){
  }catch{if(token===epoch)failure();}
  finally{if(token===epoch)root.inert=false;}
  function failure(){
+  currentRows=[];
   root.classList.remove("hide");root.innerHTML='<h2>'+t.title+'</h2><p class="error" role="alert">'+t.fail+'</p><button type="button" class="button secondary">'+t.again+'</button>';
   root.querySelector("button").onclick=()=>loadOccasions(uid);
  }

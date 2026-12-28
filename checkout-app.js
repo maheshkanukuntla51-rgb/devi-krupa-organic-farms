@@ -15,6 +15,9 @@ function loadCoupons(result){
  const select=$("#orderCoupon");
  select.disabled=couponError;
  const root=$("#specialOffers");
+ window.addEventListener("farm:language",()=>{
+  root.innerHTML=campaignCards(coupons,itemsPaise);syncOfferSelection(root,select.value);
+ });
  root.innerHTML=campaignCards(coupons,itemsPaise);
  root.classList.toggle("hide",!root.firstElementChild);
  root.onclick=e=>{
@@ -199,7 +202,7 @@ async function load(){
   const amount=v?.price==null?null:Number(v.price),valid=!!(v&&prod&&prod.active&&prod.availability&&v.available&&amount!==null&&Number.isFinite(amount)&&amount>0&&Math.abs(amount*100-Math.round(amount*100))<0.00001);
   if(!valid)errors.push((prod?.name_en||"A selected product")+" is unavailable or unpriced.");else subtotalPaise+=Math.round(amount*100)*l.quantity;
   if(prod?.requires_preferred_date){if(!l.preferred_date||!catalog.dates.some(d=>d.product_id===prod.id&&d.available_on===l.preferred_date&&d.available_on>=todayIndia()))errors.push("Choose a current published date for "+prod.name_en+".");else dates.add(l.preferred_date);}
-  return '<div class="item"><span><b>'+esc(prod?.name_en||"Unavailable product")+'</b><br>'+esc(v?.size||"")+' × '+esc(l.quantity)+(l.preferred_date?' · '+esc(readableDate(l.preferred_date)):'')+'</span><strong>'+esc(valid?money(amount*l.quantity):"Unavailable")+'</strong></div>';
+  return '<div class="item"><span><b data-en-label="'+esc(prod?.name_en||"Unavailable product")+'" data-te-label="'+esc(prod?.name_te||prod?.name_en||"ఉత్పత్తి అందుబాటులో లేదు")+'">'+esc(prod?.name_en||"Unavailable product")+'</b><br>'+esc(v?.size||"")+' × '+esc(l.quantity)+(l.preferred_date?' · '+esc(readableDate(l.preferred_date)):'')+'</span><strong>'+esc(valid?money(amount*l.quantity):"Unavailable")+'</strong></div>';
  }).join("");
  for(const item of comboItems){
   subtotalPaise+=item.total;
@@ -251,7 +254,13 @@ async function submit(e){
  const method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
  if(method==="cash"&&(plan!=="once"||!cashOffered)){message("Choose a prepaid method for this plan.","error");return;}
  if(total===null||!date||date<$("#orderDate").min||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
- if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+(extras.donation?" including voluntary contribution "+money(extras.donation/100):"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.")))return;
+ const telugu=document.documentElement.lang==="te";
+ const question=telugu?window.farmLanguage.translate(plans[plan])+" · "+money(total)+
+  (applied?" · వాడిన క్రెడిట్ "+money(applied/100):"")+(reward.used?" · బహుమతి "+money(reward.used/100):"")+
+  (coupon?" · కూపన్ "+coupon.code:"")+(extras.donation?" · విరాళం "+money(extras.donation/100):"")+
+  " · డెలివరీ "+date+" · "+slot+" IST. ఆర్డర్ పంపాలా? "+(method==="cash"?"డెలివరీ సమయంలో డ్రైవర్‌కు నగదు చెల్లించండి.":"ఇప్పుడు చెల్లింపు జరగదు."):
+  "Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+(extras.donation?" including voluntary contribution "+money(extras.donation/100):"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.");
+ if(!confirm(question))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
  if(plan!=="once"){
   args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100,expected_reward_used:reward.used/100,expected_reward_earned:reward.earned/100});

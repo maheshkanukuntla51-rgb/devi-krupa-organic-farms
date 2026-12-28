@@ -11,7 +11,7 @@ base=f'http://127.0.0.1:{server.server_address[1]}/'
 stub=r"""
 export const createClient=()=>{
  const role=location.pathname.endsWith('/owner.html')?'owner':'customer',user={id:role,email:role+"@example.test"};
- const settings={id:1,ordering_open:true,registration_open:false,catalogue_revision:"S",stock_alerts_enabled:!localStorage.paused,combos_enabled:true,
+ const settings={id:1,ordering_open:!localStorage.preview,registration_open:!!localStorage.preview,catalogue_revision:"S",stock_alerts_enabled:!localStorage.paused,combos_enabled:true,
   delivery_fee:5,delivery_slots:["6:00 AM - 9:00 AM"],plan_delivery_start:"06:00",plan_delivery_end:"09:00",delivery_slot_minutes:60};
  const ids=[1,2,3,4,5].map(i=>"00000000-0000-4000-8000-00000000000"+i);
  const products=["Bay Leaves (Bagara Leaves)","Green Cardamom (Elaichi)","Cloves","Black Pepper"].map((name_en,i)=>({name_en,id:String(i+1),category_id:9,active:true,availability:true,name_te:["బిర్యానీ ఆకు","యాలకులు","లవంగాలు","మిరియాలు"][i]}));
@@ -20,7 +20,7 @@ export const createClient=()=>{
  const watches=()=>localStorage.alert?[{user_id:'customer',variant_id:localStorage.alert}]:[];
  const combos=[{id:"mix",label:"Spice pair",components:[0,2,3].map(i=>({variant_id:ids[i],quantity:1})),pick_count:2,price:55,order_limit:3,enabled:true,revision:localStorage.changed||"A",coupon_ok:false}];
  const profile={id:user.id,first_name:"Fixture",last_name:"Customer",phone:"9000000000",address:"Test address",area:"Mancherial",pin_code:"504208"};
- return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
+ return {auth:{getUser:async()=>({data:{user:localStorage.guest?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
   const data=({settings:[settings],user_roles:[{user_id:user.id,role}],products,variants,profiles:[profile],stock_watches:watches(),combo_offers:combos,
    pack_inventory:ids.map(variant_id=>({variant_id,revision:"r",remaining:remaining()[variant_id]??null}))})[table]||[];
@@ -59,6 +59,56 @@ with sync_playwright() as pw:
  def has(q,t):page.wait_for_function('a=>document.querySelector(a[0])?.innerText.includes(a[1])',arg=[q,t])
  def fits():assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),page.url
  try:
+  # Customer language changes must not reset live inputs, submit forms or change prices.
+  go('?lang=te&category=spices#products')
+  has('#productGrid','యాలకులు')
+  assert locate('#language').is_visible() and page.evaluate('document.documentElement.lang')=='te'
+  locate('[data-size="1"]').select_option(index=1)
+  locate('#language').select_option('en')
+  assert locate('[data-size="1"]').input_value().endswith('5')
+  has('#productCount','4 products')
+  locate('#productSearch').fill('బగారా ఆకు');has('#productCount','1 product')
+  locate('#productSearch').fill('ఇలాచి');has('#productCount','1 product')
+  go('?category=combos#products')
+  pick=locate('.combo-option input[type="checkbox"]:enabled').first
+  pick.check()
+  locate('#language').select_option('te')
+  assert pick.is_checked()
+  page.evaluate("localStorage.preview='1'")
+  go('register.html')
+  has('#interestList','యాలకులు')
+  assert locate('#language').input_value()=='te'
+  locate('#interestSearch').fill('ilachi')
+  card=locate('.interest-product:visible')
+  assert card.count()==1 and card.locator('summary strong').inner_text()=='యాలకులు'
+  card.locator('[data-variant]').first.fill('3')
+  locate('#firstName').fill('సుజాత')
+  locate('#language').select_option('en')
+  assert card.locator('[data-variant]').first.input_value()=='3' and locate('#firstName').input_value()=='సుజాత'
+  assert card.locator('summary strong').inner_text()=='Green Cardamom (Elaichi)'
+  go('area.html')
+  locate('#areaPin').fill('504208')
+  locate('#language').select_option('te')
+  has('#picker','డెలివరీ ఉందో చూడండి')
+  assert locate('#areaPin').input_value()=='504208'
+  page.evaluate("localStorage.guest='1'")
+  go('account.html?lang=te')
+  has('h1','నా ఖాతా')
+  locate('#login input[type=email]').fill('sample@example.test')
+  locate('#language').select_option('en');has('h1','My Account')
+  assert locate('#login input[type=email]').input_value()=='sample@example.test'
+  locate('#language').select_option('te')
+  for width in (360,1280):
+   page.set_viewport_size({'width':width,'height':840})
+   for path,selector,expected in [('index.html','.notice','ముందస్తు'),('account.html','h1','నా ఖాతా'),('register.html','h1','ఆసక్తి'),('area.html','h1','డెలివరీ'),('checkout.html','#checkoutLoading','ఆర్డర్లు'),('payment.html','h1','చెల్లింపు'),('invoice.html','#billState','లింక్')]:
+    go(path);has(selector,expected);fits()
+    assert locate('#language').input_value()=='te' and locate('#language').is_visible()
+  page.evaluate("delete localStorage.preview;delete localStorage.guest")
+  page.set_viewport_size({'width':390,'height':844})
+  go('index.html?lang=hi');assert locate('#language').input_value()=='hi'
+  locate('#language').select_option('en')
+  assert not page.evaluate('localStorage.submitted')
+  print('PASS English/Telugu mobile and desktop, persistent choice, Hindi fallback, bilingual search, editable customer forms, combo and size selections')
   go('?category=spices#products')
   has('#productCount','4 products')
   assert locate('#categoryGrid .selected').get_attribute('data-filter')=='spices'

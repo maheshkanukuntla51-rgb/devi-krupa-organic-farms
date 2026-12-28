@@ -194,8 +194,21 @@ export function matchesMenu(product,selected="all"){
   const group=FARM_MENU_GROUPS.find(g=>g.id===selected);
   return !!group&&group.categoryIds.includes(Number(product.category_id));
 }
+function searchKey(s){
+ return String(s??"").normalize("NFC").toLowerCase().replace(/[\u200b-\u200d\s().,\-/]+/gu,"");
+}
+const searchAliases=[
+ [/cardamom|elaichi/i,"elaichi ilachi elachi ilaychi ilaichi ఇలాచి యాలకులు ఇలాయిచి"],
+ [/bay leaves|bagara leaves/i,"tej patta baghara bagara బగారా ఆకు బిర్యానీ ఆకు తేజపత్రి"],
+ [/\bmilk\b/i,"paalu palu పాలు"],[/\bcurd\b/i,"perugu పెరుగు"],[/\bghee\b/i,"neyyi నెయ్యి"],
+ [/\beggs?\b/i,"guddu గుడ్డు గుడ్లు"],[/\bcloves?\b/i,"lavangalu లవంగాలు"],
+ [/\bpepper\b/i,"miriyalu మిరియాలు"],[/\bturmeric\b/i,"pasupu పసుపు"],
+ [/\bpickle\b/i,"pachadi పచ్చడి"],[/\bbanana/i,"arati అరటి"]
+];
 export function matchesSearch(product,query=""){
-  const term=String(query).trim().toLocaleLowerCase();
-  const group=FARM_MENU_GROUPS.find(g=>g.categoryIds.includes(Number(product.category_id)));
-  return !term||[product.name_en,product.name_te,product.name_en==="Green Cardamom (Elaichi)"?"ilachi elachi ilaychi ilaichi elaichi":"",product.name_en==="Bay Leaves (Bagara Leaves)"?"tej patta baghara bagara leaves":"","",group?.label,group?.te,group?.hi].some(v=>String(v||"").toLocaleLowerCase().includes(term));
+ const term=searchKey(query);
+ if(!term)return !String(query).trim();
+ const group=FARM_MENU_GROUPS.find(g=>g.categoryIds.includes(Number(product.category_id)));
+ return [product.name_en,product.name_te,group?.label,group?.te,group?.hi].some(v=>searchKey(v).includes(term))||
+  searchAliases.some(([match,words])=>match.test(product.name_en||"")&&searchKey(words).includes(term));
 }

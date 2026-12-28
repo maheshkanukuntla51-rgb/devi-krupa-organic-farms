@@ -22,10 +22,11 @@ export const createClient=()=>{
  return {auth:{getUser:async()=>({data:{user:u}}),onAuthStateChange(){},signOut:async()=>({error:null})},
  from(table){
   const p=getPub();
-  let d=table==="settings"?[settings]:table==="user_roles"?[{role,user_id:u.id}]:table==="business_documents"?(role==="owner"?getDocs():[]):table==="fssai_publication"?(role==="owner"||publishable(p)?[p]:[]):table==="business_document_events"?(role==="owner"?getEvents():[]):[];
+  let d=table==="products"?[{id:"p",name_en:"Test Milk",active:true}]:table==="product_origin_labels"?read("testOrigin",[]):table==="settings"?[settings]:table==="user_roles"?[{role,user_id:u.id}]:table==="business_documents"?(role==="owner"?getDocs():[]):table==="fssai_publication"?(role==="owner"||publishable(p)?[p]:[]):table==="business_document_events"?(role==="owner"?getEvents():[]):[];
   const o={data:d,count:0,error:null,select(){return o},eq(k,v){if(Array.isArray(o.data))o.data=o.data.filter(r=>r[k]===v);return o},
    is(k,v){if(Array.isArray(o.data))o.data=o.data.filter(r=>r[k]===v);return o},
    lte(k,v){if(Array.isArray(o.data))o.data=o.data.filter(r=>r[k]<=v);return o},gte(k,v){if(Array.isArray(o.data))o.data=o.data.filter(r=>r[k]>=v);return o},
+   insert(row){o.data=[{...row,revision:crypto.randomUUID()}];write("testOrigin",o.data);return o},
    maybeSingle(){o.data=Array.isArray(o.data)?o.data[0]||null:o.data;return o},single(){return o.maybeSingle()},
    order(){return o},range(a,b){if(Array.isArray(o.data))o.data=o.data.slice(a,b+1);return o},limit(n){if(Array.isArray(o.data))o.data=o.data.slice(0,n);return o}};
   for(const k of ["in","or","neq","gt","update"])o[k]=()=>o;return o;
@@ -124,6 +125,15 @@ with sync_playwright() as pw:
  page.wait_for_function('JSON.parse(localStorage.testDocs).length===2')
  assert page.evaluate('JSON.parse(localStorage.testPub).visible===false')
  l('#docFilter').select_option('archived');assert 'Archived' in l('#docRecords').inner_text()
+ l('#docKind').select_option("organic");l('#docTitle').fill("Test organic certificate")
+ l('#docReference').fill("CERT-0001");l('#docIssued').fill(day);l('#docExpires').fill(later)
+ l('#docFile').set_input_files(file);l('#docSave').click()
+ l('#originDesk summary').click()
+ page.wait_for_function('document.querySelector("#originCertificate").options.length===2')
+ l('#originProduct').select_option('p');l('#originKind').select_option('organic');l('#originCertificate').select_option(index=1)
+ l('#originForm button').click();l('#originStatus').get_by_text('Product label saved.').wait_for()
+ assert page.evaluate('JSON.parse(localStorage.testOrigin)[0].classification==="organic"')
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  page.evaluate('localStorage.testRole="customer"');page.reload();l('#loading').get_by_text('Restricted access').wait_for();assert l('#dashboard').is_hidden()
  page.evaluate('localStorage.testRole="delivery"');page.reload();l('#loading').get_by_text('Restricted access').wait_for();assert l('#dashboard').is_hidden()
  print('PASS owner upload and image preview/download, expiry alert, explicit metadata and file publication, public copy download, hide, replacement and archived history, mobile/desktop layout, customer and delivery denial')

@@ -119,4 +119,27 @@ await who(1);await archive(12);await archive(12);assert.equal((await view())[0].
 assert.ok((await objects()).some(o=>o.name===copy(12,30)));
 assert.equal((await q("select * from business_document_events where document_id=$1 and action='archived'",[id(12)])).length,1);
 console.log("PASS private storage and metadata RLS, owner-only RPCs, immutable originals, MIME checks, explicit publication/hide, current-date gates, download-only public copy, no signing/listing, stale revision, idempotent registration, archive and renewal history");
+await run("reset role;create table products(id uuid primary key, active boolean);insert into products values('"+id(99)+"',true)");
+await run(fs.readFileSync(new URL(fs.readdirSync(migrationDir).find(n=>n.endsWith('product_origin_labels.sql')),migrationDir),'utf8'));
+const label=i=>q("insert into product_origin_labels(product_id,classification,certificate_id) values($1,'organic',$2)",[id(99),id(i)]);
+const storefront=()=>q("select * from visible_product_labels()");
+await who(1);
+for(const i of [40,41,42,43,44])await upload(original(i));
+await register(40);await register(41,"organic",null,from,oldDate);await register(42,"organic",null,future,until);
+await assert.rejects(register(43,"organic",null,from,null),/date/);
+await register(43,"organic");
+for(const i of [40,41,42])await assert.rejects(label(i),/current organic/);
+for(const i of [0,2,3]){await who(i);await assert.rejects(label(43),/permission denied|Owner access/);}
+await who(1);await label(43);
+await who(0);assert.deepEqual(await storefront(),[{product_id:id(99),classification:'organic',valid_until:new Date(until+"T00:00:00Z")}]);
+await assert.rejects(q('select certificate_id from product_origin_labels'),/permission denied/);
+await who(2);assert.deepEqual(await q('select * from product_origin_labels'),[]);
+await who(1);await register(44,"organic",id(43));assert.deepEqual(await storefront(),[]);
+await q("update product_origin_labels set certificate_id=$1",[id(44)]);
+await run("reset role;update business_documents set expires_on='"+oldDate+"' where id='"+id(44)+"'");
+await who(0);assert.deepEqual(await storefront(),[]);
+await who(1);await q("update product_origin_labels set classification='regular',certificate_id=null");
+await who(0);assert.equal((await storefront())[0].classification,'regular');
+await run("reset role;update products set active=false");await who(0);assert.deepEqual(await storefront(),[]);
+console.log('PASS public labels exclude inactive products, expired or replaced documents and private metadata');
 await db.close();

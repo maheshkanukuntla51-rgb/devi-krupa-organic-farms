@@ -3,6 +3,7 @@
 Target: controlled launch on January 1, subject to verified readiness. This plan does not certify implementation.
 
 ## P0 — launch blockers
+- Check the English and Telugu disclosure in About, the catalogue and footer. Verify any organic claim against a current product certificate before publication.
 - Verify current repository and deployed database; finish weekly family bundles including mobile editor.
 - Verify authentication, owner/staff permissions, catalogue pricing and stock, delivery coverage, order and subscription flows, manual payments, invoices and dispatch.
 - Verify owner emergency controls, essential error monitoring, backup and tested recovery, mobile and desktop security checks.

@@ -141,12 +141,28 @@
 <div id="tab-documents" class="tabpanel hide">
  <div class="team-toolbar"><div><h2>FSSAI &amp; business documents</h2><p>Private originals, renewal history and customer-facing certificate controls.</p></div><button type="button" class="button secondary" id="documentRefresh">Refresh documents</button></div>
  <div class="grid" id="docStats"></div>
+ <details class="card" id="originDesk">
+  <summary><strong>Product labels &amp; organic certification</strong></summary>
+  <p class="muted">For a certified product, upload an Organic product certificate under Add a private document first. Check that the certificate covers this item. A food licence alone cannot be used here.</p>
+  <form class="form" id="originForm">
+   <fieldset id="originFields" class="form control-fields" disabled>
+    <label class="field">Product<select required id="originProduct"></select></label>
+    <label class="field">Customer label<select id="originKind"><option value="none">No label</option><option value="organic">Certified Organic</option><option value="natural">Naturally Grown</option><option value="fresh">Farm Fresh</option><option value="traditional">Traditional</option><option value="homemade">Homemade</option><option value="regular">Regular Product</option></select></label>
+    <div id="originProof" class="hide">
+     <label class="field">Current private certificate<select id="originCertificate"></select></label>
+     <p class="muted sm">Customers see only the label and expiry. Renewing, archiving or expiring a certificate hides its label until a current certificate is linked.</p>
+    </div>
+    <button class="button" type="submit">Save product label</button>
+   </fieldset>
+   <p role="status" id="originStatus"></p>
+  </form>
+ </details>
  <div class="columns doc-columns">
   <form id="documentForm" class="card form">
    <fieldset id="documentFields" class="form control-fields" disabled>
     <h2>Add a private document</h2>
     <div id="docReplacement" class="notice hide"><span id="docReplacementText"></span><div class="actions"><button type="button" id="docCancelReplacement" class="button secondary">Cancel replacement</button></div></div>
-    <label class="field">Document type<select id="docKind" required><option value="fssai">FSSAI certificate</option><option value="registration">Business registration</option><option value="licence">Other licence or permit</option><option value="tax">Tax records</option><option value="insurance">Insurance</option><option value="farm_photo">Farm photo</option><option value="other">Other business document</option></select></label>
+    <label class="field">Document type<select id="docKind" required><option value="fssai">FSSAI certificate</option><option value="organic">Organic product certificate</option><option value="registration">Business registration</option><option value="licence">Other licence or permit</option><option value="tax">Tax records</option><option value="insurance">Insurance</option><option value="farm_photo">Farm photo</option><option value="other">Other business document</option></select></label>
     <label class="field">Document title<input id="docTitle" maxlength="100" required placeholder="e.g. Food business registration"></label>
     <label class="field"><span id="docReferenceLabel">FSSAI licence/registration number (14 digits)</span><input id="docReference" maxlength="100" autocomplete="off"></label>
     <div class="rule-pair"><label class="field">Issue date (if recorded)<input id="docIssued" type="date"></label><label class="field">Expiry date (if recorded)<input id="docExpires" type="date"></label></div>
@@ -574,4 +590,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228q"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261229a"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

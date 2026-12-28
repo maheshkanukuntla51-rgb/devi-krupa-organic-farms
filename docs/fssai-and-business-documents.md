@@ -28,3 +28,9 @@ Local tests:
 - `node tests/document-file-rules.mjs`
 - `node tests/site-smoke.cjs`
 - `node scripts/build-store.cjs` then `CHROMIUM_PATH=/path/to/chromium python tests/business-documents-browser.py` (requires Playwright).
+
+## Product labels
+
+Open **FSSAI & business documents** in Owner Desk. For an organic label, upload a private **Organic product certificate** with its reference, issue date and expiry. Confirm the issuing body, scope, validity and covered product yourself. The site checks dates and document type. It cannot independently authenticate a certificate.
+
+Expand **Product labels & organic certification**, choose an item, choose its label and save. Only use claims you can support. Choose **No label** to remove one. For **Certified Organic**, select the corresponding current certificate. The catalogue shows the label and expiry. The original file, reference and notes remain private. A food licence cannot be used as organic evidence. When replacing a certificate, link each covered product to the new version. Refreshing the catalogue hides expired, archived and superseded claims. Open tabs recheck when visible and every five minutes.

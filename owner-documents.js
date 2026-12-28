@@ -1,5 +1,5 @@
 import {supabase,err,esc,todayIndia,readableDate,setBusy} from "./farm-core.js";
-import {documentBucket,documentKinds,documentStatus,canPublish,publicCertificate,inspectDocument,saveDocumentBlob} from "./document-rules.js?v=20261228d";
+import {documentBucket,documentKinds,documentStatus,canPublish,publicCertificate,inspectDocument,saveDocumentBlob} from "./document-rules.js?v=20261229a";
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 const fmt=d=>d?readableDate(d):"Not recorded";
@@ -40,9 +40,10 @@ function filePreview(input,image,kind){
  if(kind==="copy")copyUrl=url;else selectedUrl=url;
 }
 function formMode(){
- const fssai=val("docKind")==="fssai";
- el("docReference").required=fssai;el("docReference").pattern=fssai?"[0-9]{14}":".*";
- el("docReferenceLabel").textContent=fssai?"FSSAI licence/registration number (14 digits)":"Reference number (optional)";
+ const fssai=val("docKind")==="fssai",organic=val("docKind")==="organic";
+ el("docExpires").required=el("docIssued").required=organic;
+ el("docReference").required=fssai||organic;el("docReference").pattern=fssai?"[0-9]{14}":".*";
+ el("docReferenceLabel").textContent=fssai?"FSSAI licence/registration number (14 digits)":organic?"Organic certificate reference":"Reference number (optional)";
  el("docKind").disabled=!!replace||busy||!ready;
  el("docReplacement").classList.toggle("hide",!replace);el("docSave").textContent=replace?"Save renewed / replacement version":"Save private document";
 }
@@ -91,7 +92,7 @@ export async function refreshDocuments(){
   if(pubRes.error)throw pubRes.error;if(logRes.error)throw logRes.error;if(!pubRes.data?.revision)throw Error("Document database upgrade is not available.");
   records=docs;pub=pubRes.data;events=logRes.data||[];ready=true;render();state("docStatus","Private records loaded.");state("publicationStatus","Saved publication status loaded.");
  }catch(e){records=[];events=[];pub=null;el("docStats").replaceChildren();el("docRecords").replaceChildren();el("docEvents").replaceChildren();el("publicationCurrent").textContent="Publication could not be checked.";state("docStatus",err(e),true);state("publicationStatus","Unable to check saved publication. Refresh before changing it.",true);}
- finally{lock(false);renderPublication();}
+ finally{lock(false);renderPublication();void loadOrigins();}
 }
 async function upload(path,file,mime){
  const {error}=await supabase.storage.from(documentBucket).upload(path,file,{contentType:mime,cacheControl:"0",upsert:false});
@@ -101,7 +102,7 @@ function sameAttempt(attempt,file,fingerprint){return attempt&&attempt.file===fi
 async function save(e){
  e.preventDefault();if(!ready||busy)return;
  const file=el("docFile").files?.[0],kind=val("docKind"),title=val("docTitle"),reference=val("docReference"),issued=val("docIssued")||null,expires=val("docExpires")||null,notes=val("docNotes");
- if(!title||kind==="fssai"&&!/^\d{14}$/.test(reference)||issued&&expires&&expires<issued){state("docStatus","Check the title, certificate number and date order.",true);return;}
+ if(!title||kind==="organic"&&(!reference||!issued||!expires)||kind==="fssai"&&!/^\d{14}$/.test(reference)||issued&&expires&&expires<issued){state("docStatus","Check the title, certificate number and date order.",true);return;}
  if(replace&&!confirm("Save a replacement and archive the previous version? Any public display of the previous certificate will be hidden."))return;
  lock(true);state("docStatus","Checking file…");
  let success=false;
@@ -172,6 +173,9 @@ async function hide(){
  if(ok){await refreshDocuments();if(ready)state("publicationStatus","Public display hidden.");}
 }
 export function initDocuments(){
+ el("originForm").onsubmit=saveOrigin;
+ el("originProduct").onchange=selectOrigin;
+ el("originKind").onchange=proofMode;
  el("documentAlertOpen").onclick=()=>document.querySelector('[data-tab="documents"]').click();
  el("documentRefresh").onclick=refreshDocuments;el("documentForm").onsubmit=save;el("docCancelReplacement").onclick=resetDocument;
  el("docKind").onchange=formMode;el("docSearch").oninput=render;el("docFilter").onchange=render;
@@ -189,4 +193,56 @@ export function initDocuments(){
  };
  window.addEventListener("pagehide",()=>{clearPrivatePreview();if(selectedUrl)URL.revokeObjectURL(selectedUrl);if(copyUrl)URL.revokeObjectURL(copyUrl);});
  supabase.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){ready=false;records=[];pub=null;clearPrivatePreview();resetDocument();el("publicationForm").reset();filePreview(el("publicationCopy"),el("publicationSelectedImage"),"copy");el("docRecords").replaceChildren();}});
+}
+
+let origins=[],originEpoch=0;
+function proofMode(){
+ const on=val("originKind")==="organic";
+ el("originProof").classList.toggle("hide",!on);el("originCertificate").required=on;
+}
+function selectOrigin(){
+ const selection=origins.find(x=>x.product_id===val("originProduct"));
+ el("originKind").value=selection?.classification||"none";
+ el("originCertificate").value=selection?.certificate_id||"";
+ proofMode();
+ const missing=selection?.classification==="organic"&&!val("originCertificate");
+ state("originStatus",missing?"The linked certificate is no longer current. This label is hidden. Select an eligible certificate or remove the label.":"Choose a label or select No label to remove it.",missing);
+}
+async function loadOrigins(){
+ const batch=++originEpoch;
+ el("originFields").disabled=true;
+ if(!ready)return;
+ const product=val("originProduct"),today=todayIndia();
+ try{
+  const [items,labels]=await Promise.all([
+   all(()=>supabase.from("products").select("id,name_en").order("name_en").order("id")),
+   all(()=>supabase.from("product_origin_labels").select("product_id,classification,certificate_id,revision").order("product_id"))
+  ]);
+  if(batch!==originEpoch)return;
+  origins=labels;
+  const certs=records.filter(d=>d.kind==="organic"&&!d.archived_at&&d.issued_on&&d.issued_on<=today&&d.expires_on>=today);
+  el("originProduct").replaceChildren(new Option("Choose a product",""),...items.map(p=>new Option(p.name_en,p.id)));
+  el("originProduct").value=product;
+  el("originCertificate").replaceChildren(new Option(certs.length?"Choose a certificate":"Upload a current organic certificate first",""),...certs.map(d=>new Option(d.title+" · "+d.reference_number+" · expires "+d.expires_on,d.id)));
+  selectOrigin();el("originFields").disabled=false;
+ }catch{if(batch===originEpoch)state("originStatus","Product labels unavailable. Refresh documents to retry.",true);}
+}
+async function saveOrigin(e){
+ e.preventDefault();
+ const product_id=val("originProduct"),classification=val("originKind");
+ if(!ready||busy||!product_id||el("originFields").disabled)return;
+ const previous=origins.find(x=>x.product_id===product_id),certificate_id=classification==="organic"?val("originCertificate"):null;
+ if(classification==="organic"&&(!certificate_id||!confirm("Have you verified that this certificate covers the selected product? The label and expiry will be public.")))return;
+ const batch=originEpoch,patch={classification,certificate_id};
+ el("originFields").disabled=true;
+ try{
+  const table=supabase.from("product_origin_labels");
+  const request=previous?table.update(patch).eq("product_id",product_id).eq("revision",previous.revision):table.insert({product_id,...patch});
+  const {data,error}=await request.select("product_id,classification,certificate_id,revision").maybeSingle();
+  if(batch!==originEpoch)return;
+  if(error||!data)throw Error("Unable to save. Check certificate dates and refresh documents before trying again.");
+  origins=origins.filter(x=>x.product_id!==product_id).concat(data);
+  state("originStatus",classification==="none"?"Product label removed.":"Product label saved.");
+ }catch(e){state("originStatus",err(e),true);}
+ finally{if(batch===originEpoch)el("originFields").disabled=false;}
 }

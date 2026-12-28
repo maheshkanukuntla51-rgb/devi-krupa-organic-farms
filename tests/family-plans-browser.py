@@ -44,6 +44,7 @@ export const createClient=()=>{
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(k,a){
+  if(k==='visible_product_labels')return {data:[{product_id:products[0].id,classification:'organic',valid_until:'2032-01-01'}]};
   if(k==='catalogue_stock')return {data:{[ids[0]]:Number(localStorage.milk||50)}};
   if(k==='customer_inbox')return {data:{items:[],unread:0,total:0}};
   if(k==='delivery_check')return {data:'covered'};
@@ -85,6 +86,9 @@ with sync_playwright() as pw:
   q('#familyEnabled').check();q('#familyEditor button[type=submit]').click();has('#familySaved','Published')
   role('guest');page.evaluate("localStorage.closed=1");go('?lang=te#family')
   has('#family','అల్పాహార బుట్ట')
+  has('#productGrid','ధృవీకరించిన సేంద్రీయ')
+  assert q('.organic-disclosure').count()==3 and q('.organic-disclosure [lang=te]:visible').count()==3
+  assert not q('.organic-disclosure [lang=en]:visible').count()
   assert not q('[data-family-plan],[data-single-box]').count()
   page.evaluate("delete localStorage.closed")
   go('?lang=en#family');has('#family','₹765')

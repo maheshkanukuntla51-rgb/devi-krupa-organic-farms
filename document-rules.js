@@ -1,6 +1,6 @@
 // File selection checks complement the private bucket's server MIME/size restrictions.
 export const documentBucket="business-documents";
-export const documentKinds={fssai:"FSSAI certificate",registration:"Business registration",licence:"Other licence or permit",tax:"Tax records",insurance:"Insurance",farm_photo:"Farm photo",other:"Other business document"};
+export const documentKinds={organic:"Organic product certificate",fssai:"FSSAI certificate",registration:"Business registration",licence:"Other licence or permit",tax:"Tax records",insurance:"Insurance",farm_photo:"Farm photo",other:"Other business document"};
 export const documentTypes={pdf:"application/pdf",jpg:"image/jpeg",png:"image/png",webp:"image/webp"};
 export const documentLimit=10*1024*1024;
 export function daysToExpiry(date,today){

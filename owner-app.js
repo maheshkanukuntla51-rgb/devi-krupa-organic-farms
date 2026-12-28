@@ -4,7 +4,7 @@ import {startSupport,refreshSupport} from "./support.js?v=20261228i";
 import {initReviews,refreshReviews} from "./owner-reviews.js?v=20261228h";
 import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
-import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261228d";
+import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
 import {initControls,refreshControls} from "./owner-controls.js?v=20261228q";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";

@@ -163,7 +163,13 @@ te:{farmMenuKicker:"మీ బుట్ట నింపండి",farmMenuTitle:
 hi:{farmMenuKicker:"अपनी टोकरी भरें",farmMenuTitle:"फार्म का मेन्यू",home:"होम",products:"उत्पाद",offers:"ऑफ़र",farmVideo:"रोज़ का फ़ार्म वीडियो",about:"हमारे बारे में",register:"पंजीकरण",account:"मेरा खाता",cart:"रुचि सूची",contact:"संपर्क",hero:"हमारे खेत से आपके परिवार तक ताज़गी",heroSub:"मंचेरियल के परिवारों के लिए दूध, कृषि उत्पाद और रोज़मर्रा की आवश्यक चीज़ें।",shop:"उत्पाद देखें ↗",interest:"अपनी रुचि दर्ज करें →",category:"श्रेणियों के अनुसार उत्पाद",aboutTitle:"हमारे गाँव की जड़ें, आपके परिवार की थाली।",how:"रुचि से डिलीवरी तक",cta:"हमारी शुरुआत का हिस्सा बनें"}
 };
 function changeLanguage(lang){const selected=["en","te","hi"].includes(lang)?lang:"en";language.value=selected;const words=translations[selected]||{};all("[data-lang]").forEach(el=>{el.textContent=words[el.dataset.lang]||originals[el.dataset.lang]||"";});document.documentElement.lang=selected;try{localStorage.setItem("dko_language",selected);}catch(e){}window.dispatchEvent(new CustomEvent("farm:language",{detail:{lang:selected}}));}
+const search=document.querySelector("#productSearch");
+const searchLabels={en:["Search products / తెలుగు / हिन्दी","Search farm products by name"],te:["ఉత్పత్తులను వెతకండి","పేరు ద్వారా ఉత్పత్తులను వెతకండి"],hi:["उत्पाद खोजें","नाम से कृषि उत्पाद खोजें"]};
+function updateSearchLanguage(){const labels=searchLabels[language.value]||searchLabels.en;search.placeholder=labels[0];search.setAttribute("aria-label",labels[1]);}
+window.addEventListener("farm:language",updateSearchLanguage);
 language.addEventListener("change",e=>changeLanguage(e.target.value));
+menu.addEventListener("keydown",e=>{if(e.key==="Escape"){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.focus();}});
+nav.addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.focus();}});
 let saved="en";try{saved=localStorage.getItem("dko_language")||"en";}catch(e){}changeLanguage(saved);
 })();
 </script><script type="module" src="./catalog-live.js?v=20261228c"></script><script type="module" src="./fssai-public.js?v=20261228d"></script><script type="module" src="./daily-video.js"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

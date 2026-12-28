@@ -61,6 +61,23 @@ const FILES=Object.freeze({
   "live chicken": "live-chicken.webp",
   "mutton": "mutton.webp",
   "fish": "fish.webp",
+  "bay leaves (bagara leaves)": "bay-leaves.webp",
+  "green cardamom (elaichi)": "green-cardamom.webp",
+  "cloves": "cloves.webp",
+  "cinnamon sticks": "cinnamon.webp",
+  "black pepper": "black-pepper.webp",
+  "cumin seeds": "cumin-seeds.webp",
+  "coriander seeds": "coriander-seeds.webp",
+  "fenugreek seeds": "fenugreek-seeds.webp",
+  "mustard seeds": "mustard-seeds.webp",
+  "star anise": "star-anise.webp",
+  "fennel seeds": "fennel-seeds.webp",
+  "dried red chillies": "dried-chillies.webp",
+  "nutmeg": "nutmeg.webp",
+  "mace": "mace.webp",
+  "ajwain (carom seeds)": "ajwain.webp",
+  "cumin powder": "cumin-powder.webp",
+  "biryani masala": "biryani-masala.webp",
   "eggs": "eggs.webp"
 });
 export function villagePhoto(name){

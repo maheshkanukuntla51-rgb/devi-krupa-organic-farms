@@ -1,6 +1,6 @@
 // Final farm-menu reference specification, matched to the owner's sample screenshots.
 // Database category IDs are grouped for the storefront; the existing DB schema remains unchanged.
-// Product names document the original 60-item menu. Newly added products in these DB categories
+// Product names document the extended menu. Newly added products in these DB categories
 // automatically belong to their correct menu group.
 export const FARM_MENU_GROUPS = Object.freeze([
   {
@@ -98,7 +98,24 @@ export const FARM_MENU_GROUPS = Object.freeze([
       "Red Chilli Powder",
       "Coriander Powder",
       "Garam Masala",
-      "Sambar Masala"
+      "Sambar Masala",
+      "Bay Leaves (Bagara Leaves)",
+      "Green Cardamom (Elaichi)",
+      "Cloves",
+      "Cinnamon Sticks",
+      "Black Pepper",
+      "Cumin Seeds",
+      "Coriander Seeds",
+      "Fenugreek Seeds",
+      "Mustard Seeds",
+      "Star Anise",
+      "Fennel Seeds",
+      "Dried Red Chillies",
+      "Nutmeg",
+      "Mace",
+      "Ajwain (Carom Seeds)",
+      "Cumin Powder",
+      "Biryani Masala"
     ]
   },
   {
@@ -180,5 +197,5 @@ export function matchesMenu(product,selected="all"){
 export function matchesSearch(product,query=""){
   const term=String(query).trim().toLocaleLowerCase();
   const group=FARM_MENU_GROUPS.find(g=>g.categoryIds.includes(Number(product.category_id)));
-  return !term||[product.name_en,product.name_te,group?.label,group?.te,group?.hi].some(v=>String(v||"").toLocaleLowerCase().includes(term));
+  return !term||[product.name_en,product.name_te,product.name_en==="Green Cardamom (Elaichi)"?"ilachi elachi ilaychi ilaichi elaichi":"",product.name_en==="Bay Leaves (Bagara Leaves)"?"tej patta baghara bagara leaves":"","",group?.label,group?.te,group?.hi].some(v=>String(v||"").toLocaleLowerCase().includes(term));
 }

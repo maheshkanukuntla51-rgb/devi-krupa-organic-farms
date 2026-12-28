@@ -105,6 +105,64 @@
 }.milk-test-card{border:1px solid #ffffff55;border-radius:12px;padding:10px;background:#ffffff12;color:white}.milk-test-card h2{font-size:16px;margin:0 0 5px}.milk-test-card p{font-size:12px;margin:4px 0}
 .milk-test-card{align-self:stretch;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0}.milk-test-icon{flex:none}.milk-test-card #milkTestReading{font-size:clamp(15px,2vw,24px);font-weight:700}.milk-test-card small{font-size:10px;line-height:1.25}.milk-test-label{opacity:.85}.hero-inner:has(.milk-test-card){grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.55fr)}@media(max-width:760px){.hero-inner:has(.milk-test-card){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.milk-test-card{padding:6px}.milk-test-card h2{font-size:12px}.milk-test-icon{width:28px;height:28px}.milk-test-card p{font-size:10px;margin:0}}
 .fssai-section[hidden],#fssaiNav[hidden],#fssaiFooter[hidden],#fssaiDownload[hidden]{display:none!important}.fssai-panel{border:1px solid #d5e4d4;border-radius:18px;padding:clamp(20px,4vw,36px);background:#f0f4ea;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:22px}.fssai-panel>div{min-width:0}.fssai-panel p{color:var(--muted);font-size:14px;line-height:1.6;margin-top:9px}.fssai-panel .fssai-number{font:bold clamp(22px,4vw,32px) Georgia,serif;color:var(--forest);letter-spacing:.035em;overflow-wrap:anywhere}.fssai-panel h2{font-size:clamp(25px,3vw,35px)}
+
+/* Browse, save and request pack alerts */
+.catalog-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.catalog-tools [hidden],.combo-cards[hidden]{display:none!important}
+.catalog-tools .button,.farm-menu-section .product .button,.farm-menu-section select{min-height:42px;margin:0}
+.catalog-tools .button[aria-pressed=true],.farm-menu-section [data-wish][aria-pressed=true]{color:white;background:var(--forest)}
+.catalog-tools .clear-recent{border:0;background:transparent;color:var(--forest);font-weight:600;text-decoration:underline;min-height:42px;padding:6px 10px}
+.farm-menu-section .farm-menu-meta{margin-bottom:12px;gap:10px}
+.farm-menu-meta label{font-size:13px;display:flex;align-items:center;gap:8px;max-width:100%}
+.farm-menu-meta select,.stock-watch select{border:1px solid #cadaca;border-radius:9px;color:#214d33;background:white;padding:7px 9px;max-width:100%;min-width:0}
+.farm-menu-section :is(button,select,input):focus-visible{outline:3px solid #a86820;outline-offset:2px}
+.toast{max-width:min(330px,calc(100vw - 36px))}
+#products{scroll-margin-top:72px}
+.farm-menu-section .product [data-wish]{align-self:start;border:0;background:none;color:var(--forest);padding:4px 0;text-align:left;line-height:1.35;gap:5px}
+.farm-menu-section .product [data-wish]::before{content:"♡";font:22px/1 system-ui}
+.farm-menu-section .product [data-wish][aria-pressed=true]::before{content:"♥";color:#9d4825}
+.farm-menu-section .product .pack-preview{color:#405843;margin-top:auto;padding-top:8px;line-height:1.55}
+.stock-watch{margin-top:12px;padding-top:12px;display:grid;gap:7px;border-top:1px solid #dde7d7;color:var(--forest);font-weight:600;font-size:13px}
+.stock-watch select{display:block;width:100%;margin-top:6px}
+.stock-watch small{font-weight:400;line-height:1.5;font-size:12px}
+.stock-watch small:empty,.combo-card [data-combo-note]:empty{display:none}
+.stock-watch a{text-decoration:underline}
+#productGrid .no-products{grid-column:1/-1;padding:22px;text-align:center}
+.no-products .button{margin-top:14px}
+.combo-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;margin:0 0 22px}
+.combo-card{background:#fffaf0;border:1px solid #dcd5bd;border-radius:16px;overflow:hidden;overflow-wrap:anywhere;display:flex;flex-direction:column}
+.combo-pics{display:flex;background:#eae3cf}
+.combo-pics img{width:0;flex:1;aspect-ratio:1;object-fit:cover;max-height:175px}
+.combo-info{display:flex;flex-direction:column;gap:9px;flex:1;padding:18px}
+.combo-info h3,.combo-info p{margin:0}
+.combo-info h3{font:600 24px/1.2 Georgia,serif;color:var(--forest)}
+.combo-info p,.combo-option{font-size:14px;line-height:1.5}
+.combo-option{display:flex;gap:10px;align-items:center}
+.combo-option:has(input[type=checkbox]){min-height:42px;cursor:pointer}
+.combo-option input[type=checkbox]{width:20px;height:20px;accent-color:var(--forest);flex-shrink:0}
+.combo-info .combo-money{margin-top:auto;padding-top:10px;color:var(--forest);font-size:17px}
+.combo-money span{border-radius:8px;background:#e0edcf;font-size:13px;padding:5px}
+.combo-money span:empty{display:none}
+.combo-info .button{margin-top:5px;min-height:44px}
+#cartContents .combo-row{flex-wrap:wrap;gap:12px}
+.combo-row>span{flex:1 1 200px}
+.combo-row input{width:68px}
+@media(max-width:760px){
+ .catalog-tools .button{flex:1 1 130px;padding:8px;font-size:13px}
+ .catalog-tools .clear-recent{font-size:13px;margin-left:auto}
+ .farm-menu-section .product .body{overflow-wrap:anywhere}
+ .farm-menu-section .product .summary,.farm-menu-section .product .button{font-size:13px;line-height:1.45}
+ .farm-menu-section .product .product-bottom .button{min-height:44px;white-space:normal;width:100%}
+ .farm-menu-section select{font-size:16px;min-width:0;max-width:100%}
+ .farm-menu-section .product label{min-width:0}
+ .farm-menu-section .product .pill{white-space:normal;line-height:1.45}
+ .farm-menu-section .product .body .te-name{font-size:13px}
+ .farm-menu-section .product h3{font-size:17px;line-height:1.32}
+ .farm-menu-section .product .pack-preview{font-size:13px}
+ .farm-menu-section .farm-menu-meta label{flex:1 1 150px}
+ .farm-menu-meta select{width:100%;max-width:230px}
+}
+@media(max-width:360px){.farm-menu-section .grid-products{grid-template-columns:minmax(0,1fr)}}
 </style><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
 <div class="ribbon">🌾 DEVI KRUPA ORGANIC FARMS · MANCHERIAL, TELANGANA &nbsp; <a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="area.html">Check delivery &amp; waiting list →</a></div>
 <div class="notice"><strong>FARM CATALOGUE:</strong> Checking catalogue and order availability…</div>
@@ -138,7 +196,9 @@
     <p><span id="catalogueAdvice">Product photos are illustrative and may differ from actual farm items. Prices and availability will be confirmed before launch. Adding a product saves an interest-list selection, not an order.</span></p>
     <span class="farm-menu-count" id="productCount" role="status" aria-live="polite">Loading products…</span>
   </div>
-  <div class="grid-products" id="productGrid" aria-live="polite"><p>Loading products…</p></div>
+  <div class="catalog-tools" id="catalogTools" role="group" aria-label="Saved and recently viewed products"></div>
+  <div id="comboGrid" class="combo-cards" hidden></div>
+  <div class="grid-products" id="productGrid"><p>Loading products…</p></div>
 </div></section>
 <section class="section" id="about"><div class="container feature"><div class="image" aria-label="Illustrative farm photo"></div><div class="text"><div class="eyebrow">A LITTLE CLOSER TO THE LAND</div><h2 data-lang="aboutTitle">Our village roots, your family table.</h2><p>DEVI KRUPA ORGANIC FARMS is preparing a neighborhood-focused farm-products service in Mancherial, Telangana. We are planning delivery around real customer demand and straightforward product information.</p><p>Photos are illustrative. “Organic” is part of the business name and does not indicate a verified government certification.</p><a class="button" href="register.html">Explore launch updates →</a></div></div></section>
 <section class="section soft"><div class="container"><div class="sectionhead"><div><div class="eyebrow">HOW IT WORKS</div><h2 data-lang="how">From interest to delivery</h2></div></div><div class="steps"><article class="step"><span class="symbol">📝</span><h3>1. Register interest</h3><p>Select farm products and quantities during registration. No pre-launch payment is collected.</p></article><article class="step"><span class="symbol">📢</span><h3>2. Reconfirm at launch</h3><p>When ordering opens, confirm that you are still interested. Registration never becomes an order automatically.</p></article><article class="step"><span class="symbol">🚚</span><h3>3. Order and delivery</h3><p>Place orders after launch, select delivery details, verify payment, and follow delivery status.</p></article></div></div></section>
@@ -172,4 +232,4 @@ menu.addEventListener("keydown",e=>{if(e.key==="Escape"){nav.classList.remove("o
 nav.addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.focus();}});
 let saved="en";try{saved=localStorage.getItem("dko_language")||"en";}catch(e){}changeLanguage(saved);
 })();
-</script><script type="module" src="./catalog-live.js?v=20261228f"></script><script type="module" src="./fssai-public.js?v=20261228d"></script><script type="module" src="./daily-video.js"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+</script><script type="module" src="./catalog-live.js?v=20261228g"></script><script type="module" src="./fssai-public.js?v=20261228d"></script><script type="module" src="./daily-video.js"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

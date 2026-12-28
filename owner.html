@@ -1,8 +1,65 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228e"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228g"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
+<div id="tab-combos" class="tabpanel hide">
+ <section class="card">
+  <div class="actions"><h2>Stock &amp; combos</h2><button class="button secondary" id="reloadBundles" type="button">Refresh</button></div>
+  <p id="bundleStatus" role="status"></p>
+  <form id="bundleSwitches"><fieldset class="form" id="catalogueFlags" disabled>
+   <legend>Catalogue settings</legend>
+   <label class="field payment-check"><input type="checkbox" id="alertsMaster">Allow back-in-stock alerts in My Account</label>
+   <label class="field payment-check"><input type="checkbox" id="comboMaster">Show enabled combos in the catalogue</label>
+   <p class="muted sm">Resuming alerts also checks packs that came back while paused. Customers receive one inbox update per request. These switches leave ordering and payments unchanged.</p>
+   <div><button class="button">Save settings</button></div>
+  </fieldset></form>
+ </section>
+ <div class="bundle-columns">
+  <div>
+   <section class="card">
+    <h2>Pack inventory</h2>
+    <p>Enter packs available for new orders. Leave out stock already reserved. A prepaid plan reserves all visits up front.</p>
+    <form id="inventoryForm"><fieldset class="form" id="inventoryFields" disabled>
+     <legend>Find a pack</legend>
+     <label class="field">Search products and sizes<input type="search" id="stockSearch" placeholder="Try ilachi or 50 g"></label>
+     <label class="field">Product and size<select id="stockVariant" required></select></label>
+     <p id="inventoryHint" role="status"></p>
+     <label class="field payment-check"><input type="checkbox" id="trackStock">Track quantity and stop orders at zero</label>
+     <label class="field">Available packs<input id="unitsLeft" type="number" min="0" max="100000000" step="1" required></label>
+     <label class="field">Batch reference (private)<input id="stockBatch" maxlength="80"></label>
+     <label class="field">Source note (private)<input id="stockSource" maxlength="150"></label>
+     <p class="muted sm">A pack also needs a positive price, an active product and both availability switches. Restocking may send waiting customers an alert.</p>
+     <div class="actions"><button class="button">Save stock</button><button class="button secondary" id="priceDesk" type="button">Products &amp; Prices</button></div>
+    </fieldset></form>
+   </section>
+   <section class="card"><h2>Back-in-stock alerts</h2><div id="stockReport" aria-live="polite"></div></section>
+   <section class="card"><h2>Saved combos</h2><div id="savedBundles"></div></section>
+  </div>
+  <section class="card"><div class="actions"><h2 id="comboTitle">New combo</h2><button id="clearCombo" type="button" class="button secondary">Start new</button></div>
+   <p>For one-time orders only. Choose 2 to 12 packs without special delivery dates.</p>
+   <form id="comboEditor"><fieldset class="form" id="bundleFields" disabled>
+    <legend>Offer details</legend>
+    <label class="field">Combo name<input id="comboLabel" maxlength="80" required></label>
+    <label class="field">Telugu name<input id="comboTelugu" maxlength="100" lang="te"></label>
+    <label class="field">Contents<select id="bundleMode"><option value="all">Include all packs</option><option value="pick">Let customers choose</option></select></label>
+    <label class="field">Number of choices per combo<input type="number" id="pickCount" min="2" max="12" required></label>
+    <label class="field">Search eligible packs<input id="componentSearch" type="search"></label>
+    <label class="field">Available choices<select id="componentChoice"></select></label>
+    <div><button class="button secondary" id="componentAdd" type="button">Add pack</button></div>
+    <div id="bundleRows"></div>
+    <label class="field">Combo price (₹)<input id="bundlePrice" type="number" min="0.01" step=".01" max="1000000"></label>
+    <p id="priceGuide" class="notice" role="status"></p>
+    <label class="field">Maximum combos per order<input id="bundleLimit" type="number" min="1" max="50" required></label>
+    <label class="field">Start date (optional, IST)<input id="bundleStart" type="date"></label>
+    <label class="field">Last date (optional, IST)<input id="bundleEnd" type="date"></label>
+    <label class="field payment-check"><input id="bundleCoupon" type="checkbox">Allow an additional coupon</label>
+    <label class="field payment-check"><input id="bundleEnabled" type="checkbox">Enable this offer when combos are on</label>
+    <div><button class="button">Save combo</button></div>
+   </fieldset></form>
+  </section>
+ </div>
+</div>
 <div id="tab-controls" class="tabpanel hide">
  <section class="card control-hero">
   <div class="control-header"><div><h2>Owner Desk Control Centre</h2><p id="controlChecked" class="muted sm">No verified status loaded</p></div><button id="controlRefresh" type="button" class="button secondary">Refresh status</button></div>
@@ -17,7 +74,7 @@
  </fieldset>
  <div class="columns"><section class="card"><h2>System status</h2><p id="controlHealth" role="status">Not checked</p><ul id="controlHealthList" class="control-health-list"></ul><button id="controlExport" type="button" class="button secondary" disabled>Download status report</button></section>
   <section class="card"><h2>Recent control changes</h2><div id="controlHistory" aria-live="polite">Refresh status to check history.</div></section></div>
- <section class="card" id="controlLinks"><h2>Business management</h2><div class="actions"><button type="button" class="button secondary" data-control-tab="launch">Launch checks</button><button type="button" class="button secondary" data-control-tab="payments">Receiving details</button><button type="button" class="button secondary" data-control-tab="charges">Business charges &amp; donations</button><button type="button" class="button secondary" data-control-tab="documents">FSSAI &amp; documents</button><button type="button" class="button secondary" data-control-tab="delivery">Delivery charges &amp; slots</button><button type="button" class="button secondary" data-control-tab="area">Delivery areas</button><button type="button" class="button secondary" data-control-tab="products">Stock &amp; prices</button><button type="button" class="button secondary" data-control-tab="rewards">Reward values &amp; coupons</button><button type="button" class="button secondary" data-control-tab="advanced-rewards">Spin wheel &amp; customer rewards</button><button type="button" class="button secondary" data-control-tab="reports">Accounts &amp; reports</button><button type="button" class="button secondary" data-control-tab="staff">Staff &amp; vehicles</button></div></section>
+ <section class="card" id="controlLinks"><h2>Business management</h2><div class="actions"><button type="button" class="button secondary" data-control-tab="combos">Stock &amp; combos</button><button type="button" class="button secondary" data-control-tab="launch">Launch checks</button><button type="button" class="button secondary" data-control-tab="payments">Receiving details</button><button type="button" class="button secondary" data-control-tab="charges">Business charges &amp; donations</button><button type="button" class="button secondary" data-control-tab="documents">FSSAI &amp; documents</button><button type="button" class="button secondary" data-control-tab="delivery">Delivery charges &amp; slots</button><button type="button" class="button secondary" data-control-tab="area">Delivery areas</button><button type="button" class="button secondary" data-control-tab="products">Stock &amp; prices</button><button type="button" class="button secondary" data-control-tab="rewards">Reward values &amp; coupons</button><button type="button" class="button secondary" data-control-tab="advanced-rewards">Spin wheel &amp; customer rewards</button><button type="button" class="button secondary" data-control-tab="reports">Accounts &amp; reports</button><button type="button" class="button secondary" data-control-tab="staff">Staff &amp; vehicles</button></div></section>
 </div>
 <div id="tab-documents" class="tabpanel hide">
  <div class="team-toolbar"><div><h2>FSSAI &amp; business documents</h2><p>Private originals, renewal history and customer-facing certificate controls.</p></div><button type="button" class="button secondary" id="documentRefresh">Refresh documents</button></div>
@@ -427,4 +484,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228e"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261228g"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

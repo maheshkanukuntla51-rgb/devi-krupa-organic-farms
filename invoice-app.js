@@ -10,10 +10,16 @@ function markup(d,parent){
   return '<tr><td>'+esc(item.product)+'<small>'+esc(item.size)+'</small></td><td>'+qty+(count>1?'<small>'+item.quantity+' × '+count+'</small>':'')+'</td><td>'+rupees(paise(item.price))+'</td><td>'+rupees(paise(item.price)*qty)+'</td></tr>';
  }).join("");
  const term=d.plan?(plans[d.plan]||"Subscription")+(receipt?" · Visit "+d.visit+" of "+d.visits:" · "+d.visits+" deliveries"):"One-time order";
+ const charged=new Set();let comboSaving=0;
+ for(const item of d.lines)if(item.combo_id){
+  comboSaving+=paise(item.price)*item.quantity;
+  if(!charged.has(item.combo_id)){charged.add(item.combo_id);comboSaving-=paise(item.combo_price)*item.combo_units;}
+ }
+ const remainingDiscount=paise(d.discount)-comboSaving;
  const reduction=d.coupon?"Coupon "+d.coupon:receipt?"Offer and loyalty savings":"Plan discount";
  const totals=row("Products",paise(d.gross))+(paise(d.fee)?row("Delivery fee",paise(d.fee)):"")+
    (paise(d.handling_fee)?row("Handling charge",paise(d.handling_fee)):"")+(paise(d.surge_fee)?row("High-demand surcharge",paise(d.surge_fee)):"")+(paise(d.donation_amount)?row("Voluntary contribution",paise(d.donation_amount)):"")+
-   (paise(d.discount)?row(reduction,-paise(d.discount)):"")+(paise(d.reward)?row("Loyalty reward",-paise(d.reward)):"")+
+   (comboSaving?row("Combo savings",-comboSaving):"")+(remainingDiscount?row(reduction,-remainingDiscount):"")+(paise(d.reward)?row("Loyalty reward",-paise(d.reward)):"")+
    (paise(d.credit)?row("Previous delivery credit",-paise(d.credit)):"")+
    row(receipt?(paise(d.donation_amount)?"Original bill total":"Value of this delivery"):"Invoice total",paise(d.amount),true)+
    (paise(d.refunded)?row("Sales refund recorded",-paise(d.refunded)):"")+(paise(d.donation_refunded)?row("Contribution refund recorded",-paise(d.donation_refunded)):"")+

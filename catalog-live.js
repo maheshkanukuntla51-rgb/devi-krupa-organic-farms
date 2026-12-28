@@ -1,8 +1,13 @@
+import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228g";
+let offers=[],comboBasket=[],watches=new Set(),loaded=false;
+const catalogTools=document.querySelector("#catalogTools"),comboGrid=document.querySelector("#comboGrid");
+const query=new URLSearchParams(location.search);
+const localText=(en,te,hi)=>language==="te"?te:language==="hi"?hi:en;
 import {deliveryCharge,morningWindow,upcomingSlots,shiftDate,orderExtras} from "./plan-billing.js?v=20261228c";
 import {esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
-import {villagePhoto} from "./village-photos.js";
-import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js";
+import {villagePhoto} from "./village-photos.js?v=20261228g";
+import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js?v=20261228g";
 
 import {storeIsOpen} from "./store-host.js";
 let BASKET_KEY="dko_interest_v1",shopSettings=null;
@@ -15,7 +20,7 @@ const root=document.querySelector("#productGrid");
 const catRoot=document.querySelector("#categoryGrid");
 const cartRoot=document.querySelector("#cartContents");
 const registerLink=document.querySelector("#registerSelected");
-let catalog={categories:[],products:[],variants:[],dates:[]},selected="all",searchQuery="",basket=[],language="en",orderingOpen=false;
+let catalog={categories:[],products:[],variants:[],dates:[]},selected=query.get("category")||"all",searchQuery="",basket=[],language="en",orderingOpen=false;
 const words={
 en:{sizes:"Choose a size",add:"Add to interest list",added:"Added to interest list",pending:"Price coming soon",unavailable:"Pre-launch catalogue",availability:"Subject to confirmation",empty:"Your interest list is empty. Choose a product above to begin.",register:"Continue to registration →",items:"selected size(s)",remove:"Remove"},
 te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"ఆసక్తి జాబితాకు జోడించు",added:"ఆసక్తి జాబితాకు జోడించబడింది",pending:"ధర త్వరలో",unavailable:"ప్రారంభానికి ముందు జాబితా",availability:"నిర్ధారణకు లోబడి",empty:"మీ జాబితా ఖాళీగా ఉంది. పైన ఉత్పత్తిని ఎంచుకోండి.",register:"నమోదుకు కొనసాగండి →",items:"ఎంచుకున్న పరిమాణాలు",remove:"తొలగించు"},
@@ -23,7 +28,7 @@ hi:{sizes:"आकार चुनें",add:"रुचि सूची मे�
 };
 function w(k){return (orderingOpen&&saleWords[language]?.[k])||words[language]?.[k]||words.en[k];}
 function packReady(v,p) {
-  return !!(p?.active && (!orderingOpen || p.availability) && v?.available && Number(v.price)>0 &&
+  return !!(p?.active && (!orderingOpen || p.availability) && v?.available && Number(v.price)>0 && (!orderingOpen||(v.left??1)>0) &&
     (!p.requires_preferred_date || offeredDates(p).length));
 }
 function pageMode() {
@@ -109,7 +114,8 @@ function hydrateProductPhotos(){
   if(img.complete&&!img.naturalWidth)fallback();
  });
 }
-function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");setTimeout(()=>el.classList.add("hide"),3200);}
+let toastTimeout;
+function flash(text){const el=document.querySelector("#toast");if(!el)return;el.textContent=text;el.classList.remove("hide");clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.add("hide"),4400);}
 // Device-local wishlist; never creates an order or changes stock.
 const wishlistKey="dko_wishlist_v1";
 let wishlist=new Set();
@@ -120,20 +126,29 @@ let recent=[];
 try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");if(Array.isArray(saved))recent=[...new Set(saved.filter(x=>typeof x==="string"))].slice(0,20);}catch{}
 let recentOnly=false;
 function rememberProduct(id){recent=[id,...recent.filter(x=>x!==id)].slice(0,20);try{localStorage.setItem(recentKey,JSON.stringify(recent));}catch{}updateRecentLabel();}
-function updateRecentLabel(){const b=document.querySelector("#recentToggle");if(b){b.textContent=(language==="te"?(recentOnly?"అన్ని ఉత్పత్తులు":"ఇటీవల చూసినవి"):language==="hi"?(recentOnly?"सभी उत्पाद":"हाल में देखे गए"):(recentOnly?"Show all products":"Recently viewed"))+" ("+recent.length+")";b.setAttribute("aria-pressed",String(recentOnly));}}
+function updateRecentLabel(){clearRecent.hidden=!recent.length;const b=document.querySelector("#recentToggle");if(b){b.textContent=(language==="te"?(recentOnly?"అన్ని ఉత్పత్తులు":"ఇటీవల చూసినవి"):language==="hi"?(recentOnly?"सभी उत्पाद":"हाल में देखे गए"):(recentOnly?"Show all products":"Recently viewed"))+" ("+recent.length+")";b.setAttribute("aria-pressed",String(recentOnly));}}
 
 const wishWords={en:["Save to wishlist","Remove from wishlist","Show saved products","Show all products"],te:["ఇష్టాల జాబితాలో చేర్చండి","ఇష్టాల జాబితా నుండి తొలగించండి","సేవ్ చేసిన ఉత్పత్తులు","అన్ని ఉత్పత్తులు"],hi:["पसंद की सूची में जोड़ें","पसंद की सूची से हटाएँ","सहेजे गए उत्पाद","सभी उत्पाद"]};
 function wishLabels(){return wishWords[language]||wishWords.en;}
 function render(){
- if(!root||!catRoot)return;
+ if(!root||!catRoot||!loaded)return;
  const groups=getMenuGroups(catalog.products);
+ if(offers.length&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"combos",label:"Combos",te:"కాంబోలు",hi:"कॉम्बो"});
+ const wasTab=catRoot.contains(document.activeElement);
  if(!groups.some(g=>g.id===selected))selected="all";
  catRoot.innerHTML=groups.map(g=>{
   const on=selected===g.id;
   return '<button type="button" class="farm-menu-pill '+(on?'selected':'')+'" data-filter="'+esc(g.id)+'" aria-pressed="'+on+'">'+esc(menuLabel(g,language))+'</button>';
  }).join("");
+ const activeTab=catRoot.querySelector("[aria-pressed=true]");
+ if(activeTab){
+  if(wasTab)activeTab.focus({preventScroll:true});
+  const rail=catRoot.parentElement,box=rail.getBoundingClientRect(),tab=activeTab.getBoundingClientRect();
+  if(tab.left<box.left||tab.right>box.right)rail.scrollLeft+=tab.left-box.left-(box.width-tab.width)/2;
+ }
  catRoot.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{
   selected=b.dataset.filter;
+  if(selected==="all"){wishlistOnly=false;recentOnly=false;}
   render();
  }));
  const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id)))&&(!recentOnly||recent.includes(String(p.id))));
@@ -151,7 +166,15 @@ function render(){
  if(recentOnly&&sort==="default")visible.sort((a,b)=>recent.indexOf(String(a.id))-recent.indexOf(String(b.id)));
  updateRecentLabel();
  const count=document.querySelector("#productCount");
- if(count)count.textContent=visible.length+" "+(visible.length===1?"product":"products")+(searchQuery.trim()?" found":"");
+ const search=searchQuery.trim().toLowerCase();
+ const bundles=wishlistOnly||recentOnly||!["all","combos"].includes(selected)?[]:offers.filter(o=>!search||
+  [o.label,o.telugu].some(x=>x?.toLowerCase().includes(search))||o.components.some(part=>{
+   const prod=catalog.products.find(p=>p.id===catalog.variants.find(v=>v.id===part.variant_id)?.product_id);
+   return prod&&matchesSearch(prod,search);
+  }));
+ comboCards(comboGrid,catalog,bundles,orderingOpen&&shopSettings.one_time_requests_enabled!==false,language,addCombo);
+ if(count)count.textContent=visible.length+" "+localText(visible.length===1?"product":"products","ఉత్పత్తులు","उत्पाद")+
+  (bundles.length?" · "+bundles.length+" "+localText("combos","కాంబోలు","कॉम्बो"):"");
  root.innerHTML=visible.map(p=>{
   const category=catalog.categories.find(c=>c.id===p.category_id);
   const vs=catalog.variants.filter(v=>v.product_id===p.id&&packReady(v,p));
@@ -162,17 +185,29 @@ function render(){
   const dateChooser=p.requires_preferred_date?'<label class="field preferred-date-label">Preferred date<select data-preferred-date="'+esc(p.id)+'" aria-label="Preferred date for '+esc(productName(p))+'" '+(dates.length?'':'disabled')+'><option value="">'+(dates.length?'Choose a date':'Dates will be announced')+'</option>'+dates.map(d=>'<option value="'+esc(d.available_on)+'">'+esc(readableDate(d.available_on))+'</option>').join("")+'</select></label><small class="date-note">'+(dates.length?(orderingOpen?'Select your delivery date':'Owner-published dates · interest only'):'The owner has not published dates yet')+'</small>':'';
   const preorderNote=/\b(mutton|fish)\b/i.test(p.name_en||"")?'<small style="display:block;margin:8px 0;line-height:1.45;color:#375d41"><strong>Pre-order only (planned)</strong> · Default delivery days: Wednesday and Sunday, subject to owner confirmation. Scheduling is not yet open.</small>':'';
   const countryNote=/^country chicken$/i.test((p.name_en||"").trim())?'<small style="display:block;margin:8px 0;line-height:1.45;color:#375d41">Weight &amp; pricing: 1 kg live chicken typically yields around 750 g after cleaning. A full 1 kg of cleaned and cut country chicken costs more than 1 kg live chicken. Actual yield may vary. Cleaned-weight pack prices are confirmed separately.</small>':'';
+  const sizes=catalog.variants.filter(v=>v.product_id===p.id).map(v=>v.size);
+  const planned=sizes.length?'<small class="pack-preview">'+localText("Pack sizes","పరిమాణాలు","पैक के आकार")+'<br>'+esc(sizes.join(" · "))+'</small>':"";
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
-  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':'')+'</div></article>';
- }).join("")||'<div class="panel" role="status">No products match this filter. Choose another category or clear your search.</div>';
+  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
+ }).join("");
+ if(!visible.length&&!bundles.length){
+  const message=wishlistOnly&&!wishlist.size?localText("Your wishlist is empty.","మీ ఇష్టాల జాబితా ఖాళీగా ఉంది.","आपकी पसंद की सूची खाली है।"):
+   recentOnly&&!recent.length?localText("No recently viewed products.","ఇటీవల చూసిన ఉత్పత్తులు లేవు.","हाल में कोई उत्पाद नहीं देखा।"):
+   localText("No matching products. Try another name or category.","సరిపోలే ఉత్పత్తులు లేవు. మరొక పేరుతో వెతకండి.","कोई उत्पाद नहीं मिला। दूसरा नाम या श्रेणी आज़माएँ।");
+  root.innerHTML='<div class="panel no-products"><p>'+esc(message)+'</p><button type="button" class="button small" id="resetSearch">'+esc(wishLabels()[3])+'</button></div>';
+  root.querySelector("#resetSearch").onclick=()=>{wishlistOnly=recentOnly=false;selected="all";searchInput.value=searchQuery="";render();searchInput.focus();};
+ }
+ bindAlerts(root,watches,language);
  hydrateProductPhotos();
  root.querySelectorAll("[data-recent-id]").forEach(card=>{card.addEventListener("click",()=>rememberProduct(card.dataset.recentId),true);card.addEventListener("change",()=>rememberProduct(card.dataset.recentId));});
  root.querySelectorAll("[data-wish]").forEach(button=>button.addEventListener("click",()=>{
   const id=button.dataset.wish;
   if(wishlist.has(id))wishlist.delete(id);else if(wishlist.size<500)wishlist.add(id);else{flash("Wishlist is full.");return;}
   try{localStorage.setItem(wishlistKey,JSON.stringify([...wishlist]));}catch{flash("Wishlist could not be saved on this device.");}
-  render();
-  [...root.querySelectorAll("[data-wish]")].find(b=>b.dataset.wish===id)?.focus();
+  if(wishlistOnly){render();wishlistToggle.focus({preventScroll:true});return;}
+  button.setAttribute("aria-pressed",String(wishlist.has(id)));
+  button.textContent=wishLabels()[wishlist.has(id)?1:0];
+  wishToggle.textContent=wishLabels()[2]+" ("+wishlist.size+")";
  }));
  root.querySelectorAll("[data-add]").forEach(button=>button.addEventListener("click",()=>{
   const size=root.querySelector('[data-size="'+button.dataset.add+'"]');const id=size?.value;
@@ -184,27 +219,64 @@ function render(){
   if(product?.requires_preferred_date&&!offeredDates(product).some(d=>d.available_on===preferredDate)){
    flash("Select one of the owner-published preferred dates for "+product.name_en+".");return;
   }
+  if(orderingOpen)try{
+   saleItems(comboBasket,[...basket,{variant_id:id,quantity:1}]);
+  }catch(e){flash(e.message);return;}
   const saved=basket.find(row=>row.variant_id===id);
   if(saved){saved.quantity=Math.min(1000,saved.quantity+1);saved.preferred_date=preferredDate;}
   else basket.push({variant_id:id,quantity:1,preferred_date:preferredDate});
   persist();renderBasket();flash(w("added"));
  }));
 }
-function showDeliveryEstimate(){
+function saleItems(list=comboBasket,rows=basket){
+ if(list.length+rows.length>100)throw Error("Choose up to 100 different sizes and combos.");
+ if(list.length&&shopSettings.one_time_requests_enabled===false)throw Error("One-time orders are paused. Remove combos to choose a plan.");
+ const items=list.map(line=>checkCombo(catalog,offers,line));
+ checkStock(catalog,[...rows,...items.flatMap(item=>item.packs)]);
+ return items;
+}
+function saveCombos(next){
+ if(next.length)localStorage.setItem(comboKey,JSON.stringify(next));else localStorage.removeItem(comboKey);
+ comboBasket=next;renderBasket();
+}
+function addCombo(line){
+ const current=comboBasket.find(x=>x.combo_id===line.combo_id);
+ if(current&&JSON.stringify(current.picks)!==JSON.stringify(line.picks))throw Error("Remove the existing combo in your basket to change the packs.");
+ const next=current?comboBasket.map(x=>x===current?{...x,quantity:x.quantity+1}:x):[...comboBasket,line];
+ saleItems(next);saveCombos(next);flash(w("added"));
+}
+function renderCombos(){
+ comboBasket.forEach((line,i)=>{
+  const row=document.createElement("div");row.className="item combo-row";
+  try{
+   const item=checkCombo(catalog,offers,line);
+   row.innerHTML='<span><b>'+esc(item.label)+'</b><br>'+esc(item.detail)+'<br>'+esc(money(item.total/100))+(item.saving?' · Save '+esc(money(item.saving/100)):'')+'</span><label>Qty <input type="number" min="1" step="1" max="'+offers.find(x=>x.id===line.combo_id).order_limit+'" value="'+line.quantity+'" aria-label="Quantity for '+esc(item.label)+'"></label>';
+   row.querySelector("input").onchange=e=>{
+    const n=Number(e.target.value),next=comboBasket.map((x,j)=>j===i?{...x,quantity:n}:x);
+    try{if(n>=line.quantity)saleItems(next);else checkCombo(catalog,offers,next[i]);saveCombos(next);}
+    catch(error){e.target.value=line.quantity;flash(error.message);}
+   };
+  }catch{row.textContent="Unavailable combo · remove to continue";}
+  const remove=document.createElement("button");remove.type="button";remove.className="button outline small";remove.textContent=w("remove");
+  remove.onclick=()=>{try{saveCombos(comboBasket.filter((_,j)=>i!==j));}catch{flash("Could not save the change on this device.");}};
+  row.append(remove);cartRoot.append(row);
+ });
+}
+function showDeliveryEstimate(items){
  const hint=document.querySelector("#oneTimeOffer");
  if(!hint)return;
  hint.hidden=true;
- if(!orderingOpen||!basket.length||shopSettings.delivery_fee==null)return;
+ if(!orderingOpen||!items||(!basket.length&&!items.length)||shopSettings.delivery_fee==null)return;
  const dates=new Set(basket.map(row=>row.preferred_date).filter(Boolean));
  if(dates.size>1)return;
  const today=todayIndia(),day=[...dates][0]||(upcomingSlots(shopSettings,today).length?today:shiftDate(today,1));
- const subtotal=basket.reduce((sum,row)=>sum+row.quantity*Math.round(100*Number(catalog.variants.find(v=>v.id===row.variant_id).price)),0);
+ const subtotal=items.reduce((sum,item)=>sum+item.total,0)+basket.reduce((sum,row)=>sum+row.quantity*Math.round(100*Number(catalog.variants.find(v=>v.id===row.variant_id).price)),0);
  const {fee,remaining}=deliveryCharge("once",subtotal,Math.round(shopSettings.delivery_fee*100),shopSettings,day);
  const extras=orderExtras("once",shopSettings,day);
  hint.textContent="One-time order for "+readableDate(day)+" · Products "+money(subtotal/100)+" · "+(fee?"Delivery "+money(fee/100):"Free delivery")+
    (extras.handling?" · Handling "+money(extras.handling/100):"")+(extras.surge?" · High-demand surcharge "+money(extras.surge/100):"")+(shopSettings.donation_enabled?" · Optional contribution at checkout.":"")+
    (remaining?". Add "+money(remaining/100)+" more for free delivery.":"")+
-   (dates.size?"":" Prepaid plans include free morning delivery.");
+   (dates.size||items.length?"":" Prepaid plans include free morning delivery.");
  hint.hidden=false;
 }
 function renderBasket(){
@@ -218,21 +290,30 @@ function renderBasket(){
    });
    if(before!==basket.length){persist();flash("Unavailable packs or dates were removed. Review the basket before submitting.");}
  }
- cartRoot.innerHTML=basket.length?basket.map(row=>{
+ const count=basket.length+comboBasket.length;
+ cartRoot.innerHTML=count?basket.map(row=>{
   const variant=catalog.variants.find(v=>v.id===row.variant_id);
   const product=catalog.products.find(p=>p.id===variant.product_id);
   return '<div class="item"><span><b>'+esc(productName(product||{name_en:"Product"}))+'</b><br>'+esc(variant.size)+' · '+esc(money(variant.price))+(row.preferred_date?' · Preferred '+esc(readableDate(row.preferred_date)):'')+'</span><label style="font-size:12px">Qty <input style="width:70px;margin-left:5px" type="number" min="1" max="1000" step="1" value="'+row.quantity+'" data-quantity="'+esc(row.variant_id)+'" aria-label="Quantity for '+esc(productName(product||{name_en:"Product"}))+'"></label><button type="button" class="button outline small" data-remove="'+esc(row.variant_id)+'">'+esc(w("remove"))+'</button></div>';
  }).join(""):'<p>'+esc(w("empty"))+'</p>';
+ renderCombos();
  cartRoot.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{basket=basket.filter(row=>row.variant_id!==b.dataset.remove);persist();renderBasket();}));
  cartRoot.querySelectorAll("[data-quantity]").forEach(input=>input.addEventListener("change",()=>{
   const n=Number(input.value);if(!Number.isInteger(n)||n<1||n>1000){input.value=String(basket.find(x=>x.variant_id===input.dataset.quantity)?.quantity||1);flash("Enter a whole quantity between 1 and 1000.");return;}
-  const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(row)row.quantity=n;persist();showDeliveryEstimate();
+  const row=basket.find(x=>x.variant_id===input.dataset.quantity);if(!row)return;
+  if(orderingOpen&&n>row.quantity)try{saleItems(comboBasket,basket.map(x=>x===row?{...x,quantity:n}:x));}
+  catch(e){input.value=row.quantity;flash(e.message);return;}
+  row.quantity=n;persist();renderBasket();
  }));
- showDeliveryEstimate();
- const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
+ let items=null;
+ try{items=saleItems();}catch(e){
+  const note=document.createElement("p");note.setAttribute("role","alert");note.textContent=e.message;cartRoot.append(note);
+ }
+ showDeliveryEstimate(items);
+ const hint=document.querySelector("#basketHint");if(hint)hint.textContent=count?count+" "+(comboBasket.length?"selections":w("items"))+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
  if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen||shopSettings?.registration_open===false);}
  const checkout=document.querySelector("#checkoutSelected");const requestsPaused=shopSettings?.one_time_requests_enabled===false&&shopSettings?.subscription_requests_enabled===false;
- if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length||requestsPaused);
+ if(checkout)checkout.classList.toggle("hide",!orderingOpen||!count||!items||requestsPaused);
  if(orderingOpen){const mode=document.querySelector("#basketMode"),title=document.querySelector("#basketActionTitle"),desc=document.querySelector("#basketActionDescription"),advice=document.querySelector("#catalogueAdvice");if(mode)mode.textContent=requestsPaused?"New requests paused":"Order requests open · owner approval required";if(title)title.textContent=requestsPaused?"Selections saved":"Request an order";if(desc)desc.textContent=requestsPaused?"New one-time and subscription requests are temporarily paused. Your selections remain on this device.":"Review selected products, delivery details and the total. Wait for owner approval before making any payment.";if(advice)advice.textContent="Product photos are illustrative. Adding a product selects it for your order request; no payment is taken here.";}
 }
 const sortLabel=document.createElement("label");
@@ -247,15 +328,15 @@ sortControl.addEventListener("change",()=>{if(catalog.products.length)render();}
 const wishlistToggle=document.createElement("button");
 wishlistToggle.type="button";wishlistToggle.id="wishlistToggle";wishlistToggle.className="button outline small";
 wishlistToggle.textContent=wishLabels()[2];wishlistToggle.setAttribute("aria-pressed","false");
-(root?.parentElement)?.insertBefore(wishlistToggle,root);
+catalogTools.append(wishlistToggle);
 wishlistToggle.addEventListener("click",()=>{wishlistOnly=!wishlistOnly;recentOnly=false;if(wishlistOnly){selected="all";searchQuery="";const input=document.querySelector("#productSearch");if(input)input.value="";}render();});
 const recentToggle=document.createElement("button");
 recentToggle.type="button";recentToggle.id="recentToggle";recentToggle.className="button outline small";
-(root?.parentElement)?.insertBefore(recentToggle,root);
+catalogTools.append(recentToggle);
 recentToggle.addEventListener("click",()=>{recentOnly=!recentOnly;wishlistOnly=false;if(recentOnly){selected="all";searchQuery="";const input=document.querySelector("#productSearch");if(input)input.value="";}render();});
 const clearRecent=document.createElement("button");clearRecent.type="button";clearRecent.className="button outline small";clearRecent.textContent="Clear browsing history";
-(root?.parentElement)?.insertBefore(clearRecent,root);
-clearRecent.addEventListener("click",()=>{recent=[];try{localStorage.removeItem(recentKey);}catch{}render();});
+clearRecent.className="clear-recent";catalogTools.append(clearRecent);
+clearRecent.addEventListener("click",()=>{recent=[];recentOnly=false;recentToggle.focus();try{localStorage.removeItem(recentKey);}catch{}render();});
 updateRecentLabel();
 const searchInput=document.querySelector("#productSearch");
 if(searchInput)searchInput.addEventListener("input",event=>{
@@ -266,10 +347,18 @@ async function init(){
  language=["en","te","hi"].includes(document.querySelector("#language")?.value)?document.querySelector("#language").value:"en";
 
  try{
-  catalog=await fetchCatalog();
-  const settings=await readSettings();shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
+  const [products,settings]=await Promise.all([fetchCatalog(),readSettings()]);
+  catalog=products;shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
+  [offers,watches]=await Promise.all([loadSaleData(catalog,settings),
+    settings.stock_alerts_enabled?watchList().catch(()=>new Set()):new Set()]);
+  if(orderingOpen)try{comboBasket=readCombos();}catch{flash("Saved combos could not be read. Clear damaged selections in the basket.");comboBasket=[{invalid:true}];}
+  const pack=catalog.variants.find(v=>v.id===query.get("pack"));
+  const target=catalog.products.find(p=>p.active&&p.id===pack?.product_id);
+  if(target){searchInput.value=searchQuery=target.name_en;selected="all";}
+  loaded=true;
   BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
+  if(target){const sel=root.querySelector('[data-size="'+target.id+'"]');if(sel&&[...sel.options].some(x=>x.value===pack.id))sel.value=pack.id;}
   const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;
   const hero=document.querySelector("[data-lang=hero]");if(hero&&settings.tagline&&language==="en")hero.textContent=settings.tagline;
   const contact=document.querySelector("#contact .panel p:nth-of-type(2)");if(contact&&(settings.phone||settings.email))contact.textContent=[settings.phone,settings.email].filter(Boolean).join(" · ");
@@ -277,10 +366,13 @@ async function init(){
   pageMode();
  }catch(e){
   console.error("Live catalogue unavailable",e);
-  if(root)root.innerHTML='<div class="panel" role="alert">Live product catalogue is temporarily unavailable. Please try again later.</div>';
+  if(root){
+   root.innerHTML='<div class="panel no-products" role="alert">Live product catalogue is temporarily unavailable. <button type="button" class="button small">Try again</button></div>';
+   root.querySelector("button").onclick=()=>location.reload();
+  }
   if(catRoot)catRoot.innerHTML='<p>Categories are temporarily unavailable.</p>';
   if(cartRoot)cartRoot.innerHTML='<p>Interest list unavailable until catalogue loads.</p>';
  }
- window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(catalog.products.length){render();renderBasket();pageMode();}});
+ window.addEventListener("farm:language",event=>{language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";if(loaded){render();renderBasket();pageMode();}});
 }
 init();

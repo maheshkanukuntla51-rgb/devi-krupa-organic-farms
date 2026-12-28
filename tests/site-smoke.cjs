@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -122,12 +122,12 @@ test('all 60 screenshot-reference product pictures are available',()=>{
  assert.match(read('index.html'),/background-size:300% 300%/);
 });
 
-test('all 61 village-style product photos are standalone distinct WebP files',()=>{
+test('all 78 village-style product photos are standalone distinct WebP files',()=>{
  const source=read('village-photos.js');
  const menuSource=read('farm-menu.js');
  const photoUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
  const menuUrl='data:text/javascript;base64,'+Buffer.from(menuSource).toString('base64');
- const script='import {villagePhoto,villagePhotoCount} from '+JSON.stringify(photoUrl)+'; import {FARM_MENU_GROUPS} from '+JSON.stringify(menuUrl)+'; const names=FARM_MENU_GROUPS.flatMap(g=>g.productNames); if(villagePhotoCount!==61||names.some(n=>!villagePhoto(n)))throw Error("Missing catalogue photo"); const files=names.map(villagePhoto); if(new Set(files).size!==61)throw Error("Duplicate image paths"); console.log(JSON.stringify(files));';
+ const script='import {villagePhoto,villagePhotoCount} from '+JSON.stringify(photoUrl)+'; import {FARM_MENU_GROUPS} from '+JSON.stringify(menuUrl)+'; const names=FARM_MENU_GROUPS.flatMap(g=>g.productNames); if(villagePhotoCount!==78||names.some(n=>!villagePhoto(n)))throw Error("Missing catalogue photo"); const files=names.map(villagePhoto); if(new Set(files).size!==78)throw Error("Duplicate image paths"); console.log(JSON.stringify(files));';
  const result=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
  assert.equal(result.status,0,result.stderr);
  const files=JSON.parse(result.stdout);
@@ -140,7 +140,7 @@ test('all 61 village-style product photos are standalone distinct WebP files',()
   assert.equal(bytes.toString('ascii',8,12),'WEBP',file+' invalid WebP');
   hashes.add(require('node:crypto').createHash('sha256').update(bytes).digest('hex'));
  }
- assert.equal(hashes.size,61,'two or more product files are identical');
+ assert.equal(hashes.size,78,'two or more product files are identical');
  const js=read('catalog-live.js');
  assert.match(js,/villagePhoto\(p\.name_en\)/);
  assert.match(js,/safeUrl\|\|village\|\|fallback/);
@@ -161,15 +161,15 @@ test('owner can replace or restore the logo without public write access',()=>{
  assert.match(logo,/function validLogo\(/);
  for(const p of pages)assert.match(read(p),/src="\.\/logo-live\.js"/,p+' missing shared logo updater');
 });
-test('farm menu has 61 products including Live Chicken in 8 categories',()=>{
+test('farm menu has 78 products including Live Chicken in 8 categories',()=>{
  const source=read('farm-menu.js');
  const moduleUrl='data:text/javascript;base64,'+Buffer.from(source).toString('base64');
  const script='import {FARM_MENU_GROUPS,getMenuGroups,matchesMenu,matchesSearch,menuLabel} from '+JSON.stringify(moduleUrl)+';\n'+
-   'const expected=[2,4,2,26,5,12,4,6];\n'+
+   'const expected=[2,4,2,26,22,12,4,6];\n'+
    'if(FARM_MENU_GROUPS.length!==8)throw Error("Eight category groups required");\n'+
    'if(FARM_MENU_GROUPS.some((g,i)=>g.productNames.length!==expected[i]))throw Error("Category counts mismatch");\n'+
    'const names=FARM_MENU_GROUPS.flatMap(g=>g.productNames);\n'+
-   'if(names.length!==61||new Set(names).size!==61||!names.includes("Live Chicken"))throw Error("Expected 61 products including Live Chicken");\n'+
+   'if(names.length!==78||new Set(names).size!==78||!names.includes("Live Chicken"))throw Error("Expected 78 products including Live Chicken");\n'+
    'const product={name_en:"Cow Milk",name_te:"ఆవు పాలు",category_id:1,active:true};\n'+
    'if(!matchesMenu(product,"milk")||matchesMenu(product,"vegetables"))throw Error("Category filter mismatch");\n'+
    'if(!matchesSearch(product,"Milk")||!matchesSearch(product,"పాలు")||!matchesSearch(product,"दूध"))throw Error("Language search mismatch");\n'+
@@ -518,7 +518,8 @@ test("owner rules and cart estimates share checkout scheduling and pricing",()=>
  assert.match(read("owner-app.js"),/location.hash==="#delivery"/);
  assert.match(read("owner-app.js"),/location.hash==="#delivery"/);
  assert.match(read("owner-delivery.js"),/deliveryCharge\("once"/);
- assert.match(read("catalog-live.js"),/persist\(\);showDeliveryEstimate\(\)/);
+ assert.match(read("catalog-live.js"),/row.quantity=n;persist\(\);renderBasket\(\)/);
+ assert.match(read("catalog-live.js"),/showDeliveryEstimate\(items\);/);
  assert.match(read("checkout-app.js"),/slot.disabled=recurring/);
  assert.match(read("checkout-app.js"),/plan==="once"\?\$\("#deliverySlot"\).value:morningWindow\(settings\)/);
  assert.match(read("scripts/build-store.cjs"),/"owner-delivery"/);

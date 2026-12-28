@@ -1,0 +1,142 @@
+"""Run against dist with Playwright. All accounts, API calls and checkout data are fixtures."""
+from pathlib import Path
+import os, threading, http.server, functools
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+class Handler(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(ROOT/'dist')))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base=f'http://127.0.0.1:{server.server_address[1]}/'
+stub=r"""
+export const createClient=()=>{
+ const role=location.pathname.endsWith('/owner.html')?'owner':'customer',user={id:role,email:role+"@example.test"};
+ const settings={id:1,ordering_open:true,registration_open:false,catalogue_revision:"S",stock_alerts_enabled:!localStorage.paused,combos_enabled:true,
+  delivery_fee:5,delivery_slots:["6:00 AM - 9:00 AM"],plan_delivery_start:"06:00",plan_delivery_end:"09:00",delivery_slot_minutes:60};
+ const ids=[1,2,3,4,5].map(i=>"00000000-0000-4000-8000-00000000000"+i);
+ const products=["Bay Leaves (Bagara Leaves)","Green Cardamom (Elaichi)","Cloves","Black Pepper"].map((name_en,i)=>({name_en,id:String(i+1),category_id:9,active:true,availability:true,name_te:["బిర్యానీ ఆకు","యాలకులు","లవంగాలు","మిరియాలు"][i]}));
+ const variants=ids.map((id,i)=>({id,product_id:String([1,2,3,4,1][i]),price:[40,70,30,35,80][i],size:i===4?"100 g":"50 g",available:true}));
+ const remaining=()=>({[ids[1]]:0,[ids[0]]:1,...JSON.parse(localStorage.stock||"{}")});
+ const watches=()=>localStorage.alert?[{user_id:'customer',variant_id:localStorage.alert}]:[];
+ const combos=[{id:"mix",label:"Spice pair",components:[0,2,3].map(i=>({variant_id:ids[i],quantity:1})),pick_count:2,price:55,order_limit:3,enabled:true,revision:localStorage.changed||"A",coupon_ok:false}];
+ const profile={id:user.id,first_name:"Fixture",last_name:"Customer",phone:"9000000000",address:"Test address",area:"Mancherial",pin_code:"504208"};
+ return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
+ from(table){
+  const data=({settings:[settings],user_roles:[{user_id:user.id,role}],products,variants,profiles:[profile],stock_watches:watches(),combo_offers:combos,
+   pack_inventory:ids.map(variant_id=>({variant_id,revision:"r",remaining:remaining()[variant_id]??null}))})[table]||[];
+  const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
+  for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
+  return o;
+ },async rpc(name,a){
+  const ok=data=>({data,error:null});
+  if(name==="catalogue_stock")return ok(remaining());
+  if(name==="set_stock_watch"){if(a.p_watch)localStorage.alert=a.p_variant;else delete localStorage.alert;return ok(null);}
+  if(name==="owner_stock_report")return ok({waiting:watches().map(x=>({...x,requests:1})),history:[]});
+  if(name==="owner_catalogue_switches"){if(!a.p_alerts)localStorage.paused="1";else delete localStorage.paused;return ok(null);}
+  if(name==="owner_pack_stock"){localStorage.stock=JSON.stringify({...remaining(),[a.p_variant]:a.p_remaining});return ok(null);}
+  if(name==="owner_save_combo"){localStorage.offer=JSON.stringify(a.p_offer);return ok(a.p_id);}
+  if(name==="customer_inbox")return ok({items:[],unread:0,total:0});
+  if(name==="delivery_check")return ok("covered");
+  if(name==="direct_payment_methods")return ok({cash:true,upi:true});
+  if(name==="create_direct_order"){localStorage.submitted=JSON.stringify(a);return {error:{message:"Fixture stopped submission"}};}
+  return ok([]);
+ }};
+};
+"""
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--disable-gpu'])
+ page=browser.new_page(viewport={"width":390,"height":844},service_workers="block")
+ page.route("https://**/*",lambda r:r.abort())
+ page.route("https://esm.sh/**",lambda r:r.fulfill(content_type="text/javascript",body=stub))
+ page.route("**/store-host.js",lambda r:r.fulfill(content_type='text/javascript',body=(ROOT/'store-host.js').read_text().replace('storeOrigin = ""','storeOrigin = location.origin')))
+ errors=[]
+ page.on('dialog',lambda d:d.accept())
+ page.on('pageerror',lambda e:errors.append(str(e)))
+ page.set_default_timeout(5000)
+ locate=page.locator
+ def go(path):page.goto(base+path,wait_until='domcontentloaded')
+ def click(q):locate(q).first.click()
+ def has(q,t):page.wait_for_function('a=>document.querySelector(a[0])?.innerText.includes(a[1])',arg=[q,t])
+ def fits():assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),page.url
+ try:
+  go('?category=spices#products')
+  has('#productCount','4 products')
+  assert locate('#categoryGrid .selected').get_attribute('data-filter')=='spices'
+  fits()
+  locate('[data-size="1"]').select_option(index=1)
+  click('[data-wish="1"]')
+  assert locate('[data-size="1"]').input_value().endswith('5')
+  click('#wishlistToggle')
+  has('#productCount','1 product')
+  click('#wishlistToggle')
+  click('#recentToggle')
+  click('.clear-recent')
+  has('#productCount','4 products')
+  locate('#productSearch').fill('unlisted')
+  click('#resetSearch')
+  locate('#productSearch').fill('ilachi')
+  has('#productCount','1 product')
+  click('[data-watch]')
+  has('.stock-watch','Cancel alert')
+  click('[data-watch]')
+  has('.stock-watch','Alert cancelled')
+  click('[data-watch]')
+  has('.stock-watch','Cancel alert')
+  fits()
+  go('owner.html#combos')
+  has('#bundleStatus','loaded')
+  has('#stockReport','1 pending')
+  fits()
+  locate('#alertsMaster').uncheck()
+  click('#bundleSwitches button')
+  has('#bundleStatus','switches saved')
+  locate('#stockSearch').fill('ilachi')
+  locate('#unitsLeft').fill('9')
+  click('#inventoryForm button.button:not(.secondary)')
+  has('#inventoryHint','9 packs')
+  click('[data-edit-combo]')
+  locate('#bundlePrice').fill('54')
+  click('#comboEditor button:not([type=button])')
+  has('#bundleStatus','Combo saved')
+  assert page.evaluate("JSON.parse(localStorage.offer).price")==54
+  go('account.html#myWatches')
+  has('#watchInfo','paused')
+  click('[data-cancel-watch]')
+  page.wait_for_function('()=>!localStorage.alert')
+  go('?category=combos#products')
+  has('#comboGrid','Spice pair')
+  assert not locate('[data-watch]').count()
+  for i in [0,1]:locate('.combo-option input').nth(i).check()
+  has('[data-saving]','₹15')
+  click('[data-buy-combo]')
+  has('#cartContents','Spice pair')
+  click('[data-filter="spices"]')
+  click('[data-add="1"]')
+  has('#toast','insufficient stock')
+  assert not page.evaluate("localStorage.dko_order_basket_v1")
+  fits()
+  go('checkout.html')
+  has('#checkoutItems','Combo savings ₹15')
+  has('#finalBill','₹60')
+  assert locate('#orderPlan').is_disabled() and locate('#orderPlan').input_value()=='once'
+  fits()
+  locate('#deliverySlot').select_option(index=1)
+  locate('#orderMethod').select_option('cash')
+  locate('#requestConfirm').check()
+  click('#submitOrder')
+  page.wait_for_function('()=>!!localStorage.submitted')
+  args=page.evaluate('JSON.parse(localStorage.submitted)')
+  assert args['p_lines'][0]['combo_id']=='mix' and args['p_expected_total']==60
+  page.evaluate("localStorage.changed='B'")
+  go('checkout.html')
+  has('#message','changed or paused')
+  go('#cart')
+  has('#cartContents','Unavailable combo')
+  click('.combo-row button')
+  has('#cartContents','empty')
+  assert not errors,errors
+  print("PASS mobile search, saved size, recent reset, alert, owner report & stock, cancellation when paused, mix, stock cap, checkout and stale price")
+ finally:
+  if errors:print(errors)
+  browser.close()
+server.shutdown()

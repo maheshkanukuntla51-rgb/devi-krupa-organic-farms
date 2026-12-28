@@ -14,7 +14,7 @@ function field(label,value){return '<div class="payment-detail"><span class="mut
 async function load(){
  canSubmit=false;order=null;$("#paymentInstructions").classList.add("hide");$("#receivingDetails").replaceChildren();$("#paymentQrPreview").replaceChildren();$("#paymentContent").classList.add("hide");$("#receiptHistory").classList.add("hide");block("Loading your order…");
  try{
- const r=await supabase.from("orders").select("id,user_id,pin_code,maps_url,subscription_id,plan_day,total_amount,delivery_fee,handling_fee,surge_fee,donation_amount,coupon_code,coupon_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
+ const r=await supabase.from("orders").select("id,user_id,pin_code,maps_url,subscription_id,plan_day,total_amount,delivery_fee,handling_fee,surge_fee,donation_amount,coupon_code,coupon_discount,combo_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
  let plan=null;
  if(order.subscription_id){
   const summary=await supabase.from("plan_progress").select("*").eq("user_id",user.id).eq("id",order.subscription_id).single();
@@ -28,7 +28,7 @@ async function load(){
  $("#paymentOrderTitle").textContent="Order "+id.slice(0,8);$("#paymentOrderStatus").textContent=label(order.status);
  const summary=plan?'<p class="notice"><b>'+esc(plans[plan.plan])+'</b> · '+esc(plan.deliveries)+' deliveries · '+(plan.interval_days===2?'every other day':'daily')+'<br>'+esc(readableDate(plan.start_date))+' – '+esc(readableDate(plan.end_date))+'<br>Full term starts after verification. Late verification moves the first delivery to the following day. No automatic renewal.</p><strong>Each delivery includes</strong>':"";
  const productTotal=(ls.data||[]).reduce((n,l)=>n+Math.round(Number(l.line_total)*100),0);
- const savings=(order.coupon_code?'<div class="item"><span>Coupon '+esc(order.coupon_code)+'</span><strong>−'+esc(money(order.coupon_discount))+'</strong></div>':"")+
+ const savings=(Number(order.combo_discount)>0?'<div class="item"><span>Combo savings</span><strong>−'+esc(money(order.combo_discount))+'</strong></div>':"")+(order.coupon_code?'<div class="item"><span>Coupon '+esc(order.coupon_code)+'</span><strong>−'+esc(money(order.coupon_discount))+'</strong></div>':"")+
    (plan?.reward_used?'<div class="item"><span>Loyalty reward</span><strong>−'+esc(money(plan.reward_used))+'</strong></div>':"");
  const earned=plan?.reward_on_verification&&order.status!=="rejected"?'<p class="notice">'+(plan.payment_status==="verified"?"Reward earned":"Reward after payment verification")+' · '+esc(money(plan.reward_on_verification))+' toward a future 30- or 90-day plan.</p>':"";
  const offer=plan?'<div class="item"><span>Products × '+esc(plan.deliveries)+'</span><strong>'+esc(money(productTotal*plan.deliveries/100))+'</strong></div><div class="item"><span>Offer</span><strong>−'+esc(money(plan.discount_amount))+'</strong></div>':"";

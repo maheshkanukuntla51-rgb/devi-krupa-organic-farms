@@ -451,7 +451,7 @@ test('live orders use an independent basket and only available sizes',()=>{
  assert.match(shop,/orderingOpen\?"dko_order_basket_v1":"dko_interest_v1"/);
  assert.match(shop,/const vs=catalog\.variants\.filter\(v=>v\.product_id===p\.id&&packReady\(v,p\)\)/);
  assert.match(shop,/\(!orderingOpen \|\| p\.availability\) && v\?\.available && Number\(v\.price\)>0/);
- assert.match(shop,/const visible=catalog\.products\.filter\(p=>p\.active&&matchesMenu/);
+ assert.match(shop,/const visible=catalog\.products\.filter\(p=>p\.active&&\(selected==="harvest"\?isHarvest\(p\):matchesMenu\(p,selected\)\)/);
  assert.match(shop,/\(vs\.length\?dateChooser/);
  assert.doesNotMatch(shop,/!orderingOpen\|\|packReady\(v,p\)/);
  assert.match(read('checkout-app.js'),/KEY="dko_order_basket_v1"/);

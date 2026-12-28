@@ -25,14 +25,16 @@ export const createClient=()=>{
  const prior={id:ids[2],user_id:role,invoice_id:ids[0],start_date:"2030-01-01",end_date:"2030-01-30",price:765,payment_status:'verified',interval_days:7,deliveries:5,plan:'monthly30',family_id:boxes()[0]?.id,family_label:"Breakfast box",family_telugu:"అల్పాహార బుట్ట",phase:'scheduled',skipped_days:[]};
  return {auth:{getUser:async()=>({data:{user:role==='guest'?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
+  const data=({daily_harvest:[JSON.parse(localStorage.harvest||'{"id":1,"enabled":false,"revision":"first","harvest_day":"","product_ids":[]}')],bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
   let add,patch;
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},
    update(v){patch=v;return o},insert(v){add=v;return o},
    maybeSingle(){
     if(add||patch){
      if(role!=='owner')throw Error('owner only');
-     if(table==='settings'&&o.data.length&&'bottles_enabled' in patch){
+     if(table==='daily_harvest'&&o.data.length){
+      o.data=[{id:1,...patch,revision:crypto.randomUUID()}];localStorage.harvest=JSON.stringify(o.data[0])
+     }else if(table==='settings'&&o.data.length&&'bottles_enabled' in patch){
       if(patch.bottles_enabled)localStorage.bottles=1;else delete localStorage.bottles;
       localStorage.rate=patch.bottle_rate_paise;
      }else if(table==='settings'&&o.data.length){
@@ -93,6 +95,10 @@ with sync_playwright() as pw:
   page.evaluate('window.scrollTo(0,document.body.scrollHeight)')
   q('#familyEditor button[type=submit]').click();has('#familySaved','Draft')
   q('#familyMaster').click();has('#familyState','enabled')
+  q('[data-tab="harvest"]').click();has('#harvestStatus','hidden')
+  q('#harvestSearch').fill("Cow Milk");q('#harvestChoices input').check()
+  q('#harvestVisible').check();q('#harvestForm button[type=submit]').click();has('#harvestStatus','until midnight')
+  fits()
   q('[data-tab="bottles"]').click();has('#bottleSummary','Paused')
   q('#bottlesEnabled').check();q('#bottleRate').fill('12.50')
   q('#bottleConfig button').click();has('#bottleSummary','Enabled')
@@ -118,6 +124,11 @@ with sync_playwright() as pw:
   assert q('.organic-disclosure').count()==3 and q('.organic-disclosure [lang=te]:visible').count()==3
   assert not q('.organic-disclosure [lang=en]:visible').count()
   assert not q('[data-family-plan],[data-single-box]').count()
+  q('[data-filter="harvest"]').click()
+  assert q('#productGrid h3').count()==1 and 'పాలు' in q('#productGrid h3').inner_text()
+  page.evaluate("localStorage.milk=0");go('index.html?lang=en&stock=0');has('#productCount','3 products')
+  assert not q('[data-filter="harvest"]').count()
+  page.evaluate("delete localStorage.milk")
   page.evaluate("delete localStorage.closed")
   go('?lang=en#family');has('#family','₹765')
   fits()

@@ -7,7 +7,7 @@ import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
-import {initControls,refreshControls} from "./owner-controls.js?v=20261229b";
+import {initControls,refreshControls} from "./owner-controls.js?v=20261229c";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261228c";
 import {orderLinks} from "./billing.js?v=20261228c";
@@ -98,6 +98,63 @@ function editProduct(id,scrollToEditor=false){
   '</div>').join(""):'<p class="muted">Add at least one size below to create the product.</p>';
  if(scrollToEditor)S("productForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
+
+let harvestRow=null,harvestDay="",harvestBusy=false,harvestPicks=new Set(),harvestProducts=[];
+function harvestCount(){
+ const ready=harvestProducts.filter(p=>p.ready&&harvestPicks.has(p.id)).length;
+ S("harvestCount").textContent=harvestPicks.size+" of 24 selected · "+ready+" currently available. Only available items with a priced pack and stock are featured.";
+}
+function harvestChoices(){
+ const term=S("harvestSearch").value.trim().toLowerCase();
+ const items=harvestProducts.filter(p=>p.title.toLowerCase().includes(term));
+ S("harvestChoices").innerHTML=items.map(p=>'<label style="display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer"><input type="checkbox" style="width:20px;flex-shrink:0" value="'+esc(p.id)+'" '+(harvestPicks.has(p.id)?'checked':'')+'><span>'+esc(p.title)+(p.ready?'':' · unavailable')+'</span></label>').join("")||"No matching products.";
+ harvestCount();
+}
+async function refreshHarvest(){
+ if(harvestBusy)return;
+ harvestBusy=true;harvestRow=null;S("harvestFields").disabled=true;S("harvestStatus").textContent="Checking today's catalogue…";
+ try{
+  const [row,c,stock]=await Promise.all([supabase.from("daily_harvest").select("*").eq("id",1).single(),fetchCatalog(),supabase.rpc("catalogue_stock")]);
+  if(row.error||!row.data||stock.error||!stock.data)throw Error("Could not verify the harvest or stock. Refresh to retry.");
+  harvestDay=todayIndia();harvestRow=row.data;
+  const same=harvestRow.harvest_day===harvestDay;
+  harvestProducts=c.products.filter(p=>p.active).map(p=>({id:String(p.id),title:[p.name_en,p.name_te].filter(Boolean).join(" · "),
+   ready:p.availability&&(!p.requires_preferred_date||c.dates.some(d=>d.product_id===p.id&&d.available_on>=harvestDay))&&
+    c.variants.some(v=>v.product_id===p.id&&v.price>0&&v.available&&(stock.data[v.id]??1)>0)}));
+  harvestPicks=new Set(harvestProducts.filter(p=>same&&harvestRow.product_ids.includes(p.id)).map(p=>p.id));
+  S("harvestSearch").value="";S("harvestVisible").checked=same&&harvestRow.enabled;
+  harvestChoices();
+  S("harvestStatus").textContent=harvestDay+" IST · "+(S("harvestVisible").checked?"Harvest display enabled":"Harvest hidden");
+ }catch(e){S("harvestStatus").textContent=err(e);harvestRow=null;}
+ finally{harvestBusy=false;S("harvestFields").disabled=!harvestRow;}
+}
+function initHarvest(){
+ S("harvestReload").onclick=refreshHarvest;
+ S("harvestSearch").oninput=harvestChoices;
+ S("harvestClear").onclick=()=>{harvestPicks.clear();S("harvestVisible").checked=false;harvestChoices();};
+ S("harvestChoices").onchange=e=>{
+  if(e.target.checked){
+   if(harvestPicks.size===24){e.target.checked=false;S("harvestCount").textContent="Choose at most 24 products.";return;}
+   harvestPicks.add(e.target.value);
+  }else harvestPicks.delete(e.target.value);
+  harvestCount();
+ };
+ S("harvestForm").onsubmit=async e=>{
+  e.preventDefault();if(!harvestRow||harvestBusy)return;
+  const enabled=S("harvestVisible").checked,out=S("harvestStatus");
+  if(enabled&&!harvestPicks.size){S("harvestCount").textContent="Choose a product or turn off the display.";return;}
+  harvestBusy=true;S("harvestFields").disabled=true;
+  try{
+   if(harvestDay!==todayIndia())throw Error("Refresh and check the new date before saving.");
+   const result=await supabase.from("daily_harvest").update({harvest_day:harvestDay,product_ids:[...harvestPicks],enabled}).eq("id",1)
+    .eq("revision",harvestRow.revision).select("*").maybeSingle();
+   if(result.error||!result.data)throw Error("Save could not be confirmed. Refresh and check today's selection.");
+   harvestRow=result.data;out.textContent=harvestDay+" IST · "+(enabled?"Saved. Available products appear until midnight.":"Saved. Today's harvest is hidden.");
+  }catch(ex){out.textContent=err(ex);harvestRow=null;}
+  finally{harvestBusy=false;S("harvestFields").disabled=!harvestRow;out.scrollIntoView({block:"nearest"});}
+ };
+}
+
 async function loadCatalog(){
  catalog=await fetchCatalog();
  renderProductList();
@@ -701,6 +758,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(["#whatsapp","#settings"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();
  if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();
+ if(location.hash==="#harvest")document.querySelector('[data-tab="harvest"]').click();
  if(location.hash==="#bottles")document.querySelector('[data-tab="bottles"]').click();
  if(location.hash==="#family")document.querySelector('[data-tab="family"]').click();
  if(location.hash==="#combos")document.querySelector('[data-tab="combos"]').click();
@@ -717,7 +775,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
  await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;initWhatsAppSettings(s);formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
-S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards"){await loadRewards();if(location.hash==="#offers")S("offerDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="support")await refreshSupport();if(b.dataset.tab==="reviews")await refreshReviews();if(b.dataset.tab==="bottles")await refreshBottles();if(b.dataset.tab==="family")await refreshFamily();if(b.dataset.tab==="combos")await refreshCombos();if(b.dataset.tab==="advanced-rewards"){await refreshAdvancedRewards();if(location.hash==="#occasions")S("occasionDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
+S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards"){await loadRewards();if(location.hash==="#offers")S("offerDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="support")await refreshSupport();if(b.dataset.tab==="reviews")await refreshReviews();if(b.dataset.tab==="harvest")await refreshHarvest();if(b.dataset.tab==="bottles")await refreshBottles();if(b.dataset.tab==="family")await refreshFamily();if(b.dataset.tab==="combos")await refreshCombos();if(b.dataset.tab==="advanced-rewards"){await refreshAdvancedRewards();if(location.hash==="#occasions")S("occasionDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);
 S("registrationSearch").addEventListener("input",renderRegistrations);
@@ -777,4 +835,4 @@ initLaunch((id,snapshot)=>{
 });
 S("paymentToLaunch").addEventListener("click",()=>document.querySelector('[data-tab="launch"]').click());
 S("openOccasions").onclick=()=>{history.replaceState(null,"","#occasions");document.querySelector('[data-tab="advanced-rewards"]').click();};
-S("openAdvancedRewards").onclick=()=>document.querySelector('[data-tab="advanced-rewards"]').click();initReviews();initBottles();initFamily();initCombos();initAdvancedRewards();initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();
+S("openAdvancedRewards").onclick=()=>document.querySelector('[data-tab="advanced-rewards"]').click();initReviews();initHarvest();initBottles();initFamily();initCombos();initAdvancedRewards();initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();

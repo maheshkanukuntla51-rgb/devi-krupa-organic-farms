@@ -2,7 +2,7 @@
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="support">Complaints &amp; feedback<span id="supportBadge"></span></button><button data-tab="reviews">Customer reviews</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="family">Family Essentials</button><button data-tab="bottles">Bottle deposits</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="harvest">Fresh Harvest</button><button data-tab="support">Complaints &amp; feedback<span id="supportBadge"></span></button><button data-tab="reviews">Customer reviews</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="family">Family Essentials</button><button data-tab="bottles">Bottle deposits</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
 <div id="tab-support" class="tabpanel hide">
  <section class="card" id="supportPanel" aria-label="Private complaints and feedback"></section>
 </div>
@@ -28,6 +28,22 @@
    <div class="actions"><button class="button secondary" id="reviewPrev" type="button">Previous</button><span id="reviewRange"></span><button class="button secondary" id="reviewNext" type="button">Next</button></div>
    <details><summary>Last 20 changes</summary><ol id="reviewLog"></ol></details>
   </div>
+ </section>
+</div>
+<div id="tab-harvest" class="tabpanel hide">
+ <section class="card">
+  <div class="team-toolbar"><h2>Today's Fresh Harvest</h2><button type="button" class="button secondary" id="harvestReload">Refresh</button></div>
+  <p>Choose products actually harvested today. The list expires at midnight in India. Prices, stock and ordering settings stay unchanged.</p>
+  <p id="harvestStatus" class="notice" role="status"></p>
+  <form id="harvestForm" class="form">
+   <fieldset disabled id="harvestFields" class="form control-fields">
+    <label class="field">Find active products<input id="harvestSearch" type="search" placeholder="English or తెలుగు"></label>
+    <div id="harvestChoices" style="max-height:42vh;overflow:auto;border:1px solid #d4e0d6;border-radius:12px;padding:8px"></div>
+    <p class="muted sm" id="harvestCount" aria-live="polite"></p>
+    <label><input type="checkbox" id="harvestVisible"> Show today's harvest in the farm menu</label>
+    <div class="actions"><button class="button" type="submit">Save today's harvest</button><button class="button secondary" id="harvestClear" type="button">Clear selection</button></div>
+   </fieldset>
+  </form>
  </section>
 </div>
 <div id="tab-bottles" class="tabpanel hide">
@@ -631,4 +647,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261229b"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261229c"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

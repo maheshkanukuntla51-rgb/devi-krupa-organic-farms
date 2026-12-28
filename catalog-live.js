@@ -30,6 +30,29 @@ te:{sizes:"పరిమాణాన్ని ఎంచుకోండి",add:"�
 hi:{sizes:"आकार चुनें",add:"रुचि सूची में जोड़ें",added:"रुचि सूची में जोड़ा गया",pending:"कीमत जल्द आएगी",unavailable:"लॉन्च से पहले की सूची",availability:"पुष्टि के अधीन",empty:"आपकी रुचि सूची खाली है। ऊपर से कोई उत्पाद चुनें।",register:"पंजीकरण जारी रखें →",items:"चुने हुए आकार",remove:"हटाएं"}
 };
 function w(k){return (orderingOpen&&saleWords[language]?.[k])||words[language]?.[k]||words.en[k];}
+let harvestIds=new Set(),harvestDate="",harvestVersion=0,harvestTimer;
+const isHarvest=p=>harvestDate===todayIndia()&&harvestIds.has(String(p.id));
+async function syncHarvest(){
+ const day=todayIndia(),attempt=++harvestVersion;
+ let ids=[];
+ try{
+  const result=await supabase.from("daily_harvest").select("product_ids,harvest_day,enabled").eq("enabled",true).eq("harvest_day",day).maybeSingle();
+  if(!result.error&&result.data?.enabled&&result.data.harvest_day===day)ids=result.data.product_ids||[];
+ }catch{/* The catalogue is independent of today's optional selection. */}
+ if(attempt!==harvestVersion||day!==todayIndia())return;
+ const next=new Set(catalog.products.filter(p=>ids.includes(String(p.id))&&p.active&&p.availability&&
+  catalog.variants.some(v=>v.product_id===p.id&&packReady(v,p)&&(v.left??1)>0)).map(p=>String(p.id)));
+ const changed=next.size!==harvestIds.size||[...next].some(id=>!harvestIds.has(id));
+ harvestIds=next;harvestDate=day;
+ clearTimeout(harvestTimer);
+ if(next.size)harvestTimer=setTimeout(()=>{
+  harvestIds.clear();harvestDate="";if(loaded)redrawCatalogue();
+  void syncHarvest();
+ },Math.max(100,Date.parse(day+"T00:00:00+05:30")+86400000-Date.now()+50));
+ if(loaded&&changed)redrawCatalogue();
+}
+document.addEventListener("visibilitychange",()=>{if(loaded&&!document.hidden)void syncHarvest();});
+window.addEventListener("pageshow",e=>{if(loaded&&e.persisted)void syncHarvest();});
 function packReady(v,p) {
   return !!(p?.active && (!orderingOpen || p.availability) && v?.available && Number(v.price)>0 && (!orderingOpen||(v.left??1)>0) &&
     (!p.requires_preferred_date || offeredDates(p).length));
@@ -194,6 +217,7 @@ function render(){
  reviewPurchases.textContent=localText("Review a purchase","మీ కొనుగోలుపై సమీక్ష రాయండి","खरीद की समीक्षा लिखें");
  const groups=getMenuGroups(catalog.products);
  if(offers.length&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"combos",label:"Combos",te:"కాంబోలు",hi:"कॉम्बो"});
+ if(harvestIds.size&&harvestDate===todayIndia()&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"harvest",label:"Today's Fresh Harvest",te:"ఈ రోజు తాజా పంట",hi:"आज की ताज़ा उपज"});
  const wasTab=catRoot.contains(document.activeElement);
  if(!groups.some(g=>g.id===selected))selected="all";
  catRoot.innerHTML=groups.map(g=>{
@@ -211,7 +235,7 @@ function render(){
   if(selected==="all"){wishlistOnly=false;recentOnly=false;}
   render();
  }));
- const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id)))&&(!recentOnly||recent.includes(String(p.id))));
+ const visible=catalog.products.filter(p=>p.active&&(selected==="harvest"?isHarvest(p):matchesMenu(p,selected))&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id)))&&(!recentOnly||recent.includes(String(p.id))));
  const sort=document.querySelector("#catalogSort")?.value||"default";
  const minPrice=p=>Math.min(Infinity,...catalog.variants.filter(v=>v.product_id===p.id&&packReady(v,p)).map(v=>Number(v.price)));
  if(sort==="name")visible.sort((a,b)=>productName(a).localeCompare(productName(b),language));
@@ -243,7 +267,7 @@ function render(){
   const sizes=catalog.variants.filter(v=>v.product_id===p.id).map(v=>v.size);
   const planned=sizes.length?'<small class="pack-preview">'+localText("Pack sizes","పరిమాణాలు","पैक के आकार")+'<br>'+esc(sizes.join(" · "))+'</small>':"";
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
-  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><span class="origin-label" data-no-translate data-origin="'+esc(p.id)+'"></span><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary'+(placeholderNotes.has((p.description||"").trim())?' placeholder-note':'')+'">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+fieldLabel(w("sizes"),p)+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):localText("From ","ప్రారంభ ధర ","से ")+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
+  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+(isHarvest(p)?esc(localText("Harvested today","ఈ రోజు పంట","आज की उपज"))+" · ":"")+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><span class="origin-label" data-no-translate data-origin="'+esc(p.id)+'"></span><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary'+(placeholderNotes.has((p.description||"").trim())?' placeholder-note':'')+'">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+fieldLabel(w("sizes"),p)+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):localText("From ","ప్రారంభ ధర ","से ")+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
  }).join("");
  paintOrigin();
  if(!visible.length&&!bundles.length){
@@ -446,7 +470,7 @@ async function init(){
   loaded=true;
   BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
-  void loadOrigin();
+  void loadOrigin();void syncHarvest();
   void showFamilies(catalog,settings,orderingOpen,addOneBox).catch(()=>{});
   // The rating summary must never delay shopping or reset a selected pack.
   if(settings.reviews_public)void loadRatings().then(()=>bindRatings(root,language)).catch(()=>{});
@@ -468,6 +492,9 @@ async function init(){
 window.addEventListener("farm:language",event=>{
   language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";
   if(!loaded){renderTools();return;}
+  redrawCatalogue();
+});
+function redrawCatalogue(){
   const controls=()=>root.querySelectorAll("[data-size],[data-preferred-date],.stock-watch select");
   const controlKey=s=>s.dataset.size?"size:"+s.dataset.size:s.dataset.preferredDate?"date:"+s.dataset.preferredDate:"alert:"+s.closest("[data-recent-id]")?.dataset.recentId;
   const saved=new Map([...controls()].map(s=>[controlKey(s),s.value]));
@@ -484,5 +511,5 @@ window.addEventListener("farm:language",event=>{
    for(const input of card.querySelectorAll('input[type="checkbox"]'))input.checked=!input.disabled&&selected.has(input.value);
    card.dispatchEvent(new Event("change"));
   }
-});
+}
 init();

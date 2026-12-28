@@ -171,3 +171,7 @@ Use [Bottle deposits](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organi
 4. Check outstanding bottles, deposits held and refunds due. Customers can see their own balance and handover history in My Account. If a save is interrupted, refresh and check the register before retrying.
 
 This manual register records handovers. It does not initiate transfers, adjust invoices or count refundable deposits as sales. Reconcile actual deposits and refunds separately. No past order acquires a new charge. The owner cannot delete a confirmed entry in this register.
+
+## Today's Fresh Harvest
+
+In [Fresh Harvest](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#harvest), choose up to 24 active products genuinely harvested today. Save with the display off for a draft, or turn it on to add the harvest filter and labels in the menu. Only products with an available, priced pack and stock appear in the selection. Dated products need an offered date. The selection expires at midnight in India and must be confirmed afresh each day.

@@ -142,4 +142,26 @@ await who(1);await q("update product_origin_labels set classification='regular',
 await who(0);assert.equal((await storefront())[0].classification,'regular');
 await run("reset role;update products set active=false");await who(0);assert.deepEqual(await storefront(),[]);
 console.log('PASS public labels exclude inactive products, expired or replaced documents and private metadata');
+await run("reset role;update products set active=true;grant select on products to authenticated;create table owner_control_audit(actor_id uuid, section text, previous_state jsonb,new_state jsonb);");
+await run(fs.readFileSync(new URL(fs.readdirSync(migrationDir).find(n=>n.endsWith('daily_harvest_selection.sql')),migrationDir),'utf8'));
+const harvest=()=>q("select * from daily_harvest");
+const listToday=(enabled,ids,date=today)=>q('update daily_harvest set harvest_day=$1,product_ids=$2,enabled=$3 returning revision',[date,ids,enabled]);
+await who(0);assert.equal((await harvest()).length,0);
+await assert.rejects(listToday(true,[id(99)]),/permission denied/);
+await who(1);const rev=(await harvest())[0].revision;
+await assert.rejects(listToday(true,[id(99)],oldDate),/new day/);
+await assert.rejects(listToday(true,[id(99),id(99)]),/distinct/);
+await assert.rejects(listToday(true,[id(100)]),/distinct/);
+await listToday(false,[id(99)]);
+await who(2);assert.deepEqual(await harvest(),[]);
+await who(1);await listToday(true,[id(99)]);
+assert.equal((await q("update daily_harvest set enabled=false where revision=$1 returning *",[rev])).length,0);
+for(const i of [2,3]){
+ await who(i);assert.equal((await harvest()).length,1);
+ assert.equal((await listToday(false,[])).length,0);
+}
+await who(0);assert.deepEqual((await harvest())[0].product_ids,[id(99)]);
+await run("reset role;alter table daily_harvest disable trigger user;update daily_harvest set harvest_day=harvest_day-1;alter table daily_harvest enable trigger user");
+await who(0);assert.deepEqual(await harvest(),[]);
+console.log("PASS daily harvest drafts, owner publication, stale updates and midnight expiry");
 await db.close();

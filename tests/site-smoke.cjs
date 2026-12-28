@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-charges.js','owner-controls.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -890,5 +890,30 @@ test("verified contributions reconcile separately from sales, profit and driver 
  assert.equal(Object.fromEntries(accountSheets(close))["Contribution journal"].length,3);
 });
 
+test("private FSSAI controls are separate from the public publication",()=>{
+ const owner=read("owner.html"),home=read("index.html"),pub=read("fssai-public.js"),vault=read("owner-documents.js");
+ assert.match(owner,/data-tab="documents"/);assert.match(owner,/id="publicationConfirm" required/);
+ for(const id of ["fssaiNav","fssaiSection","fssaiFooter","fssaiDownload"])assert.match(home,new RegExp('id="'+id+'"[^>]*hidden'));
+ assert.doesNotMatch(home,/owner-documents\.js|id="documentFields"/);
+ assert.doesNotMatch(pub,/from\("business_documents"\)|createSignedUrl|localStorage|sessionStorage/);
+ assert.doesNotMatch(vault,/createSignedUrl|localStorage|sessionStorage|upsert:true/);
+ assert.match(vault,/cacheControl:"0",upsert:false/);
+});
+test("expiry classifications and public certificate rules fail closed",()=>{
+ const code=read("document-rules.js").replaceAll("export ",""),{documentStatus,canPublish,publicCertificate}=new Function(code+";return {documentStatus,canPublish,publicCertificate}")();
+ const today="2026-12-28",id="00000000-0000-4000-8000-000000000001",copy="certificate-copy/"+id+"/00000000-0000-4000-8000-000000000002.png";
+ const cert={kind:"fssai",reference_number:"12345678901234",issued_on:today,expires_on:today};
+ assert.ok(canPublish(cert,today));assert.ok(!canPublish({...cert,expires_on:null},today));assert.ok(!canPublish({...cert,archived_at:today},today));
+ assert.equal(documentStatus(cert,today).label,"Expires today");
+ assert.equal(documentStatus({...cert,expires_on:"2026-12-27"},today).tone,"danger");
+ assert.equal(documentStatus({...cert,expires_on:"2027-02-25"},today).tone,"warn");
+ assert.equal(documentStatus({...cert,expires_on:"2027-04-01"},today).tone,"good");
+ const row={visible:true,document_id:id,license_number:cert.reference_number,issued_on:today,expires_on:today,copy_path:copy};
+ assert.equal(publicCertificate(row,today).copy,copy);
+ assert.equal(publicCertificate({...row,visible:false},today),null);
+ assert.equal(publicCertificate(row,"2026-12-29"),null);
+ assert.equal(publicCertificate({...row,copy_path:"private/"+id+".png"},today).copy,null);
+ assert.equal(publicCertificate({...row,copy_path:"https://example.test/certificate.png"},today).copy,null);
+});
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

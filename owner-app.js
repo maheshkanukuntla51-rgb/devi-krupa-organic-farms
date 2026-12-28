@@ -1,3 +1,4 @@
+import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261228d";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
 import {initControls,refreshControls} from "./owner-controls.js?v=20261228c";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
@@ -640,6 +641,8 @@ function renderOrders(){
  table.querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.assign,o=orders.find(x=>x.id===id),drv=table.querySelector('[data-driver="'+id+'"]').value,vehicle=table.querySelector('[data-vehicle="'+id+'"]').value;if(!drv||!vehicle){message("Select both a driver and active vehicle.","error");return;}if(!confirm("Assign this delivery to the selected driver and vehicle?"))return;return action(b,async()=>{const r=await supabase.rpc("assign_delivery_order",{p_order:o.id,p_expected_status:o.status,p_expected_updated_at:o.delivery_updated_at,p_driver:drv,p_vehicle:vehicle});if(r.error)throw r.error;message("Driver and vehicle assigned.");});}));
 }
 async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
+ void refreshDocumentAlert();
+ if(location.hash==="#documents")document.querySelector('[data-tab="documents"]').click();
  if(location.hash==="#charges")document.querySelector('[data-tab="charges"]').click();
  if(location.hash==="#controls")document.querySelector('[data-tab="controls"]').click();
  if(location.hash==="#orders")document.querySelector('[data-tab="orders"]').click();
@@ -651,7 +654,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
  await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
-S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
+S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);
 S("registrationSearch").addEventListener("input",renderRegistrations);
@@ -710,4 +713,4 @@ initLaunch((id,snapshot)=>{
  syncQuickFee(fee);
 });
 S("paymentToLaunch").addEventListener("click",()=>document.querySelector('[data-tab="launch"]').click());
-initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();
+initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();

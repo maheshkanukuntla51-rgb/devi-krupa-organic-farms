@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228c"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228d"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
 <div id="tab-controls" class="tabpanel hide">
  <section class="card control-hero">
   <div class="control-header"><div><h2>Owner Desk Control Centre</h2><p id="controlChecked" class="muted sm">No verified status loaded</p></div><button id="controlRefresh" type="button" class="button secondary">Refresh status</button></div>
@@ -17,8 +17,54 @@
  </fieldset>
  <div class="columns"><section class="card"><h2>System status</h2><p id="controlHealth" role="status">Not checked</p><ul id="controlHealthList" class="control-health-list"></ul><button id="controlExport" type="button" class="button secondary" disabled>Download status report</button></section>
   <section class="card"><h2>Recent control changes</h2><div id="controlHistory" aria-live="polite">Refresh status to check history.</div></section></div>
- <section class="card" id="controlLinks"><h2>Business management</h2><div class="actions"><button type="button" class="button secondary" data-control-tab="launch">Launch checks</button><button type="button" class="button secondary" data-control-tab="payments">Receiving details</button><button type="button" class="button secondary" data-control-tab="charges">Business charges &amp; donations</button><button type="button" class="button secondary" data-control-tab="delivery">Delivery charges &amp; slots</button><button type="button" class="button secondary" data-control-tab="area">Delivery areas</button><button type="button" class="button secondary" data-control-tab="products">Stock &amp; prices</button><button type="button" class="button secondary" data-control-tab="rewards">Reward values &amp; coupons</button><button type="button" class="button secondary" data-control-tab="reports">Accounts &amp; reports</button><button type="button" class="button secondary" data-control-tab="staff">Staff &amp; vehicles</button></div></section>
+ <section class="card" id="controlLinks"><h2>Business management</h2><div class="actions"><button type="button" class="button secondary" data-control-tab="launch">Launch checks</button><button type="button" class="button secondary" data-control-tab="payments">Receiving details</button><button type="button" class="button secondary" data-control-tab="charges">Business charges &amp; donations</button><button type="button" class="button secondary" data-control-tab="documents">FSSAI &amp; documents</button><button type="button" class="button secondary" data-control-tab="delivery">Delivery charges &amp; slots</button><button type="button" class="button secondary" data-control-tab="area">Delivery areas</button><button type="button" class="button secondary" data-control-tab="products">Stock &amp; prices</button><button type="button" class="button secondary" data-control-tab="rewards">Reward values &amp; coupons</button><button type="button" class="button secondary" data-control-tab="reports">Accounts &amp; reports</button><button type="button" class="button secondary" data-control-tab="staff">Staff &amp; vehicles</button></div></section>
 </div>
+<div id="tab-documents" class="tabpanel hide">
+ <div class="team-toolbar"><div><h2>FSSAI &amp; business documents</h2><p>Private originals, renewal history and customer-facing certificate controls.</p></div><button type="button" class="button secondary" id="documentRefresh">Refresh documents</button></div>
+ <div class="grid" id="docStats"></div>
+ <div class="columns doc-columns">
+  <form id="documentForm" class="card form">
+   <fieldset id="documentFields" class="form control-fields" disabled>
+    <h2>Add a private document</h2>
+    <div id="docReplacement" class="notice hide"><span id="docReplacementText"></span><div class="actions"><button type="button" id="docCancelReplacement" class="button secondary">Cancel replacement</button></div></div>
+    <label class="field">Document type<select id="docKind" required><option value="fssai">FSSAI certificate</option><option value="registration">Business registration</option><option value="licence">Other licence or permit</option><option value="tax">Tax records</option><option value="insurance">Insurance</option><option value="farm_photo">Farm photo</option><option value="other">Other business document</option></select></label>
+    <label class="field">Document title<input id="docTitle" maxlength="100" required placeholder="e.g. Food business registration"></label>
+    <label class="field"><span id="docReferenceLabel">FSSAI licence/registration number (14 digits)</span><input id="docReference" maxlength="100" autocomplete="off"></label>
+    <div class="rule-pair"><label class="field">Issue date (if recorded)<input id="docIssued" type="date"></label><label class="field">Expiry date (if recorded)<input id="docExpires" type="date"></label></div>
+    <label class="field">Private notes<textarea id="docNotes" maxlength="500" rows="3" placeholder="Renewal reference, reminder or other notes"></textarea></label>
+    <label class="field">Original file (PDF, JPG, PNG, WebP up to 10 MB)<input id="docFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required></label>
+    <img id="docSelectedImage" class="doc-file-preview hide" alt="Selected private image">
+    <p class="muted sm">The original file and notes are owner-only. Renewal or replacement creates a new version; earlier files remain in the archive.</p>
+    <button id="docSave" type="submit" class="button">Save private document</button>
+   </fieldset>
+   <p id="docStatus" role="status" aria-live="polite">Refresh documents to load the vault.</p>
+  </form>
+  <section class="card form">
+   <h2>Public FSSAI display</h2>
+   <p class="notice" id="publicationCurrent" role="status">Not checked.</p>
+   <form id="publicationForm" class="form">
+    <fieldset id="publicationFields" class="form control-fields" disabled>
+     <label class="field">Eligible FSSAI certificate<select id="publicationDocument" required><option value="">Select an eligible certificate</option></select></label>
+     <p class="muted sm">Only an active certificate whose recorded issue and expiry dates cover today can be published. The store will show the number and dates you enter, not a claim of independent government verification.</p>
+     <label class="field">Separate reviewed public copy (optional)<input id="publicationCopy" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"></label>
+     <img id="publicationSelectedImage" class="doc-file-preview hide" alt="Selected public copy">
+     <p class="muted sm">Upload a separate copy with sensitive personal details removed. Leave blank to display the number and dates only. The original is never exposed. Visitors can save copies, even if you later hide them.</p>
+     <label class="field payment-check"><input type="checkbox" id="publicationConfirm" required> I checked the actual certificate and reviewed what will become public.</label>
+     <div class="actions"><button type="submit" class="button" id="publicationSave" disabled>Publish certificate</button><button type="button" class="button secondary" id="publicationHide" disabled>Hide public display</button><button type="button" class="button secondary hide" id="publicationOldCopy">Download current public copy</button></div>
+    </fieldset>
+   </form>
+   <p id="publicationStatus" role="status" aria-live="polite"></p>
+   <p class="muted sm">Public display is off initially, and automatically becomes unavailable after the record's expiry or when its version is archived.</p>
+  </section>
+ </div>
+ <section class="card hide" id="privateDocPreview"><div class="team-toolbar"><h2 id="privateDocTitle">Private image</h2><button class="button secondary" type="button" id="privateDocClose">Close image</button></div><img id="privateDocImage" class="doc-file-preview" alt="Private document preview"></section>
+ <section class="card"><div class="team-toolbar"><div><h2>Document library</h2><p>Expiry notices are shown for the next 60 days. Expiring within 7 days or already expired is marked urgent.</p></div></div>
+  <div class="rule-pair"><label class="field">Search documents<input id="docSearch" type="search" placeholder="Title, type or reference"></label><label class="field">Show<select id="docFilter"><option value="active">Active documents</option><option value="attention">Renewal attention</option><option value="archived">Archived versions</option><option value="all">All versions</option></select></label></div>
+  <div class="doc-records" id="docRecords"></div>
+ </section>
+ <section class="card"><h2>Recent document changes</h2><div id="docEvents"></div></section>
+</div>
+
 <div id="tab-charges" class="tabpanel hide">
  <div class="team-toolbar"><div><h2>Business charges</h2><p>New one-time orders only. Existing bills and prepaid delivery terms stay unchanged.</p></div><button type="button" class="button secondary" id="chargeRefresh">Refresh settings</button></div>
  <div class="columns">
@@ -342,4 +388,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228c"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261228d"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

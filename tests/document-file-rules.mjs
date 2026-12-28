@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {inspectDocument,documentLimit} from '../document-rules.js';
+const blob=(bytes,type)=>new Blob([bytes],{type});
+assert.deepEqual(await inspectDocument(blob('%PDF-1.7\n','application/pdf')),{ext:'pdf',mime:'application/pdf'});
+assert.equal((await inspectDocument(blob(new Uint8Array([137,80,78,71,13,10,26,10]),'image/png'))).ext,'png');
+assert.equal((await inspectDocument(blob(new Uint8Array([255,216,255,224,0,0]),'image/jpeg'))).ext,'jpg');
+assert.equal((await inspectDocument(blob('RIFF1234WEBP','image/webp'))).ext,'webp');
+await assert.rejects(inspectDocument(blob('<html>fake pdf</html>','application/pdf')),/unsupported/);
+await assert.rejects(inspectDocument(blob('%PDF-1.7\n','image/png')),/unsupported/);
+await assert.rejects(inspectDocument(blob('<svg>fake image</svg>','image/svg+xml')),/unsupported/);
+await assert.rejects(inspectDocument(blob(new Uint8Array(documentLimit+1),'application/pdf')),/10 MB/);
+console.log('PASS genuine header and MIME checks, HTML/SVG rejection, type mismatch and file-size limit');

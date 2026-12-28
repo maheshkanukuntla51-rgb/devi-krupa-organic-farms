@@ -9,7 +9,7 @@
 </div><aside class="card"><h3>How it works</h3><ul><li>One account per verified email</li><li>Required delivery location</li><li>Select sizes and quantities</li><li>Owner reviews area-wise interest</li><li>Respond to the launch announcement</li><li>Place an order only after you reconfirm</li></ul><div id="registeredBefore" class="hide"><h3>Your existing registration</h3><p id="previousStatus"></p><div id="responseBox" class="form"><label class="field">Response to launch invitation<select id="response"><option value="">Not responded</option><option value="interested">Interested</option><option value="not_interested">Not Interested</option><option value="modify_products">Modify Products</option><option value="contact_me">Contact Me</option></select></label><button class="button secondary" type="button" id="saveResponse">Save response</button></div></div></aside></div></section>
 </main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · No pre-launch payments</footer>
 <script type="module">
-import {matchesSearch} from "./farm-menu.js?v=20261228l";
+import {matchesSearch} from "./farm-menu.js?v=20261228n";
 import {pointPicker} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,fetchCatalog,readSettings,showMaintenanceNotice,validUpload,fileExt,message,err,setBusy,todayIndia,readableDate} from "./farm-core.js";
 let currentUser=null,existing=null,catalog=null,settings=null,registrationPicker;
@@ -118,4 +118,4 @@ existing={...existing,...row,id,plan_preference:inputValue("#planPreference")};$
 }catch(e){message("Registration not completed: "+err(e),"error")}finally{setBusy(btn,false);}});
 $("#saveResponse").addEventListener("click",async()=>{if(!existing)return;const response=$("#response").value||null;const {error}=await supabase.from("registrations").update({response,updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)message(err(error),"error");else message("Response saved. No order or payment was created.");});
 init();
-</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228l"></script><script src="./language.js?v=20261228l"></script></body></html>
+</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228n"></script><script src="./language.js?v=20261228n"></script></body></html>

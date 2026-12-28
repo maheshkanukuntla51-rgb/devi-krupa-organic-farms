@@ -103,6 +103,11 @@ with sync_playwright() as pw:
  pub=page.evaluate('JSON.parse(localStorage.testPub)')
  assert pub['copy_path'].startswith('certificate-copy/'+docid+'/')
  page.evaluate('localStorage.testRole="customer"');page.goto(base+'index.html');l('#fssaiDownload').wait_for()
+ number=l('#fssaiNumber').inner_text()
+ l('#language').select_option('te')
+ assert 'గడువు తేదీ' in l('#fssaiDates').inner_text() and l('#fssaiNumber').inner_text()==number
+ l('#language').select_option('en')
+ assert 'recorded expiry' in l('#fssaiDates').inner_text()
  with page.expect_download() as dl:l('#fssaiDownload').click()
  assert dl.value.suggested_filename=='Devi-Krupa-FSSAI-public-copy.png'
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

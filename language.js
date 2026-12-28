@@ -34,12 +34,25 @@
  }
  const clean=s=>s.trim().replace(/\s+/g," ");
  const translate=s=>lang==="te"&&Object.hasOwn(words,s)?words[s]:s;
+ // A day-only value belongs to the farm's calendar, including for customers abroad.
+ const dates=new Map();
+ function date(value,weekday=false){
+  const instant=/^\d{4}-\d{2}-\d{2}$/.test(value)?new Date(value+"T12:00:00+05:30"):new Date(value);
+  if(!Number.isFinite(instant.getTime()))return "";
+  const key=lang+weekday;
+  if(!dates.has(key))dates.set(key,new Intl.DateTimeFormat(lang+"-IN",{
+   day:"numeric",month:"short",year:"numeric",weekday:weekday?"short":undefined,timeZone:"Asia/Kolkata"
+  }));
+  return dates.get(key).format(instant);
+ }
  // Only process a controlled set of UI labels after the application starts.
  // Never scan product descriptions, messages, user fields or receipt values for translations.
  const live=[
   "#support summary","#supportPanel label","#supportPanel option","#supportPanel .muted","#supportPanel h3:not([dir])",
   "#supportPanel .case-notice","#supportNotice","#reviews summary","#reviews>p","#reviews label","#reviews legend","#reviewPrivacy","#reviewStars option",
   "#customerRewardBalance","#rewardOddsCaption","#rewardSpinResult","#rewardMemberDetail","#rewardDailyDetail","#referralTerms","#referralCounts","#rewardHistory>p","#rewardLegend>li",
+  "#fssaiDownloadState","#dailyVideoTitle","#toast","#cartContents [role=alert]",".combo-row","[data-combo-note]",
+  "#categoryGrid>p","#cartContents>p",".date-note",".bill-note p","#checkoutItems .item>strong",
   "#watchItems>p","#dailyVideoUpdated","#dailyVideoCaption","#milkTestReading","#catalogueAdvice",".zone-dialog span",".zone-dialog p",".zone-dialog h2",
   "#savedInterest>p","#subscriptions>p","#orders>p","#watchCount","#orders .tag",".bill-link","#checkoutTotal .item>strong",
   "#checkoutLoading+a","#checkoutContent a","#checkoutLoading~a",".payment-shell>a","#myWatches>p",
@@ -78,6 +91,7 @@
   return result===k?source:source.replace(/\S[\s\S]*\S|\S/,()=>result);
  }
  const patterns=[
+  [/^(.+) · insufficient stock for this selection\. Review quantities, including combos and all plan visits\.$/,"$1 · సరిపడా స్టాక్ లేదు. కాంబోలు, ప్లాన్‌లోని అన్ని డెలివరీలతో సహా పరిమాణాలు సరిచూడండి."],
   [/^Free morning delivery · (.+) IST on every scheduled day\.$/,"ప్రతి డెలివరీ రోజున ఉదయం ఉచిత డెలివరీ · $1 IST"],
   [/^30-day subscription · through (.+)$/,"30 రోజుల చందా · $1 వరకు"],
   [/^90-day subscription · through (.+)$/,"90 రోజుల చందా · $1 వరకు"],
@@ -116,6 +130,10 @@
     node.data=shown;
    }
    return;
+  }
+  if(el.hasAttribute("data-india-date")){
+   const value=date(el.dataset.indiaDate,el.hasAttribute("data-weekday"));
+   if(value&&el.textContent!==value)el.textContent=value;
   }
   if(el.hasAttribute("data-te-label")){
    const value=el.getAttribute(lang==="te"?"data-te-label":"data-en-label");
@@ -161,7 +179,7 @@
   const url=new URL(location.href);
   if(url.searchParams.has("lang")){url.searchParams.set("lang",picker.value);history.replaceState(history.state,"",url);}
  });
- window.farmLanguage=Object.freeze({get current(){return lang;},translate,label});
+ window.farmLanguage=Object.freeze({get current(){return lang;},translate,label,date});
  if(home&&home.value!==lang)select(lang);else update(lang);
  new MutationObserver(records=>{
   for(const r of records){

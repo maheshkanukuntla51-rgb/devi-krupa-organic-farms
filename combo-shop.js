@@ -24,14 +24,15 @@ export function readCombos(){
 }
 export function selection(catalog,o,picks,n){
  if(!o||!Array.isArray(picks)||picks.length!==o.pick_count||new Set(picks).size!==picks.length||!Number.isInteger(n)||n<1||n>o.order_limit)throw Error("Check the choice and quantity of combo packs.");
- let base=0;const labels=[],packs=[];
+ let base=0;const labels=[],labelsTe=[],packs=[];
  for(const id of picks){
   const part=o.components.find(x=>x.variant_id===id),x=packInfo(catalog,id);
   if(!part||!x.available||x.p.requires_preferred_date||(x.v.left??Infinity)<part.quantity*n)throw Error("One or more combo packs are unavailable.");
   base+=part.quantity*paise(x.v.price);packs.push({variant_id:id,quantity:n*part.quantity});labels.push(part.quantity+" × "+x.title);
+  labelsTe.push(part.quantity+" × "+(x.p.name_te||x.p.name_en)+" · "+x.v.size);
  }
  if(paise(o.price)<=0||base<paise(o.price))throw Error("Combo pricing has changed. Review the selection.");
- return {label:o.label,detail:labels.join(", "),packs,total:n*paise(o.price),saving:n*(base-paise(o.price)),coupon:o.coupon_ok,
+ return {label:o.label,detail:labels.join(", "),labelTe:o.telugu||o.label,detailTe:labelsTe.join(", "),packs,total:n*paise(o.price),saving:n*(base-paise(o.price)),coupon:o.coupon_ok,
   line:{combo_id:o.id,revision:o.revision,expected_price:Number(o.price),expected_base:base/100,picks,quantity:n}};
 }
 export function checkCombo(catalog,offers,line){
@@ -79,7 +80,7 @@ export function alertBlock(catalog,p,watches,lang){
  const options=catalog.variants.filter(v=>v.product_id===p.id&&!packInfo(catalog,v.id).available);
  if(!options.length)return "";
  const te=lang==="te";
- return '<div class="stock-watch"><label>'+(te?"స్టాక్ అలర్ట్":lang==="hi"?"स्टॉक में आने पर सूचना":"Back-in-stock alert")+'<select aria-label="Pack for '+esc(p.name_en)+' alert">'+options.map(v=>'<option value="'+v.id+'">'+esc(v.size)+(watches.has(v.id)?" ✓":"")+'</option>').join("")+'</select></label><button type="button" class="button small outline" data-watch></button><small role="status"></small></div>';
+ return '<div class="stock-watch"><label>'+(te?"స్టాక్ అలర్ట్":lang==="hi"?"स्टॉक में आने पर सूचना":"Back-in-stock alert")+'<select aria-label="'+esc(te?(p.name_te||p.name_en)+" · అలర్ట్ కోసం ప్యాక్":"Pack for "+p.name_en+" alert")+'">'+options.map(v=>'<option value="'+v.id+'">'+esc(v.size)+(watches.has(v.id)?" ✓":"")+'</option>').join("")+'</select></label><button type="button" class="button small outline" data-watch></button><small role="status"></small></div>';
 }
 export async function watchList(){
  const user=await session();if(!user)return new Set();

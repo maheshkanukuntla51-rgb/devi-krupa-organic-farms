@@ -59,7 +59,11 @@ async function load(){
    card.hidden=false;
    if(published){
     document.querySelector("#milkTestReading").textContent=reading.toLocaleString("en-IN",{maximumFractionDigits:2})+" °L";
-    document.querySelector("#milkTestDate").textContent="Test date: "+s.milk_test_date;
+    const showDate=()=>{
+     const farm=window.farmLanguage;
+     document.querySelector("#milkTestDate").textContent=farm?.current==="te"?"పరీక్ష తేదీ · "+farm.date(s.milk_test_date):"Test date: "+s.milk_test_date;
+    };
+    showDate();window.addEventListener("farm:language",showDate);
    }else{
     document.querySelector("#milkTestReading").textContent="Not published yet";
     document.querySelector("#milkTestDate").textContent="";
@@ -75,14 +79,26 @@ async function load(){
    return;
   }
   const label=String(s.daily_video_title||"Today at Our Farm").slice(0,120);
-  container.replaceChildren(buildPlayer(source,label));
+  const player=buildPlayer(source,label);
+  container.replaceChildren(player);
+  if(label==="Today at Our Farm"){
+   const labelPlayer=()=>player.setAttribute(source.type==="youtube"?"title":"aria-label",window.farmLanguage?.translate(label)??label);
+   labelPlayer();window.addEventListener("farm:language",labelPlayer);
+  }
   if(title)title.textContent=label;
   if(caption)caption.textContent="Now showing our latest farm update. Videos begin muted and include playback controls.";
   if(dot)dot.classList.add("published");
   if(updated)updated.textContent="Latest video";
   if(updated&&s.daily_video_updated_at){
    const date=new Date(s.daily_video_updated_at);
-   if(!Number.isNaN(date.getTime()))updated.textContent="Updated "+date.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+   if(!Number.isNaN(date.getTime())){
+    const stamp=()=>{
+     const lang=document.documentElement.lang;
+     const prefix=lang==="te"?"తాజా వీడియో · ":lang==="hi"?"अपडेट · ":"Updated ";
+     updated.textContent=prefix+(window.farmLanguage?.date(date)??date.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}));
+    };
+    stamp();window.addEventListener("farm:language",stamp);
+   }
   }
   if(nav)nav.hidden=false;
  }catch(e){console.warn("Daily video could not load.",e);}

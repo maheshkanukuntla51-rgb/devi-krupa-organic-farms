@@ -12,20 +12,27 @@ stub=r"""
 export const createClient=()=>{
  const role=location.pathname.endsWith('/owner.html')?'owner':'customer',user={id:role,email:role+"@example.test"};
  const settings={id:1,ordering_open:!localStorage.preview,registration_open:!!localStorage.preview,catalogue_revision:"S",stock_alerts_enabled:!localStorage.paused,combos_enabled:true,
+  daily_video_enabled:true,daily_video_url:"https://example.test/farm.mp4",daily_video_updated_at:"2026-12-24T23:50:00Z",
   delivery_fee:5,delivery_slots:["6:00 AM - 9:00 AM"],plan_delivery_start:"06:00",plan_delivery_end:"09:00",delivery_slot_minutes:60};
  const ids=[1,2,3,4,5].map(i=>"00000000-0000-4000-8000-00000000000"+i);
- const products=["Bay Leaves (Bagara Leaves)","Green Cardamom (Elaichi)","Cloves","Black Pepper"].map((name_en,i)=>({name_en,id:String(i+1),category_id:9,active:true,availability:true,name_te:["బిర్యానీ ఆకు","యాలకులు","లవంగాలు","మిరియాలు"][i]}));
+ const products=["Bay Leaves (Bagara Leaves)","Green Cardamom (Elaichi)","Cloves","Black Pepper"].map((name_en,i)=>({name_en,description:i===1?"Whole green elaichi pods for tea, sweets and rice.":"",id:String(i+1),category_id:9,active:true,availability:true,name_te:["బిర్యానీ ఆకు","యాలకులు","లవంగాలు","మిరియాలు"][i]}));
  const variants=ids.map((id,i)=>({id,product_id:String([1,2,3,4,1][i]),price:[40,70,30,35,80][i],size:i===4?"100 g":"50 g",available:true}));
  const remaining=()=>({[ids[1]]:0,[ids[0]]:1,...JSON.parse(localStorage.stock||"{}")});
  const watches=()=>localStorage.alert?[{user_id:'customer',variant_id:localStorage.alert}]:[];
- const combos=[{id:"mix",label:"Spice pair",components:[0,2,3].map(i=>({variant_id:ids[i],quantity:1})),pick_count:2,price:55,order_limit:3,enabled:true,revision:localStorage.changed||"A",coupon_ok:false}];
+ const combos=[{id:"mix",label:"Spice pair",telugu:"మసాలా జోడీ",components:[0,2,3].map(i=>({variant_id:ids[i],quantity:1})),pick_count:2,price:55,order_limit:3,enabled:true,revision:localStorage.changed||"A",coupon_ok:false}];
+ const bill={user_id:user.id,kind:"invoice",order_id:ids[0],serial_no:53,business:"Fixture Farm",customer:"సుజాత",address:"Customer, Mancherial",
+  delivery_date:"2026-12-28",issued_at:"2026-12-24T23:50:00Z",payment_method:"cash",amount:80,gross:80,visits:1,
+  lines:[{product:"Cash",size:"Test 100 g",quantity:2,price:40}]};
  const profile={id:user.id,first_name:"Fixture",last_name:"Customer",phone:"9000000000",address:"Test address",area:"Mancherial",pin_code:"504208"};
  return {auth:{getUser:async()=>({data:{user:localStorage.guest?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({settings:[settings],user_roles:[{user_id:user.id,role}],products,variants,profiles:[profile],stock_watches:watches(),combo_offers:combos,
+  const data=({settings:[settings],billing_documents:[bill],user_roles:[{user_id:user.id,role}],products,variants,profiles:[profile],stock_watches:watches(),combo_offers:combos,
    pack_inventory:ids.map(variant_id=>({variant_id,revision:"r",remaining:remaining()[variant_id]??null}))})[table]||[];
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
+  if(table==="products"&&new URLSearchParams(location.search).has("slow")){
+   o.then=resolve=>{window.releaseCatalogue=()=>resolve({data,error:null})};
+  }
   return o;
  },async rpc(name,a){
   const ok=data=>({data,error:null});
@@ -60,6 +67,19 @@ with sync_playwright() as pw:
  def fits():assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),page.url
  try:
   # Customer language changes must not reset live inputs, submit forms or change prices.
+  go('?lang=en&slow=1&category=spices#products')
+  page.wait_for_function("!!window.releaseCatalogue")
+  locate('#language').select_option('te')
+  has('#wishlistToggle','సేవ్ చేసిన')
+  assert locate('#catalogSort').get_attribute('aria-label')=='క్రమం'
+  page.evaluate('releaseCatalogue()')
+  has('#productGrid','యాలకులు')
+  has('#productGrid','పచ్చి యాలకులు')
+  has('#dailyVideoUpdated','తాజా వీడియో')
+  assert '25' in locate('#dailyVideoUpdated').inner_text()
+  locate('#language').select_option('en')
+  has('#dailyVideoUpdated','Updated 25')
+  has('#productGrid','Whole green elaichi')
   go('?lang=te&category=spices#products')
   has('#productGrid','యాలకులు')
   assert locate('#language').is_visible() and page.evaluate('document.documentElement.lang')=='te'
@@ -69,6 +89,9 @@ with sync_playwright() as pw:
   has('#productCount','4 products')
   locate('#productSearch').fill('బగారా ఆకు');has('#productCount','1 product')
   locate('#productSearch').fill('ఇలాచి');has('#productCount','1 product')
+  locate('#language').select_option('te')
+  assert locate('#productCount').inner_text().strip()=='1 ఉత్పత్తి'
+  locate('#language').select_option('en')
   go('?category=combos#products')
   pick=locate('.combo-option input[type="checkbox"]:enabled').first
   pick.check()
@@ -103,7 +126,25 @@ with sync_playwright() as pw:
    for path,selector,expected in [('index.html','.notice','ముందస్తు'),('account.html','h1','నా ఖాతా'),('register.html','h1','ఆసక్తి'),('area.html','h1','డెలివరీ'),('checkout.html','#checkoutLoading','ఆర్డర్లు'),('payment.html','h1','చెల్లింపు'),('invoice.html','#billState','లింక్')]:
     go(path);has(selector,expected);fits()
     assert locate('#language').input_value()=='te' and locate('#language').is_visible()
+  assert page.title()=='ఫార్మ్ బిల్లులు'
   page.evaluate("delete localStorage.preview;delete localStorage.guest")
+  go('invoice.html?invoice=00000000-0000-4000-8000-000000000001')
+  has('#billPaper','మొత్తాలన్నీ భారతీయ రూపాయల్లో')
+  has('#billPaper','నిర్ణీత డెలివరీ')
+  assert '25' in locate('#billPaper time').first.inner_text()
+  for lang in ['en','te']:
+   locate('#language').select_option(lang)
+   has('#billPaper','Amount due' if lang=='en' else 'చెల్లించాల్సిన')
+   assert locate('#billPaper tbody td').first.inner_text().startswith('Cash')
+   assert 'సుజాత' in locate('#billPaper').inner_text() and '₹80.00' in locate('#billPaper').inner_text()
+   fits()
+  go('index.html?lang=te')
+  has('#productGrid','యాలకులు')
+  click('[data-add="3"]')
+  has('#oneTimeOffer','డెలివరీ')
+  has('#cartContents','సంఖ్య')
+  assert '₹30' in locate('#oneTimeOffer').inner_text() and '₹5' in locate('#oneTimeOffer').inner_text()
+  click('[data-remove]')
   page.set_viewport_size({'width':390,'height':844})
   go('index.html?lang=hi');assert locate('#language').input_value()=='hi'
   locate('#language').select_option('en')
@@ -160,13 +201,24 @@ with sync_playwright() as pw:
   has('[data-saving]','₹15')
   click('[data-buy-combo]')
   has('#cartContents','Spice pair')
+  locate('#language').select_option('te')
+  has('#cartContents','మసాలా జోడీ')
+  has('#cartContents','లవంగాలు')
+  has('#cartContents','ఆదా ₹15')
+  assert locate('.combo-row input').input_value()=='1'
+  locate('#language').select_option('en')
   click('[data-filter="spices"]')
   click('[data-add="1"]')
   has('#toast','insufficient stock')
-  assert not page.evaluate("localStorage.dko_order_basket_v1")
+  assert page.evaluate("JSON.parse(localStorage.dko_order_basket_v1||'[]')")==[]
   fits()
   go('checkout.html')
   has('#checkoutItems','Combo savings ₹15')
+  locate('#language').select_option('te')
+  has('#checkoutItems','మసాలా జోడీ')
+  has('#checkoutItems','కాంబో ఆదా ₹15')
+  has('#finalBill','₹60')
+  locate('#language').select_option('en')
   has('#finalBill','₹60')
   assert locate('#orderPlan').is_disabled() and locate('#orderPlan').input_value()=='once'
   fits()

@@ -198,6 +198,17 @@ function searchKey(s){
  return String(s??"").normalize("NFC").toLowerCase().replace(/[\u200b-\u200d\s().,\-/]+/gu,"");
 }
 const searchAliases=[
+ [/\bspinach\b/i,"palakura paalakura పాలకూర"],[/\bbrinjal\b/i,"vankaya vankaaya వంకాయ"],
+ [/lady.s finger/i,"bendakaya bendakaaya బెండకాయ okra bhindi"],[/\bbottle gourd\b/i,"sorakaya anapakaya సొరకాయ"],
+ [/\bridge gourd\b/i,"beerakaya birakaya బీరకాయ"],[/\bbitter gourd\b/i,"kakarakaya కాకరకాయ"],
+ [/\bdrumstick\b/i,"munakkaya munagakaya మునగకాయ"],[/\bamaranthus\b/i,"thotakura totakura తోటకూర"],
+ [/\bgroundnut oil\b/i,"palli noone verusenaga nune పల్లి నూనె"],[/\bhoney\b/i,"tene thene తేనె"],
+ [/\btoor dal\b/i,"kandipappu కందిపప్పు"],[/\bmoong dal\b/i,"pesarapappu పెసరపప్పు"],
+ [/\burad dal\b/i,"minapappu minappappu మినపప్పు"],[/\bchana dal\b/i,"senagapappu శనగపప్పు"],
+ [/\bcumin\b/i,"jeera jilakarra jeelakarra జీలకర్ర"],[/\bcinnamon\b/i,"dalchina chekka dalchini దాల్చిన చెక్క"],
+ [/\bmustard seeds\b/i,"aavalu avulu ఆవాలు"],[/\bcoriander leaves\b/i,"kothimeera కొత్తిమీర"],
+ [/\bfenugreek seeds\b/i,"menthulu మెంతులు"],[/\bfenugreek leaves\b/i,"menthikura మెంతికూర"],
+ [/\bcarom seeds\b/i,"vamu vaamu వాము"],[/\bcountry chicken\b/i,"natu kodi naatu kodi నాటు కోడి"],
  [/cardamom|elaichi/i,"elaichi ilachi elachi ilaychi ilaichi ఇలాచి యాలకులు ఇలాయిచి"],
  [/bay leaves|bagara leaves/i,"tej patta baghara bagara బగారా ఆకు బిర్యానీ ఆకు తేజపత్రి"],
  [/\bmilk\b/i,"paalu palu పాలు"],[/\bcurd\b/i,"perugu పెరుగు"],[/\bghee\b/i,"neyyi నెయ్యి"],

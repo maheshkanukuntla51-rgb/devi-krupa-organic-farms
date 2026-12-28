@@ -3,7 +3,7 @@ import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v
 import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
 import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261228c";
-import {comboKey,readCombos,loadSaleData,checkCombo,checkStock} from "./combo-shop.js?v=20261228g";
+import {comboKey,readCombos,loadSaleData,checkCombo,checkStock} from "./combo-shop.js?v=20261228n";
 let comboRaw=null,comboLines=[],comboItems=[],stockLines=[],checkoutCatalog;
 const source=new URLSearchParams(location.search);
 let creditPaise=0,applied=0,itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
@@ -206,7 +206,7 @@ async function load(){
  }).join("");
  for(const item of comboItems){
   subtotalPaise+=item.total;
-  $("#checkoutItems").insertAdjacentHTML("beforeend",'<div class="item"><span><b>'+esc(item.label)+' × '+item.line.quantity+'</b><br>'+esc(item.detail)+(item.saving?'<br>Combo savings '+esc(money(item.saving/100)):'')+'</span><strong>'+esc(money(item.total/100))+'</strong></div>');
+  $("#checkoutItems").insertAdjacentHTML("beforeend",'<div class="item"><span><b data-en-label="'+esc(item.label)+'" data-te-label="'+esc(item.labelTe)+'">'+esc(item.label)+'</b> × '+item.line.quantity+'<br><span data-en-label="'+esc(item.detail)+'" data-te-label="'+esc(item.detailTe)+'">'+esc(item.detail)+'</span>'+(item.saving?'<br><span data-ui>Combo savings</span> '+esc(money(item.saving/100)):'')+'</span><strong>'+esc(money(item.total/100))+'</strong></div>');
   lines.push(item.line);
  }
  if(dates.size>1)errors.push("Date-specific products must have the same delivery date. Separate your orders if needed.");requiredDate=dates.size===1?[...dates][0]:null;

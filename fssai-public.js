@@ -3,6 +3,14 @@ import {supabase,todayIndia,readableDate} from "./farm-core.js";
 import {documentBucket,publicCertificate,inspectDocument,saveDocumentBlob} from "./document-rules.js?v=20261228d";
 const el=id=>document.getElementById(id),section=el("fssaiSection"),nav=el("fssaiNav"),footer=el("fssaiFooter"),button=el("fssaiDownload");
 let current=null,checking=false,sequence=0;
+function showDates(){
+ if(!current)return;
+ const farm=window.farmLanguage;
+ el("fssaiDates").textContent=farm?.current==="te"?
+  "జారీ తేదీ "+farm.date(current.issued,true)+" · గడువు తేదీ "+farm.date(current.expires,true):
+  "Issued "+readableDate(current.issued)+" · recorded expiry "+readableDate(current.expires);
+}
+window.addEventListener("farm:language",showDates);
 function hide(){
  current=null;section.hidden=true;nav.hidden=true;footer.hidden=true;button.hidden=true;
  el("fssaiNumber").textContent="";el("fssaiDates").textContent="";el("fssaiDownloadState").textContent="";
@@ -18,7 +26,7 @@ async function refresh(){
   const result=await read();if(ticket!==sequence)return;
   if(!result){hide();return;}
   current=result;el("fssaiNumber").textContent=result.number;
-  el("fssaiDates").textContent="Issued "+readableDate(result.issued)+" · recorded expiry "+readableDate(result.expires);
+  showDates();
   button.hidden=!result.copy;section.hidden=false;nav.hidden=false;footer.hidden=false;
  }catch{if(ticket===sequence)hide();}finally{checking=false;}
 }

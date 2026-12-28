@@ -1,10 +1,11 @@
+import {indianMobile,supportLink} from "./whatsapp.js?v=20261228p";
 import {startSupport,refreshSupport} from "./support.js?v=20261228i";
 import {initReviews,refreshReviews} from "./owner-reviews.js?v=20261228h";
 import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261228d";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
-import {initControls,refreshControls} from "./owner-controls.js?v=20261228e";
+import {initControls,refreshControls} from "./owner-controls.js?v=20261228p";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261228c";
 import {orderLinks} from "./billing.js?v=20261228c";
@@ -168,7 +169,7 @@ async function saveProduct(e){
  }finally{setBusy(btn,false);}
 }
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
-function formSettings(s){formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("whatsapp").value=s.whatsapp||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
+function formSettings(s){formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 
 const LOGO_BUCKET="product-images";
 const LOGO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/product-images/branding/";
@@ -342,8 +343,55 @@ async function removeDailyVideo(){
  }catch(e){message(err(e),"error");}
  finally{setBusy(btn,false);}
 }
+// Save only the chat fields so a change here can never open orders or modify other settings.
+function initWhatsAppSettings(initial){
+ const form=S("whatsappForm"),fields=form.querySelector("fieldset"),input=S("whatsapp"),enabled=S("whatsappEnabled");
+ const status=S("chatStatus"),test=S("chatTest");
+ let saved=initial;
+ function note(text,problem=false){status.className=problem?"error":"muted";status.textContent=text;}
+ function preview(){
+  const url=supportLink(input.value);
+  test.classList.toggle("hide",!url);
+  if(url)test.href=url;else test.removeAttribute("href");
+  input.required=enabled.checked;
+  const invalid=(enabled.checked||input.value.trim())&&!url;
+  input.setCustomValidity(invalid?"Enter an Indian mobile number with 10 digits, optionally starting with +91.":"");
+  return !invalid;
+ }
+ function fill(s){
+  saved=s;
+  if(typeof s?.whatsapp_enabled!=="boolean"){note("WhatsApp settings are unavailable. Reload the page to try again.",true);return;}
+  input.value=s.whatsapp||"";enabled.checked=s.whatsapp_enabled;fields.disabled=false;preview();
+  note(enabled.checked?"WhatsApp support is on.":"WhatsApp support is off.");
+ }
+ form.addEventListener("input",()=>note(preview()?"Unsaved changes. Save to update both customer pages.":input.validationMessage,!input.validity.valid));
+ S("chatReload").onclick=async()=>{
+  fields.disabled=true;
+  try{fill(await readSettings());}
+  catch{note("Could not reload. Check your connection and try again.",true);}
+  finally{fields.disabled=false;}
+ };
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(fields.disabled||!preview()||!form.reportValidity())return;
+  fields.disabled=true;note("Saving WhatsApp settings…");
+  try{
+   const contact=indianMobile(input.value)||null;
+   const patch={whatsapp:input.value.trim()===(saved.whatsapp||"").trim()?saved.whatsapp:contact,whatsapp_enabled:enabled.checked};
+   let request=supabase.from("settings").update(patch).eq("id",1).eq("whatsapp_enabled",saved.whatsapp_enabled);
+   request=saved.whatsapp==null?request.is("whatsapp",null):request.eq("whatsapp",saved.whatsapp);
+   const {data,error}=await request.select("whatsapp,whatsapp_enabled").maybeSingle();
+   if(error)throw error;
+   if(!data){note("Settings changed elsewhere or access was lost. Reload saved settings and review before saving.",true);return;}
+   fill(data);
+   note(data.whatsapp_enabled?"Saved. WhatsApp support is on.":"Saved. WhatsApp support is off.");
+  }catch{note("Could not confirm the change. Reload saved settings before retrying.",true);}
+  finally{fields.disabled=false;}
+ });
+ fill(initial);
+}
 async function saveSettings(e){e.preventDefault();const b=e.target.querySelector('button[type="submit"]');setBusy(b,true);try{const num=id=>val(id)===""?null:Number(val(id));
- const payload={tagline:val("tagline"),phone:val("phone")||null,whatsapp:val("whatsapp")||null,email:val("businessEmail")||null,registration_target:Number(val("target")),offer_text:val("offerText")||null,annual_price:num("yearPrice"),monthly_discount_pct:num("monthDiscount"),quarterly_discount_pct:num("quarterDiscount"),registration_open:S("registrationOpen").checked,launch_announced:S("reconfirmationOpen").checked};const r=await supabase.from("settings").update(payload).eq("id",1);if(r.error)throw r.error;settings=await readSettings();formSettings(settings);message("Website settings saved.");}catch(e){message(err(e),"error");}finally{setBusy(b,false);}}
+ const payload={tagline:val("tagline"),phone:val("phone")||null,email:val("businessEmail")||null,registration_target:Number(val("target")),offer_text:val("offerText")||null,annual_price:num("yearPrice"),monthly_discount_pct:num("monthDiscount"),quarterly_discount_pct:num("quarterDiscount"),registration_open:S("registrationOpen").checked,launch_announced:S("reconfirmationOpen").checked};const r=await supabase.from("settings").update(payload).eq("id",1);if(r.error)throw r.error;settings=await readSettings();formSettings(settings);message("Website settings saved.");}catch(e){message(err(e),"error");}finally{setBusy(b,false);}}
 
 const DATE_PRODUCT_ORDER=["Mutton","Fish","Live Chicken"];
 async function loadDateSchedule(){
@@ -648,6 +696,7 @@ function renderOrders(){
 async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
  void refreshDocumentAlert();
  void startSupport(user.id,true);
+ if(["#whatsapp","#settings"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();
  if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();
  if(location.hash==="#combos")document.querySelector('[data-tab="combos"]').click();
@@ -663,7 +712,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#delivery")document.querySelector('[data-tab="delivery"]').click();
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
- await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
+ await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;initWhatsAppSettings(s);formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
 S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards"){await loadRewards();if(location.hash==="#offers")S("offerDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="support")await refreshSupport();if(b.dataset.tab==="reviews")await refreshReviews();if(b.dataset.tab==="combos")await refreshCombos();if(b.dataset.tab==="advanced-rewards"){await refreshAdvancedRewards();if(location.hash==="#occasions")S("occasionDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);

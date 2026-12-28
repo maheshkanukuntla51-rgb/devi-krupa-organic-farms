@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -724,11 +724,16 @@ test("customer inbox is signed-in only, reads explicit IDs and stays separate fr
  assert.match(read("scripts/build-store.cjs"),/"customer-inbox"/);
 });
 test("customer support only uses a valid Indian WhatsApp number",()=>{
- const source=read("customer-inbox.js");
- const phone=new Function(source.slice(source.indexOf("function supportLink"),source.indexOf("export function inboxSupport"))+";return supportLink")();
+ const source=read("whatsapp.js").replaceAll("export ","");
+ const phone=new Function(source+";return supportLink")();
+ for(const file of ["account.html","index.html"]){
+  assert.match(read(file),/id="farmChat" hidden/);
+  assert.match(read(file),/id="inboxSupport" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"/);
+ }
+ assert.doesNotMatch(source,/localStorage|sessionStorage|location\.|innerHTML|window.open|\.click\(/);
  for(const n of ["+91 90000 00000","09000000000","9000000000"])
   assert.equal(phone(n),"https://wa.me/919000000000");
- for(const n of [null,"","javascript:123","12345","+91 9000000000?text=test"])assert.equal(phone(n),"");
+ for(const n of [null,"","javascript:123","12345","+91 9000000000?text=test","++919000000000","900+0000000","5000000000","https://wa.me/919000000000"])assert.equal(phone(n),"");
 });
 test("inbox cards escape untrusted messages and use only local destinations",()=>{
  const source=read("customer-inbox.js").replace(/^import .*$/gm,"").replaceAll("export ","");

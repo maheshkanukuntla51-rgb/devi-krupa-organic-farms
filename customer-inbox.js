@@ -10,16 +10,6 @@ const titles=new Map(Object.entries({
 const pageSize=10;
 let account="",offset=0,unread=false,rows=[],timer,version=0,busy=false,polling=false;
 
-export function supportLink(number){
- const digits=String(number??"").trim().replace(/[ ()+-]/g,"");
- const india=digits.replace(/^(?:91|0)(?=[6-9]\d{9}$)/,"");
- return /^[6-9]\d{9}$/.test(india)?"https://wa.me/91"+india:"";
-}
-export function inboxSupport(number){
- const a=$("#inboxSupport"),url=supportLink(number);
- a.classList.toggle("hide",!url);
- if(url)a.href=url;else a.removeAttribute("href");
-}
 function destination(row){
  if(row.kind==="occasion_gift")return ["#customerRewards","View gift"];
  if(row.kind==="support_ticket")return /^[0-9a-f-]{36}$/i.test(row.related_id||"")?["#support-"+row.related_id,"View conversation"]:null;
@@ -100,7 +90,7 @@ export function startInbox(id){
  clearInterval(timer);version++;account=id||"";rows=[];busy=false;polling=false;offset=0;unread=false;
  $("#inboxItems").replaceChildren();
  $("#inboxCount").textContent="";$("#inboxStatus").textContent="";
- $("#inboxBadge").textContent="Checking…";inboxSupport(null);
+ $("#inboxBadge").textContent="Checking…";
  const root=$("#updates");
  root.removeAttribute("aria-busy");
  $("#inboxFilter").textContent="Unread only";$("#inboxFilter").setAttribute("aria-pressed","false");

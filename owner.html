@@ -378,7 +378,23 @@
   </section>
  </div>
 </div>
-<div id="tab-settings" class="tabpanel hide"><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">WhatsApp number<input id="whatsapp"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Homepage offer message (text only)<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
+<div id="tab-settings" class="tabpanel hide">
+<div class="card" id="chatSettings">
+ <h2>WhatsApp customer support</h2>
+ <p class="muted" id="chatHelp">Use a public business number registered with WhatsApp. Customers choose a topic, then review and send their own message. This setting never sends notifications.</p>
+ <form id="whatsappForm">
+  <fieldset class="payment-fieldset" disabled>
+   <label class="field">Public WhatsApp number<input type="tel" inputmode="tel" autocomplete="off" maxlength="24" id="whatsapp" placeholder="+91 90000 00000" aria-describedby="chatHelp chatStatus"></label>
+   <label><input type="checkbox" id="whatsappEnabled"> Show WhatsApp in Contact and My Account</label>
+   <small class="muted">Switching off hides the chat buttons. The saved number remains public. To remove it from WhatsApp settings, switch off and clear the field before saving. Your general contact number is separate.</small>
+   <div class="actions"><button class="button" type="submit">Save WhatsApp settings</button>
+    <a id="chatTest" class="button secondary hide" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open test chat ↗</a>
+    <button class="button secondary" type="button" id="chatReload">Reload saved settings</button>
+   </div>
+  </fieldset>
+ </form>
+ <p id="chatStatus" role="status" class="muted">Checking WhatsApp settings…</p>
+</div><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Homepage offer message (text only)<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
 <label class="field">30-day product discount (%)<input id="monthDiscount" type="number" step=".01" min="0" max="99.99" required></label>
 <label class="field">90-day product discount (%)<input id="quarterDiscount" type="number" step=".01" min="0" max="99.99" required></label><label class="field">Annual plan reference price (₹, optional)<input id="yearPrice" type="number" step=".01" min="0"></label><label class="field wide"><input id="registrationOpen" type="checkbox"> Allow pre-launch registrations</label><label class="field wide"><input id="reconfirmationOpen" type="checkbox"> Invite registered customers to reconfirm interest in My Account while registration is open. No SMS or WhatsApp messages are sent.</label><button type="submit" class="button wide">Save website settings</button></form></div>
 <div class="card">
@@ -523,4 +539,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228k"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261228p"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

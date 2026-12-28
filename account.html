@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -12,7 +12,12 @@
 <details class="card inbox" id="updates">
  <summary>My updates <span class="tag" id="inboxBadge" aria-live="polite">Checking…</span></summary>
  <div class="inbox-line"><span class="muted sm">Updates appear here in My Account. All times use India time.</span>
-  <a id="inboxSupport" class="hide" rel="noopener noreferrer" target="_blank">Contact the farm on WhatsApp</a></div>
+</div>
+ <div class="farm-chat" data-no-translate id="farmChat" hidden>
+ <label for="chatTopic"></label><select id="chatTopic"></select>
+ <a class="farm-chat-open" id="inboxSupport" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"></a>
+ <small></small>
+</div>
  <div class="actions">
   <button type="button" class="button secondary" id="inboxRefresh">Refresh</button>
   <button type="button" class="button secondary" id="inboxFilter" aria-pressed="false">Unread only</button>
@@ -78,7 +83,9 @@ import {loadOccasions,clearOccasions} from "./occasion-gifts.js?v=20261228l";
 import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./customer-rewards.js?v=20261228j";
 import {billHistory} from "./bill-history.js?v=20261228c";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261228c";
-import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261228j";
+import {startInbox} from "./customer-inbox.js?v=20261228p";
+import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
+let closeChat;
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,showMaintenanceNotice,todayIndia} from "./farm-core.js";
 import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261228b";
@@ -314,9 +321,9 @@ else {
  $("#orders").innerHTML=(orders.data||[]).map(o=>'<div class="delivery-account" id="record-'+esc(o.id)+'"><div class="actions"><span class="tag">'+esc(o.plan_day&&subs.data?.find(s=>s.id===o.subscription_id)?.skipped_days?.includes(1)?"First visit skipped · credited":o.status.replaceAll("_"," "))+'</span><strong>'+esc(money(o.total_amount))+'</strong></div><p class="muted sm">'+(o.plan_day?"Plan bill and first delivery ":"Order ")+esc(o.id.slice(0,8))+' · '+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p><p>Payment: '+esc(o.payment_method==="cash"?cashText(o):o.payment_status.replaceAll("_"," "))+'</p>'+(Number(o.combo_discount)>0?'<p>Combo savings · −'+esc(money(o.combo_discount))+'</p>':'')+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p>Delivered '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+orderLinks(o)+(isStoreHost()&&('manual_upi'===o.payment_method||'bank_transfer'===o.payment_method||'plan_credit'===o.payment_method||'cash'===o.payment_method)?'<a class="button secondary" href="payment.html?order='+encodeURIComponent(o.id)+'">View order & payment</a>':"")+(o.status==="delivered"&&o.delivery_proof_path?'<button class="button secondary" data-my-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>').join("")||'<p class="muted">No orders yet.</p>';
  $("#orders").querySelectorAll("[data-my-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.myProof)}catch(e){message(err(e),"error")}}));
 }
-startInbox(user.id);billHistory(user.id);
+closeChat?.();startInbox(user.id);billHistory(user.id);
 let open=false,subscriptionOpen=false;
-try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;inboxSupport(settings.whatsapp);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
+try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;closeChat=mountWhatsApp($("#farmChat"),settings,readSettings);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
 const last=(orders.data||[]).find(o=>!o.subscription_id&&!o.plan_day&&o.status==="delivered");
 if(last){const button=document.createElement("button");button.type="button";button.className="button secondary";button.id="repeatLast";button.textContent="Repeat last delivered order";$("#ordersIntro").after(button);
 button.addEventListener("click",async()=>{button.disabled=true;try{
@@ -443,7 +450,7 @@ window.addEventListener("hashchange",()=>{
 });
 supabase.auth.onAuthStateChange((event,currentSession)=>{
  if(event==="SIGNED_IN"){supportSessionChanged(currentSession?.user?.id);clearOccasions(currentSession?.user?.id);}
- if(event==="SIGNED_OUT"){currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+ if(event==="SIGNED_OUT"){currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");

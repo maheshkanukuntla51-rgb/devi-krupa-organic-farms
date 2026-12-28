@@ -80,6 +80,14 @@ Order requests, payment decisions and delivery changes appear after the database
 
 The `customer_notification_inbox` migration uses the existing notifications table. Run `node tests/customer-inbox.mjs` with `@electric-sql/pglite` installed to test events, reminders and account isolation in memory.
 
+## WhatsApp support
+
+In **Owner Desk → Site Settings → WhatsApp customer support**, enter the farm’s public Indian mobile number. Use **Open test chat** to check the destination. Choose whether to show the links and select **Save WhatsApp settings**. This saves the support contact independently of business settings, private complaint tickets and delivery notifications. Reload saved settings if another owner has made a change.
+
+Customers can choose a topic under **Contact** on the homepage or **My Account → My updates**. The website opens WhatsApp with a preset draft in their selected language. The customer can edit and send it. The draft contains no customer, order or payment data. Opening WhatsApp shares the draft with that external service.
+
+The switch controls the links. A saved number is still part of public website settings. To remove it, switch off, clear this field and save. Check the general contact number separately. Existing valid WhatsApp contacts remain enabled when the database update is applied. New configurations start off.
+
 ## Mancherial delivery and waiting list
 
 Open [Delivery area and waiting list](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#area) in Owner Desk. No area is active on installation. Mark 3 to 80 corners in order and enter the six-digit PIN codes you serve. Delivery staff can submit a proposal from their dashboard. Only an owner can approve the displayed route. Clearing the drawing affects only the editor. Use **Pause new orders** in Launch to stop accepting orders.

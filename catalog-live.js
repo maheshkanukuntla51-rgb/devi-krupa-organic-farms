@@ -1,3 +1,4 @@
+import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 import {loadRatings,bindRatings} from "./product-reviews.js?v=20261228h";
 import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228n";
 let offers=[],comboBasket=[],watches=new Set(),loaded=false;
@@ -382,7 +383,10 @@ async function init(){
  renderTools();
 
  try{
-  const [products,settings]=await Promise.all([fetchCatalog(),readSettings()]);
+  const [products,settings]=await Promise.all([fetchCatalog(),readSettings().then(s=>{
+   mountWhatsApp(document.querySelector("#farmChat"),s,readSettings);
+   return s;
+  })]);
   catalog=products;shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
   [offers,watches]=await Promise.all([loadSaleData(catalog,settings),
     settings.stock_alerts_enabled?watchList().catch(()=>new Set()):new Set()]);

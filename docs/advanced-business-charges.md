@@ -1,6 +1,6 @@
 # Advanced checkout and business charges
 
-Development only. Deploy the database migrations in order and the matching website build together before enabling charges. New fee switches are disabled by default except the existing delivery fee. Checkout and the global launch status are not opened by this migration.
+The GitHub Pages preview uses the shared Supabase settings. New fee switches are disabled by default except the existing delivery fee. Checkout and the global launch status are not opened by this migration.
 
 ## Owner workflow
 

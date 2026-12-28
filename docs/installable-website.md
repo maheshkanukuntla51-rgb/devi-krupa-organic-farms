@@ -1,4 +1,4 @@
-# Installable website — development implementation
+# Installable website
 
 The existing website now includes a scope-relative web app manifest, farm-themed installation icons and a narrow service worker. A browser install button appears on the homepage only when supported; Android, desktop and iOS installation guidance remains available. Installation opens the same website and does not create a separate app, domain or database. Owner and delivery staff retain their private bookmarked browser URLs and role checks; no staff links are published to customers. The icon is a new simple sprout mark rather than the owner's dynamically uploaded logo.
 

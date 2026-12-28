@@ -1,6 +1,6 @@
 # FSSAI certificate and business documents
 
-Development branch only. No real certificate, file or licence number is provided with this update. The public section and navigation links are hidden until the owner explicitly publishes their own certificate.
+The document controls are available in the private Owner Desk. No real certificate, file or licence number is provided with this update. The public section and navigation links are hidden until the owner explicitly publishes their own certificate.
 
 ## Owner Desk workflow
 
@@ -21,7 +21,7 @@ Development branch only. No real certificate, file or licence number is provided
 
 ## Release checks
 
-Apply the preceding migrations then `20261228011207_business_documents_and_fssai.sql` in a staging project, build the matching website and check Data API exposure and Storage policies. Run database advisors in staging. Test actual JPEG/PDF upload and authenticated downloads under owner, customer, driver and anonymous roles; verify operation-aware RLS prevents public listing and signing, confirm public withdrawal, validate actual Storage metadata and content limits, and check old document history. Review business-specific licence, privacy, food-labelling and retention requirements before launch. The current test fixture is not a real Storage service or proof of regulatory compliance.
+Apply the preceding migrations then `20261228014629_business_documents_and_fssai.sql` in a staging project, build the matching website and check Data API exposure and Storage policies. Run database advisors in staging. Test actual JPEG/PDF upload and authenticated downloads under owner, customer, driver and anonymous roles; verify operation-aware RLS prevents public listing and signing, confirm public withdrawal, validate actual Storage metadata and content limits, and check old document history. Review business-specific licence, privacy, food-labelling and retention requirements before launch. The current test fixture is not a real Storage service or proof of regulatory compliance.
 
 Local tests:
 - `node tests/business-documents.mjs` (requires PGlite)

@@ -82,7 +82,7 @@ alter table subscriptions enable row level security;
 create policy test_sub_read on subscriptions for select to authenticated using(user_id=auth.uid() or app_private.has_role('owner'));
 create table billing_documents(order_id uuid,kind text,settled_at timestamptz,gross numeric,discount numeric,refunded numeric);
 `);
-await run(fs.readFileSync(folder+'20261228012849_advanced_customer_rewards.sql','utf8'));
+await run(fs.readFileSync(folder+'20261228014631_advanced_customer_rewards.sql','utf8'));
 const overview=async()=>(await q('select customer_reward_overview() s'))[0].s;
 const cfg=async()=>(await q('select * from reward_program'))[0];
 const prize=async(id,label,kind,credit,weight,stock,enabled,wheel,rev)=>(await q('select owner_save_reward_prize($1,$2,$3,$4,$5,$6,$7,$8,$9) id',[id,label,kind,credit,weight,stock,enabled,wheel,rev]))[0].id;

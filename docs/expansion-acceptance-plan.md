@@ -1,6 +1,6 @@
 # Owner-controlled expansion
 
-Development branch only. Do not deploy or enable ordering until acceptance checks pass and the owner approves launch.
+The public catalogue preview and private Owner Desk use the shared database. Keep ordering closed until acceptance checks pass and the owner approves launch.
 
 ## Security and feature controls
 - Private owner login; remove owner/staff links from customer pages; enforce owner role on every privileged API and storage operation, not just UI. Test anonymous, customer, staff and owner access.
@@ -29,4 +29,4 @@ Development branch only. Do not deploy or enable ordering until acceptance check
 5. Verify Netlify production deployment, auth callback, actual owner receiving details, delivery coverage, stock and legal readiness. GitHub Pages remains preview only.
 6. Owner explicitly approves opening ordering. No automatic launch or feature activation.
 
-Status: scope recorded; implementation and verification pending.
+Preview scope includes private portal access, browser installation, owner controls, charges, documents and advanced rewards. Other items above describe planned work. Opening the commercial store is a separate decision.

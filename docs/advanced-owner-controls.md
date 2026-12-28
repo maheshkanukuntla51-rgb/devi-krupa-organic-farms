@@ -1,4 +1,4 @@
-# Advanced Owner Desk Control Centre — staged implementation
+# Advanced Owner Desk Control Centre
 
 Open the existing private owner link and choose **Control Centre** (or bookmark owner.html#controls). There is no customer-facing Owner Desk link. The existing Launch tab is still the only supported UI for opening the store; the new Control Centre can close it immediately, without opening it accidentally. Changes to other switches never open global checkout.
 
@@ -16,11 +16,11 @@ Open the existing private owner link and choose **Control Centre** (or bookmark 
 
 The new master flags for **existing** capabilities default on to preserve current behaviour and do not enable closed ordering, disabled COD, unconfigured rewards or disabled coupons. New optional modules (spin wheel, gifts, FSSAI, handling/surge/donation, etc.) are not presented as nonfunctional switches; each needs its own implementation and enforcement before adding it here.
 
-## Staged database upgrade and deployment
+## Database upgrade and deployment
 
-Migration: `supabase/migrations/20261228003750_advanced_owner_controls.sql` (generated with the local Supabase CLI). It extends the existing shared settings table, replaces the two verified current request functions with minimal gate changes, creates owner-only RPCs, and adds an RLS-protected audit history. It also narrows the existing settings-table client grants to public read and RLS-protected authenticated update, removing unnecessary truncate/trigger/reference privileges. Owner changes use expected revisions; stale or interrupted saves require refreshing the authoritative state. Only local fixtures were modified. The live Supabase project and main branch are not modified.
+Migration: `supabase/migrations/20261228014625_advanced_owner_controls.sql` (generated with the local Supabase CLI). It extends the existing shared settings table, replaces the two verified current request functions with minimal gate changes, creates owner-only RPCs, and adds an RLS-protected audit history. It also narrows the existing settings-table client grants to public read and RLS-protected authenticated update, removing unnecessary truncate/trigger/reference privileges. Owner changes use expected revisions; stale or interrupted saves require refreshing the authoritative state. The database upgrade is installed on the shared project. Publishing the preview leaves checkout closed.
 
-Before deployment, apply and verify the migration on a staging Supabase project with the full production schema and RLS, run database advisors there, test actual owner/customer/delivery accounts, validate existing approved-order payment and cash-handover paths, and verify the public notice and owner control UI. Apply migration first, then publish the matching website build. An unavailable migration causes the new controls to fail closed and the legacy Launch and Payment Settings tabs remain available.
+Before launching commercial orders, apply and verify the migration on a staging Supabase project with the full production schema and RLS, run database advisors there, test actual owner/customer/delivery accounts, validate existing approved-order payment and cash-handover paths, and verify the public notice and owner control UI. Apply migration first, then publish the matching website build. An unavailable migration causes the new controls to fail closed and the legacy Launch and Payment Settings tabs remain available.
 
 ## Repeatable tests
 

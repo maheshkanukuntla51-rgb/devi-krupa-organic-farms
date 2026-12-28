@@ -50,6 +50,11 @@ for(const p of pages)test(p+' inline scripts parse',()=>{
   for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
     if(match[1].includes('src='))continue;
     if(!match[2].trim())continue;
+    if(match[1].includes('type="importmap"')){
+      const map=JSON.parse(match[2]);
+      assert.match(map.imports['./farm-core.js'],/^\.\/farm-core\.js\?v=[a-z0-9]+$/);
+      continue;
+    }
     checkModule(p+' inline script '+(++n),match[2]);
   }
 });
@@ -927,12 +932,21 @@ test("weighted wheel renders server-selected result, with no browser-side draw",
  assert.match(client,/today_spin/);assert.match(client,/spinPreview/);
 });
 test("advanced rewards are owner-controlled, single claim, stock limited, and delivery visible",()=>{
- const sql=read("supabase/migrations/20261228012849_advanced_customer_rewards.sql");
+ const sql=read("supabase/migrations/20261228014631_advanced_customer_rewards.sql");
  for(const key of ["spin_enabled","daily_enabled","membership_enabled","referral_enabled"])assert.match(sql,new RegExp(key+" boolean not null default false"));
  for(const key of ["reward_spin_once_day","reward_spin_retry","reward_daily_once_qualifier","reward_referral_once","security_invoker","owner_confirm_reward_gift","owner_review_referral"])assert.ok(sql.includes(key),key);
  assert.match(sql,/remaining=remaining-1/);
  assert.match(read("delivery-app.js"),/Free gift to include/);
  assert.match(read("owner-advanced-rewards.js"),/p_revision:config.revision/);
+});
+test('all pages resolve the same versioned authentication module before any module executes',()=>{
+ const versions=new Set();
+ for(const file of pages){
+  const html=read(file),m=html.match(/<script type="importmap">([^<]+)<\/script>/);
+  assert.ok(m && m.index<html.indexOf('type="module"'),file);
+  versions.add(JSON.parse(m[1]).imports['./farm-core.js']);
+ }
+ assert.equal(versions.size,1);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

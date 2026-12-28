@@ -18,7 +18,7 @@ function build() {
   const origin = canonicalStore(process.env);
   const pages = ["invoice","index","area","account","register","owner","delivery","checkout","payment"].map(n=>n+".html");
   const modules = ["billing","bill-history","invoice-app","accounting","owner-books","workbook","customer-inbox","support","dispatch","owner-dispatch","delivery-photo","area-app","area-map","area-desk","farm-core","pwa","staff-access","farm-art","farm-menu","logo-live","daily-video","catalog-live","combo-shop","owner-combos","product-reviews","customer-reviews","owner-reviews",
-    "village-photos","owner-app","owner-charges","owner-documents","document-rules","fssai-public","owner-controls","owner-rewards","owner-advanced-rewards","customer-rewards","reward-wheel","owner-delivery","owner-staff","owner-payments","owner-launch","delivery-app","payment-app","checkout-app","plan-billing"].map(n=>n+".js");
+    "village-photos","owner-app","owner-charges","owner-documents","document-rules","fssai-public","owner-controls","owner-rewards","owner-advanced-rewards","customer-rewards","occasion-gifts","reward-wheel","owner-delivery","owner-staff","owner-payments","owner-launch","delivery-app","payment-app","checkout-app","plan-billing"].map(n=>n+".js");
   const files = [...pages, ...modules, "portal.css", "pwa.css", "sw.js", "manifest.webmanifest", "offline.html"];
   fs.rmSync(out, {recursive:true, force:true});
   fs.mkdirSync(out);

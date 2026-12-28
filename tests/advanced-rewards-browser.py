@@ -27,6 +27,25 @@ export const createClient=()=>{
  async rpc(name,a={}){
   const c=config(),p=prizes(),result=data=>({data,error:null}),fail=message=>({error:{message}});
   if(name.startsWith("owner_")&&role!=="owner")return fail("Denied");
+  const offers=read("testOccasions",["birthday","anniversary"].map(occasion=>({occasion,enabled:false,days:7,greeting:"Celebrate!",revision:"1",enrolled:0,upcoming:0,pending:0,handed:0})));
+  const dates=read("testDates",{}),offer=offers.find(row=>row.occasion===a.p_occasion);
+  if(name==="owner_occasion_offers")return result({offers,changes:[]});
+  if(name==="owner_save_occasion"){
+   if(!offer||a.p_revision!==offer.revision)return fail("Stale");
+   Object.assign(offer,{enabled:a.p_enabled,prize_id:a.p_prize,days:a.p_days,greeting:a.p_greeting,revision:crypto.randomUUID()});
+   write("testOccasions",offers);return result(null);
+  }
+  if(name==="owner_check_occasion_gifts"){write("checkedOrder",a.p_order);return result(1);}
+  if(name==="my_occasions")return result(offers.filter(x=>x.enabled||dates[x.occasion]).map(x=>{
+   const gift=p.find(item=>item.id===x.prize_id)?.label,d=dates[x.occasion];
+   return {occasion:x.occasion,enabled:x.enabled,available:true,gift,days:x.days,offer_revision:x.revision,revision:d?.revision||null,month_day:d?.md||null,accepted:d?.label===gift};
+  }));
+  if(name==="save_occasion_date"){
+   if(a.p_revision!==(dates[a.p_occasion]?.revision||null)||a.p_offer_revision!==offer.revision)return fail("Stale");
+   if(a.p_month_day===null)delete dates[a.p_occasion];
+   else dates[a.p_occasion]={md:a.p_month_day,label:a.p_label,revision:crypto.randomUUID()};
+   write("testDates",dates);return result(null);
+  }
   if(name==="owner_reward_referrals")return result(review());
   if(name==="owner_save_reward_prize"){
    if(a.p_revision!==c.revision)return fail("Stale");
@@ -91,6 +110,57 @@ with sync_playwright() as pw:
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  page.set_viewport_size({'width':1366,'height':900});assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
  page.goto(base+'owner.html#advanced-rewards');l('#loading').get_by_text('Restricted access').wait_for();assert l('#dashboard').is_hidden()
+ page.set_viewport_size({'width':360,'height':800})
+ page.evaluate('localStorage.testRole="owner"')
+ page.goto(base+'owner.html?test=occasions#occasions')
+ form=l('[data-offer=birthday]');form.wait_for()
+ assert not form.locator('[name=enabled]').is_checked()
+ assert form.locator('[name=prize] option').count()==2
+ form.locator('[name=enabled]').check()
+ form.locator('[type=submit]').click();form.get_by_text('Choose an enabled physical gift first.').wait_for()
+ form.locator('[name=prize]').select_option(index=1)
+ form.locator('[name=days]').fill("5")
+ l('[data-offer=anniversary] [name=days]').fill('11')
+ form.locator('[name=greeting]').fill('Happy birthday! <img src=x>')
+ form.locator('[type=submit]').click();form.get_by_text('Birthday gift settings saved.').wait_for()
+ assert not form.locator('img').count()
+ assert l('[data-offer=anniversary] [name=days]').input_value()=='11'
+ assert l('#occasionDesk').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+ l('#occasionCheck select').select_option('order-test');l('#occasionCheck button').click()
+ page.wait_for_function('JSON.parse(localStorage.checkedOrder)==="order-test"')
+ page.evaluate('localStorage.testRole="customer"')
+ page.goto(base+'account.html#occasions')
+ d=l('[data-occasion=birthday]');d.wait_for();assert not l('[data-occasion=anniversary]').count()
+ assert 'Sprouts + banana' in d.inner_text() and '· 5' in d.inner_text()
+ d.locator('[name=month]').select_option('2');assert d.locator('[name=day] option').count()==30
+ d.locator('[name=day]').select_option('29');d.locator('[type=submit]').click()
+ assert page.evaluate('!localStorage.testDates')
+ d.locator('[name=consent]').check();d.locator('[type=submit]').click();d.locator('[data-remove]').wait_for()
+ assert page.evaluate('JSON.parse(localStorage.testDates).birthday.md===229')
+ assert l('#occasions').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+ page.evaluate('const p=JSON.parse(localStorage.testPrizes);p.find(x=>x.kind==="gift").label="Other gift";localStorage.testPrizes=JSON.stringify(p)')
+ page.reload();d.get_by_text('The gift has changed.',exact=False).wait_for()
+ assert d.locator('[name=day]').input_value()=='29' and not d.locator('[name=consent]').is_checked()
+ page.evaluate('localStorage.testRole="owner"');page.goto(base+'owner.html?test=occasions#occasions')
+ form.locator('[name=enabled]').uncheck();form.locator('[type=submit]').click()
+ form.get_by_text('Birthday gift settings saved.').wait_for()
+ page.evaluate('localStorage.testRole="customer"');page.goto(base+'account.html#occasions')
+ d.get_by_text('This offer is paused.').wait_for();d.locator('[data-remove]').click()
+ l('#occasions').get_by_text('Date removed').wait_for();page.reload();l('#customerRewards').wait_for();assert l('#occasions').is_hidden()
+ print('PASS owner occasion offers, delivery recheck, mobile consent, private date persistence, changed gift and withdrawal during pause')
+ # Exercise editing both offers in one visit, with no loss of the other draft.
+ page.evaluate('const o=JSON.parse(localStorage.testOccasions);for(const a of o){a.enabled=true;a.prize_id=o[0].prize_id};localStorage.testOccasions=JSON.stringify(o)')
+ page.reload();d.wait_for();other=l('[data-occasion=anniversary]')
+ other.locator('[name=month]').select_option('12');other.locator('[name=day]').select_option('31')
+ other.locator('[name=consent]').check()
+ d.locator('[name=month]').select_option('2');d.locator('[name=day]').select_option('29')
+ d.locator('[name=consent]').check();d.locator('[type=submit]').click();d.locator('[data-remove]').wait_for()
+ assert other.locator('[name=day]').input_value()=='31' and other.locator('[name=consent]').is_checked()
+ other.locator('[type=submit]').click();other.locator('[data-remove]').wait_for()
+ assert page.evaluate('JSON.parse(localStorage.testDates).anniversary.md===1231')
+ for lang in ['te','hi']:
+  page.evaluate('lang=>localStorage.dko_language=lang',lang);page.reload();d.wait_for()
+  assert l('#occasions').get_attribute('lang')==lang and l('#occasions').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
  assert not errors,errors
  print('PASS owner prize setup, weighted odds, reward switches, daily gift assignment and referral review; customer membership, one confirmed spin across reload, correct exhausted-prize animation, referral form and owner denial; mobile and desktop')
  b.close()

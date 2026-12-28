@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228i"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228j"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -223,7 +223,7 @@
 <div id="registrationStats" aria-live="polite"></div><div class="tablewrap" id="registrationTable"></div></div></div>
 <div id="tab-area" class="tabpanel hide"></div>
 <div id="tab-advanced-rewards" class="tabpanel hide">
- <div class="team-toolbar"><div><h2>Advanced customer rewards</h2><p>Free spin prizes, daily gifts, membership and referral credits. All new programs start off.</p></div><button class="button secondary" type="button" id="advancedRewardRefresh">Refresh saved rewards</button></div>
+ <div class="team-toolbar"><div><h2>Advanced customer rewards</h2><p>Spin prizes, daily gifts, <a href="#occasionDesk">birthday &amp; anniversary gifts</a>, membership and referral credits. All new programs start off.</p></div><button class="button secondary" type="button" id="advancedRewardRefresh">Refresh saved rewards</button></div>
  <p id="advancedRewardStatus" role="status" aria-live="polite"></p><div id="rewardSummary" class="grid"></div>
  <div class="columns reward-config-columns">
  <form id="rewardProgramForm" class="card form"><fieldset id="rewardProgramFields" class="form control-fields" disabled>
@@ -255,6 +255,13 @@
   <div class="actions"><button type="submit" class="button">Save prize</button><button type="button" class="button secondary" id="prizeCancel">Clear form</button></div>
  </fieldset></form><h3>Saved prizes</h3><div id="prizeList"></div></section>
  </div>
+ <section class="card" id="occasionDesk">
+  <h2>Birthday &amp; anniversary gifts</h2>
+  <p>First, <a href="#prizeFormTitle">add an enabled physical gift</a> and set its quantity. The spin wheel and daily gifts share this stock if they use the same prize.</p>
+  <p class="muted sm">Customers choose whether to share a month and day. A qualifying assigned delivery can receive one free gift per occasion each year, while stock lasts. Changing the gift or its name requires fresh consent. Pausing keeps existing reservations.</p>
+  <p id="occasionDeskStatus" role="status"></p>
+  <div id="occasionControls"></div>
+ </section>
  <section class="card"><h2>Gift packing &amp; handover</h2><p>Assigned drivers and the customer can see free gifts attached to their own order. Confirm actual handover only after delivery is completed.</p>
  <form id="dailyAssignForm" class="form"><fieldset id="dailyAssignFields" class="control-fields form" disabled><label class="field">Check a daily gift for an already assigned delivery<select id="dailyAssignOrder" required><option value="">Select an assigned delivery</option></select></label><button class="button secondary" type="submit">Check eligibility &amp; reserve gift</button></fieldset></form>
  <div id="giftQueue" class="reward-admin-grid"></div><p class="muted sm">Reserved gifts that could not be handed over may be attached to another eligible delivery for the same customer. Physical gift costs remain separate business expenses.</p></section>
@@ -264,7 +271,7 @@
 <div id="tab-rewards" class="tabpanel hide">
  <div class="team-toolbar">
   <div><h2>Rewards &amp; coupons</h2><p>Changes apply to new requests. Existing bills and earned rewards stay intact.</p></div>
-  <div class="actions"><button id="openAdvancedRewards" type="button" class="button secondary">Spin wheel &amp; advanced rewards</button><button id="reloadRewards" type="button" class="button secondary">Refresh offers</button></div>
+  <div class="actions"><button type="button" class="button secondary" id="openOccasions">Birthday &amp; anniversary gifts</button><button id="openAdvancedRewards" type="button" class="button secondary">Spin wheel &amp; advanced rewards</button><button id="reloadRewards" type="button" class="button secondary">Refresh offers</button></div>
  </div>
  <div class="columns">
   <section class="card">
@@ -511,4 +518,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228i"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261228j"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

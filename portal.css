@@ -493,3 +493,18 @@
 .case-bubble small{color:#49654e}
 @media(max-width:850px){.case-metrics,.case-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.case-filters .actions{gap:6px}.case-metrics button{padding:11px}.case-metrics span{line-height:1.35}.case-bubble{max-width:96%}}
 @media(max-width:540px){.case-filters .actions,.case-filters .field:nth-child(3){grid-column:1/-1}.case-filters .actions button{flex:1}.case-heading>strong{font-size:1.15rem}.case-row{padding:12px}.case-messages{max-height:55vh}}
+
+/* Birthday and anniversary preferences */
+#occasionDesk,#occasions,#prizeFormTitle{scroll-margin-top:90px}
+.occasion-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:16px;margin:16px 0}
+.occasion-grid .form{align-content:start}
+.occasion-grid h3,.occasion-grid p,#occasionCheck h3,#occasionCheck p{margin:0}
+.occasion-grid [data-result]:empty,#occasionCheck [data-result]:empty{display:none}
+.occasion-grid .field,.occasion-grid select,.occasion-grid input,#occasionCheck select{min-width:0;max-width:100%}
+.occasion-grid select,#occasionCheck select{text-overflow:ellipsis;width:100%}
+.occasion-grid .field.payment-check{flex:initial}
+.occasion-date{display:grid;gap:12px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.occasion-grid .tag{display:inline-block;margin-left:6px;vertical-align:middle}
+#occasionControls details{margin:18px 0 0;overflow-wrap:anywhere}
+#occasionControls summary{cursor:pointer;font-weight:bold}
+#occasionControls li{margin:8px 0}

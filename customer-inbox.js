@@ -1,7 +1,7 @@
 import {supabase,$,esc} from "./farm-core.js";
 
 const titles=new Map(Object.entries({
- support_ticket:"Private support",product_review:"Product review",back_in_stock:"Back in stock",registration:"Registration saved",launch_invitation:"Confirm your interest",interest:"Response saved",
+ occasion_gift:"Celebration gift",support_ticket:"Private support",product_review:"Product review",back_in_stock:"Back in stock",registration:"Registration saved",launch_invitation:"Confirm your interest",interest:"Response saved",
  store_open:"Ordering opened",order_requested:"Request received",order_accepted:"Order accepted",
  order_rejected:"Order declined",payment_confirmed:"Bill confirmed",payment_review:"Payment needs attention",
  scheduled:"Delivery scheduled",on_route:"Out for delivery",completed:"Delivered",missed:"Delivery missed",
@@ -21,6 +21,7 @@ export function inboxSupport(number){
  if(url)a.href=url;else a.removeAttribute("href");
 }
 function destination(row){
+ if(row.kind==="occasion_gift")return ["#customerRewards","View gift"];
  if(row.kind==="support_ticket")return /^[0-9a-f-]{36}$/i.test(row.related_id||"")?["#support-"+row.related_id,"View conversation"]:null;
  if(row.kind==="product_review")return ["#reviews","My product reviews"];
  if(row.kind==="back_in_stock")return ["./?pack="+encodeURIComponent(row.related_id||"")+"#products","Check current availability"];

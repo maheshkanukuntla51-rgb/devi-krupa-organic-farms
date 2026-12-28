@@ -1,5 +1,5 @@
 import {supabase,esc,err,money,todayIndia} from "./farm-core.js";
-import {wheelSegments,giftStatus,rewardSource} from "./reward-wheel.js?v=20261228e";
+import {wheelSegments,giftStatus,rewardSource} from "./reward-wheel.js?v=20261228j";
 const el=id=>document.getElementById(id),val=id=>el(id).value.trim(),num=id=>Number(val(id));
 let config=null,prizes=[],gifts=[],referrals=[],orders=[],profiles=new Map(),editing=null,busy=false,page=0;
 const status=(id,text,failed=false)=>{el(id).textContent=text;el(id).className=failed?"error":"muted sm";};
@@ -8,6 +8,7 @@ async function all(query){const rows=[];for(let i=0;;i+=200){const r=await query
 async function related(table,fields,key,ids){const rows=[];const unique=[...new Set(ids.filter(Boolean))];for(let i=0;i<unique.length;i+=80)rows.push(...await all(()=>supabase.from(table).select(fields).in(key,unique.slice(i,i+80)).order(key)));return rows;}
 function name(id){const p=profiles.get(id);return p?[p.first_name,p.last_name].filter(Boolean).join(" ")||id.slice(0,8):String(id||"").slice(0,8);}
 function lock(on){
+ el("occasionControls").inert=on||!config;
  busy=on;el("rewardProgramFields").disabled=on||!config;el("prizeFields").disabled=on||!config;el("dailyAssignFields").disabled=on||!config;
  el("advancedRewardRefresh").disabled=on;el("prizeList").inert=el("giftQueue").inert=el("referralReviewList").inert=on;
  el("referralPrevious").disabled=on||page===0;el("referralNext").disabled=on||referrals.length<50;
@@ -50,21 +51,22 @@ function draw(){
 export async function refreshAdvancedRewards(){
  if(busy)return;config=null;lock(true);status("advancedRewardStatus","Loading saved rewards…");
  try{
-  const [r,p,g,h,refs,upcomingOrders]=await Promise.all([
+  const [r,p,g,h,refs,upcomingOrders,occasions]=await Promise.all([
    supabase.from("reward_program").select("*").eq("id",1).maybeSingle(),
    all(()=>supabase.from("reward_prizes").select("*").order("created_at").order("id")),
    all(()=>supabase.from("reward_awards").select("*").eq("kind","gift").is("fulfilled_at",null).order("created_at").order("id")),
    supabase.from("reward_awards").select("*").eq("kind","gift").not("fulfilled_at","is",null).order("fulfilled_at",{ascending:false}).limit(30),
    rpc("owner_reward_referrals",{p_offset:page*50}),
-   all(()=>supabase.from("orders").select("id,user_id,area,delivery_date,status,payment_status").in("status",["accepted","payment_verified","assigned"]).gte("delivery_date",todayIndia()).order("delivery_date").order("id"))
+   all(()=>supabase.from("orders").select("id,user_id,area,delivery_date,status,payment_status").in("status",["accepted","payment_verified","assigned"]).gte("delivery_date",todayIndia()).order("delivery_date").order("id")),
+   rpc("owner_occasion_offers").catch(()=>null)
   ]);
   if(r.error)throw r.error;if(h.error)throw h.error;if(!r.data?.revision)throw Error("Advanced rewards database upgrade is not available.");
   prizes=p;gifts=[...g,...(h.data||[])];referrals=refs||[];
   const linked=await related("orders","id,user_id,area,delivery_date,status,payment_status","id",gifts.map(g=>g.fulfillment_order));
   orders=[...new Map([...upcomingOrders,...linked].map(o=>[o.id,o])).values()];
   const people=await related("profiles","id,first_name,last_name","id",[...gifts.map(g=>g.user_id),...referrals.flatMap(r=>[r.referrer,r.referee]),...orders.map(o=>o.user_id)]);
-  profiles=new Map(people.map(p=>[p.id,p]));config=r.data;fillConfig();edit();draw();status("advancedRewardStatus","Saved reward settings loaded.");
- }catch(e){config=null;prizes=[];gifts=[];referrals=[];for(const id of ["prizeList","giftQueue","referralReviewList","rewardSummary"])el(id).replaceChildren();status("advancedRewardStatus",err(e)+" Refresh to retry.",true);}
+  profiles=new Map(people.map(p=>[p.id,p]));config=r.data;fillConfig();edit();draw();drawOccasions(occasions);status("advancedRewardStatus","Saved reward settings loaded.");
+ }catch(e){config=null;prizes=[];gifts=[];referrals=[];for(const id of ["prizeList","giftQueue","referralReviewList","rewardSummary","occasionControls","occasionDeskStatus"])el(id).replaceChildren();status("advancedRewardStatus",err(e)+" Refresh to retry.",true);}
  finally{lock(false);}
 }
 async function action(name,args,text){
@@ -101,4 +103,70 @@ export function initAdvancedRewards(){
  };
  el("referralPrevious").onclick=()=>{if(page>0&&!busy){page--;void refreshAdvancedRewards();}};
  el("referralNext").onclick=()=>{if(referrals.length===50&&!busy){page++;void refreshAdvancedRewards();}};
+}
+
+function drawOccasions(data){
+ const root=el("occasionControls"),physical=prizes.filter(p=>p.kind==="gift");
+ status("occasionDeskStatus","");
+ if(!Array.isArray(data?.offers)){
+  root.replaceChildren();status("occasionDeskStatus","Gift settings could not load. Refresh saved rewards to retry.",true);return;
+ }
+ const assigned=orders.filter(o=>o.status==="assigned"&&upcoming(o));
+ root.innerHTML='<div class="occasion-grid">'+data.offers.map(row=>{
+  const gift=physical.find(p=>p.id===row.prize_id);
+  const state=!row.enabled?"Off":!gift?.enabled?"Prize disabled":!gift.remaining?"Out of stock":"On";
+  return `<form class="form reward-admin-card" data-offer="${esc(row.occasion)}">
+   <h3>${esc(rewardSource[row.occasion])} <span class="tag">${state}</span></h3>
+   <p class="muted sm">${Number(row.enrolled)} dates saved · ${Number(row.upcoming)} in the next 30 days with this gift selected<br>${Number(row.pending)} pending · ${Number(row.handed)} handed over</p>
+   <label class="field payment-check"><input type="checkbox" name="enabled" ${row.enabled?"checked":""}> Enable ${esc(row.occasion)} gifts</label>
+   <label class="field">Physical gift<select name="prize"><option value="">Choose a gift</option>${physical.map(p=>`<option value="${esc(p.id)}" ${row.prize_id===p.id?"selected":""}>${esc(p.label)} · ${Number(p.remaining)} available${p.enabled?"":" · disabled"}</option>`).join("")}</select></label>
+   <label class="field">Delivery window in days, including the occasion<input type="number" name="days" required min="1" max="31" step="1" value="${Number(row.days)}"></label>
+   <label class="field">Greeting in My Account<input type="text" name="greeting" maxlength="160" value="${esc(row.greeting)}"></label>
+   <div><button class="button" type="submit">Save ${esc(row.occasion)} offer</button></div>
+   <span role="status" class="sm" data-result></span>
+  </form>`;
+ }).join("")+'</div>'+
+ (assigned.length?`<form id="occasionCheck" class="form"><h3>Check an assigned delivery</h3>
+  <p class="muted sm">Use this after restocking or a late sign-up. Only eligible gifts that have yet to be reserved will be added.</p>
+  <label class="field">Delivery<select required name="order"><option value="">Select a delivery</option>${assigned.map(o=>`<option value="${esc(o.id)}">${esc(name(o.user_id)+" · "+orderLabel(o))}</option>`).join("")}</select></label>
+  <div><button type="submit" class="button secondary">Check &amp; reserve gifts</button></div><span role="status" data-result></span></form>`:"")+
+ `<details><summary>Recent offer changes</summary><ul>${(data.changes||[]).map(c=>`<li>${esc(new Date(c.updated_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))} IST · ${esc(rewardSource[c.occasion])} · ${c.enabled?"On":"Off"} · ${esc(c.gift||"No gift selected")} · ${Number(c.days)} days</li>`).join("")||"<li>No changes yet.</li>"}</ul></details>`;
+ for(const form of root.querySelectorAll("[data-offer]")){
+  const row=data.offers.find(x=>x.occasion===form.dataset.offer),f=form.elements;
+  form.dataset.revision=row.revision;
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const p=physical.find(item=>item.id===f.prize.value);
+   if(f.enabled.checked&&!p?.enabled){
+    const message=form.querySelector("[data-result]");message.textContent="Choose an enabled physical gift first.";message.className="error";f.prize.focus();return;
+   }
+   const prompt=f.enabled.checked?"Enable "+row.occasion+" gifts with "+p.label+" for "+f.days.value+" days?"+(p.remaining?"":" Stock is empty. Restock before the first delivery."):"Save the "+row.occasion+" offer as off? Existing reservations will remain.";
+   if(!confirm(prompt))return;
+   await occasionAction(form,"owner_save_occasion",{p_occasion:row.occasion,p_enabled:f.enabled.checked,p_prize:p?.id||null,p_days:Number(f.days.value),p_greeting:f.greeting.value.trim(),p_revision:row.revision},rewardSource[row.occasion]+" settings saved.");
+  };
+ }
+ if(assigned.length)el("occasionCheck").onsubmit=e=>{
+  e.preventDefault();const form=e.currentTarget;
+  if(confirm("Reserve all eligible birthday and anniversary gifts for this delivery?"))void occasionAction(form,"owner_check_occasion_gifts",{p_order:form.elements.order.value},"New gifts reserved. See gift packing below.");
+ };
+}
+async function occasionAction(form,method,args,success){
+ if(busy||!config)return;
+ const message=form.querySelector("[data-result]"),selector=form.id?"#occasionCheck":'[data-offer="'+form.dataset.offer+'"]';
+ message.textContent="Saving…";lock(true);
+ try{await rpc(method,args);}
+ catch(e){message.textContent=err(e);message.className="error";return;}
+ finally{lock(false);}
+ const other=Array.from(el("occasionControls").querySelectorAll("[data-offer]")).find(x=>x!==form);
+ await refreshAdvancedRewards();
+ if(other&&form.dataset.offer){
+  const updated=el("occasionControls").querySelector('[data-offer="'+other.dataset.offer+'"]');
+  if(updated&&updated.dataset.revision===other.dataset.revision){
+   for(const key of ["prize","days","greeting"])updated.elements[key].value=other.elements[key].value;
+   updated.elements.enabled.checked=other.elements.enabled.checked;
+  }
+ }
+ const result=el("occasionControls").querySelector(selector+" [data-result]");
+ if(result){result.className="notice";result.textContent=success;}
+ else status("occasionDeskStatus",success+" Refresh saved rewards for the latest settings.");
 }

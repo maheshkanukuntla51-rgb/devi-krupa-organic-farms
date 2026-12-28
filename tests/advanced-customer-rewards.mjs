@@ -147,4 +147,89 @@ assert.ok((await q('select fulfilled_at from reward_awards where id=$1',[gifts[0
 settings=await cfg();await program(false,false,false,false,giftPrize,settings.revision);await who(friend);
 assert.equal((await overview()).spin_enabled,false);assert.equal(Number((await overview()).available_reward),5);
 console.log('PASS advanced promotion controls, verified accounts, no client writes, one daily spin, inventory, idempotent referral and real prepaid reward reservation, verified delivery streak, gift assignment, driver isolation, fulfillment, existing rewards preserved');
+
+// Private opt-ins share the real rewards ledger, inventory and delivery workflow.
+await admin(`create table notifications(user_id uuid,kind text,message text,related_id uuid);
+ create function app_private.route_skipped(p_order uuid) returns boolean language sql stable as
+ $$select exists(select from public.delivery_skips where order_id=p_order)$$;`);
+await run(fs.readFileSync(folder+fs.readdirSync(folder).find(n=>n.endsWith('birthday_anniversary_gifts.sql')),'utf8'));
+assert.deepEqual((await q(`select app_private.occasion_day(229,2028)::text leap,app_private.occasion_day(229,2027)::text ordinary,
+ app_private.occasion_start(1231,'2027-01-01')::text rollover`))[0],{leap:'2028-02-29',ordinary:'2027-02-28',rollover:'2026-12-31'});
+const offers=async()=>(await q('select owner_occasion_offers() s'))[0].s;
+const mine=async()=>(await q('select my_occasions() s'))[0].s;
+const fruit=crypto.randomUUID(),md=(await q("select to_char("+day+",'MMDD')::int md"))[0].md;
+const saveOffer=(row,enabled=true,id=fruit,days=7)=>q("select owner_save_occasion($1,$2,$3,$4,'Celebrate!', $5)",[row.occasion,enabled,id,days,row.revision]);
+const opt=(row,date=md,label=row.gift)=>q("select save_occasion_date($1,$2,$3,$4,$5)",[row.occasion,date,row.revision,row.offer_revision,label]);
+await who(user,'anon');await assert.rejects(mine(),/permission denied/);
+await who(user);assert.deepEqual(await mine(),[]);await assert.rejects(offers(),/Owner access/);
+await who(owner);await assert.rejects(q('select * from app_private.occasion_dates'),/permission denied/);
+const disabled=(await offers()).offers;assert.deepEqual(disabled.map(x=>x.enabled),[false,false]);
+await prize(fruit,'Bananas','gift',0,1,2,true,true,(await cfg()).revision);
+await assert.rejects(saveOffer(disabled[0],true,creditPrize),/physical gift/);
+await assert.rejects(saveOffer(disabled[0],true,fruit,32),/1 to 31/);
+for(const row of disabled)await saveOffer(row);
+await assert.rejects(saveOffer(disabled[0]),/Offer changed/);
+await who(user);
+let [birthday,anniversary]=await mine();
+assert.equal(birthday.occasion,'birthday');
+await assert.rejects(saveOffer(disabled[0]),/Owner access/);
+await assert.rejects(opt(birthday,230),/valid month/);
+await assert.rejects(opt(birthday,229,'Unexpected gift'),/Gift changed/);
+await assert.rejects(opt({...birthday,offer_revision:disabled[0].revision}),/Offer changed/);
+await opt(birthday,229);await assert.rejects(opt(birthday),/Date changed/);
+let saved=(await mine())[0];assert.equal(saved.month_day,229);
+await opt(saved);await opt(anniversary);await assert.rejects(opt(saved,null),/Date changed/);
+await who(other);assert.ok((await mine()).every(x=>!x.month_day));await assert.rejects(opt(saved,null),/Date changed/);
+for(const id of [driver,unverified,owner]){
+ await who(id);assert.deepEqual(await mine(),[]);await assert.rejects(opt(birthday),/Verified customer/);
+}
+assert.ok((await offers()).offers.every(r=>r.upcoming===1&&r.enrolled===1));
+const makeDelivery=async(offset=1,pay='verified',skip=false)=>{
+ const id=crypto.randomUUID();
+ await admin(`insert into orders(id,user_id,delivery_date,status,payment_status,payment_method,total_amount,delivery_fee)
+ values('${id}','${user}',${day}+${offset},'payment_verified','${pay}','manual_upi',60,0);
+ ${skip?"insert into delivery_skips values('"+id+"');":""}
+ update orders set status='assigned',driver_id='${driver}' where id='${id}';`);
+ return id;
+};
+const awards=()=>q("select * from reward_awards where occasion_year is not null");
+const retry=id=>q("select owner_check_occasion_gifts($1) n",[id]);
+await makeDelivery(7);await makeDelivery(1,'pending');await makeDelivery(1,'verified',true);
+assert.equal((await awards()).length,0);
+const due=await makeDelivery();await who(owner);
+let issued=await awards();assert.equal(issued.length,2);assert.ok(issued.every(x=>x.fulfillment_order===due&&Number(x.credit_amount)===0));
+assert.ok((await offers()).offers.every(r=>r.pending===1));
+assert.equal((await q('select remaining from reward_prizes where id=$1',[fruit]))[0].remaining,0);
+await prize(fruit,'Bananas','gift',0,1,2,true,true,(await cfg()).revision);
+await assert.rejects(retry(due),/No new gifts/);await makeDelivery(2,'cash_due');
+assert.equal((await awards()).length,2);
+assert.equal((await q("select * from notifications where kind='occasion_gift' and message like 'Celebrate!%'")).length,2);
+await who(driver);await assert.rejects(retry(due),/Owner access/);await assert.rejects(q('select * from app_private.occasion_dates'),/permission denied/);
+await who(user);assert.equal((await overview()).awards.filter(a=>a.fulfillment_order===due).length,2);
+await admin(`update orders set status='delivered',delivered_at=now() where id='${due}'`);
+await who(owner);for(const a of issued)await q('select owner_confirm_reward_gift($1)',[a.id]);
+assert.ok((await offers()).offers.every(r=>r.handed===1&&r.pending===0));
+await prize(fruit,'Bananas and nuts','gift',0,1,1,true,true,(await cfg()).revision);
+await who(user);assert.ok((await mine()).every(x=>!x.accepted));
+await who(owner);for(const row of (await offers()).offers)await saveOffer(row,false);
+assert.equal((await offers()).changes.length,4);
+await who(user);for(const row of await mine()){assert.equal(row.enabled,false);await opt(row,null);}
+assert.deepEqual(await mine(),[]);
+// Replenishment and late opt-in can reserve once on an existing route, with fresh consent.
+await who(owner);
+await prize(fruit,'Bananas and nuts','gift',0,1,0,true,true,(await cfg()).revision);
+await saveOffer((await offers()).offers[0]);
+await who(other);await opt((await mine())[0]);
+const late=crypto.randomUUID();
+await admin(`insert into orders(id,user_id,delivery_date,status,payment_status,payment_method,total_amount,delivery_fee,driver_id)
+ values('${late}','${other}',${day},'assigned','cash_due','cod',60,0,'${driver}');`);
+await who(owner);await assert.rejects(retry(late),/No new gifts/);
+await prize(fruit,'Bananas alone','gift',0,1,1,true,true,(await cfg()).revision);
+await assert.rejects(retry(late),/No new gifts/);
+await who(other);const revised=(await mine())[0];assert.equal(revised.accepted,false);await opt(revised);
+await who(owner);assert.equal((await retry(late))[0].n,1);await assert.rejects(retry(late),/No new gifts/);
+assert.equal((await awards()).length,3);
+await who(other);await opt((await mine())[0],null);
+assert.equal((await overview()).awards.filter(a=>a.fulfillment_order===late).length,1);
+console.log('PASS private celebration dates, consent, leap days, owner controls, annual limits, stock, notices and handover');
 await db.close();

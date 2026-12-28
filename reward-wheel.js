@@ -16,4 +16,4 @@ export function winningRotation(previous,segment){
 export function giftStatus(a){
  return a.fulfilled_at?"Handed over":a.fulfillment_order?"Added to order "+String(a.fulfillment_order).slice(0,8):"Reserved for a future delivery";
 }
-export const rewardSource={spin:"Spin wheel",daily:"Daily appreciation",referrer:"Referral reward",referee:"Referral welcome"};
+export const rewardSource={birthday:"Birthday gift",anniversary:"Anniversary gift",spin:"Spin wheel",daily:"Daily appreciation",referrer:"Referral reward",referee:"Referral welcome"};

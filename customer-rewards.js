@@ -1,5 +1,5 @@
 import {supabase,esc,err,money} from "./farm-core.js";
-import {wheelSegments,wheelBackground,winningRotation,giftStatus,rewardSource} from "./reward-wheel.js?v=20261228e";
+import {wheelSegments,wheelBackground,winningRotation,giftStatus,rewardSource} from "./reward-wheel.js?v=20261228j";
 const el=id=>document.getElementById(id);
 let user=null,epoch=0,data=null,busy=false,rotation=0,segments=[],requestKey=null,spinPreview=null,onBalance=()=>{};
 const copyText=s=>navigator.clipboard?.writeText(s)||Promise.reject(Error("Clipboard not available"));
@@ -83,6 +83,11 @@ async function referralAction(name,args){
 }
 export function initCustomerRewards(){
  el("rewardRefresh").onclick=()=>refresh();
+ el("inboxItems").addEventListener("click",async e=>{
+  if(!e.target.closest('a[href="#customerRewards"]')||!user||busy)return;
+  await refresh();
+  if(user&&active())el("customerRewards").scrollIntoView({block:"start"});
+ });
  el("rewardSpin").onclick=spin;
  el("referralGenerate").onclick=()=>referralAction("get_customer_referral_code",{});
  el("referralCopy").onclick=async()=>{if(!data?.referral_code)return;try{await copyText(data.referral_code);status("Referral code copied.");}catch{status("Select and copy the displayed code.");}};

@@ -3,7 +3,9 @@ const root=path.resolve(__dirname,".."),read=x=>fs.readFileSync(path.join(root,x
 const manifest=JSON.parse(read("manifest.webmanifest"));
 assert.equal(manifest.scope,"./");assert.equal(manifest.start_url,"./");assert.equal(manifest.display,"standalone");
 for(const icon of manifest.icons){const size=Number(icon.sizes.split("x")[0]),data=fs.readFileSync(path.join(root,icon.src));assert.equal(data.readUInt32BE(16),size);assert.equal(data.readUInt32BE(20),size)}
-for(const page of ["index","account","owner","delivery","checkout","payment","invoice","register","area"]){
+const ownerManifest=JSON.parse(read("owner.webmanifest"));
+assert.equal(ownerManifest.start_url,"./owner.html");assert.equal(ownerManifest.id,"./owner.html");assert.equal(ownerManifest.scope,"./");assert.match(read("owner.html"),/rel="manifest" href="\.\/owner\.webmanifest"/);
+for(const page of ["index","account","delivery","checkout","payment","invoice","register","area"]){
  assert.match(read(page+".html"),/rel="manifest" href="\.\/manifest\.webmanifest"/);
  assert.match(read(page+".html"),/src="\.\/pwa.js"/);
 }

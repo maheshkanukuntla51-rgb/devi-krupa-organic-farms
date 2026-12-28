@@ -40,3 +40,12 @@ export async function signout(){
 }
 export function registerLogout(){document.querySelectorAll("[data-logout]").forEach(b=>b.addEventListener("click",signout));}
 export function setBusy(btn,yes){if(!btn)return;btn.disabled=yes;btn.dataset.orig??=btn.textContent;btn.textContent=yes?"Working…":btn.dataset.orig;}
+
+// Text-only public notice. It is not an ordering gate and never contains markup.
+export function showMaintenanceNotice(settings){
+ let box=document.getElementById("farmMaintenanceNotice");
+ const value=String(settings?.maintenance_notice||"").trim();
+ if(!value){box?.remove();return;}
+ if(!box){box=document.createElement("div");box.id="farmMaintenanceNotice";box.className="notice";box.setAttribute("role","status");document.body.prepend(box);}
+ box.textContent=value;
+}

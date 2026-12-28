@@ -1,5 +1,5 @@
 import {deliveryCharge,morningWindow,upcomingSlots,shiftDate} from "./plan-billing.js?v=20261227e";
-import {esc,money,fetchCatalog,readSettings,todayIndia,readableDate} from "./farm-core.js";
+import {esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {villagePhoto} from "./village-photos.js";
 import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js";
@@ -196,8 +196,9 @@ function renderBasket(){
  showDeliveryEstimate();
  const hint=document.querySelector("#basketHint");if(hint)hint.textContent=basket.length?basket.length+" "+w("items")+(orderingOpen?". Review your selections to request an order.":". No order or payment will be created."):w("empty");
  if(registerLink){registerLink.textContent=w("register");registerLink.classList.toggle("hide",orderingOpen||shopSettings?.registration_open===false);}
- const checkout=document.querySelector("#checkoutSelected");if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length);
- if(orderingOpen){const mode=document.querySelector("#basketMode"),title=document.querySelector("#basketActionTitle"),desc=document.querySelector("#basketActionDescription"),advice=document.querySelector("#catalogueAdvice");if(mode)mode.textContent="Order requests open · owner approval required";if(title)title.textContent="Request an order";if(desc)desc.textContent="Review selected products, delivery details and the total. Wait for owner approval before making any payment.";if(advice)advice.textContent="Product photos are illustrative. Adding a product selects it for your order request; no payment is taken here.";}
+ const checkout=document.querySelector("#checkoutSelected");const requestsPaused=shopSettings?.one_time_requests_enabled===false&&shopSettings?.subscription_requests_enabled===false;
+ if(checkout)checkout.classList.toggle("hide",!orderingOpen||!basket.length||requestsPaused);
+ if(orderingOpen){const mode=document.querySelector("#basketMode"),title=document.querySelector("#basketActionTitle"),desc=document.querySelector("#basketActionDescription"),advice=document.querySelector("#catalogueAdvice");if(mode)mode.textContent=requestsPaused?"New requests paused":"Order requests open · owner approval required";if(title)title.textContent=requestsPaused?"Selections saved":"Request an order";if(desc)desc.textContent=requestsPaused?"New one-time and subscription requests are temporarily paused. Your selections remain on this device.":"Review selected products, delivery details and the total. Wait for owner approval before making any payment.";if(advice)advice.textContent="Product photos are illustrative. Adding a product selects it for your order request; no payment is taken here.";}
 }
 const searchInput=document.querySelector("#productSearch");
 if(searchInput)searchInput.addEventListener("input",event=>{
@@ -209,7 +210,7 @@ async function init(){
 
  try{
   catalog=await fetchCatalog();
-  const settings=await readSettings();shopSettings=settings;orderingOpen=storeIsOpen(settings);
+  const settings=await readSettings();shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
   BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
   const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;

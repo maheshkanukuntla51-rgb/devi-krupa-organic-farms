@@ -1,7 +1,7 @@
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
-import {supabase,$,esc,session,readSettings,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
+import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
-import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel} from "./plan-billing.js?v=20261227f";
+import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel} from "./plan-billing.js?v=20261228b";
 const source=new URLSearchParams(location.search);
 let creditPaise=0,applied=0,itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
 let rewardPaise=0,reward={used:0,earned:0},coupons=[],coupon=null,couponPaise=0,couponError=false;
@@ -57,6 +57,8 @@ function renderCashOption(recurring){
 }
 function showBill(){
  const plan=$("#orderPlan").value,recurring=plan!=="once",date=$("#orderDate"),slot=$("#deliverySlot");
+ if(!plan||(plan==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false)){
+  total=null;$("#submitOrder").disabled=true;$("#requestConfirm").checked=false;$("#checkoutTotal").replaceChildren();$("#finalBill").textContent="Choose an available order type.";return;}
  renderCashOption(recurring);
  $("#planOptions").classList.toggle("hide",!recurring);
  $("#slotBlock").classList.toggle("hide",recurring);
@@ -122,9 +124,12 @@ function requestId(args){
  const fingerprint=JSON.stringify([user.id,args]);try{const record=JSON.parse(sessionStorage.getItem(REQUEST_KEY)||"null");if(record&&record.fingerprint===fingerprint&&uuid.test(record.key))return record.key;const key=crypto.randomUUID();sessionStorage.setItem(REQUEST_KEY,JSON.stringify({fingerprint,key}));return key;}catch{return crypto.randomUUID();}
 }
 async function load(){
- settings=await readSettings();
+ settings=await readSettings();showMaintenanceNotice(settings);
  if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");
  const a=document.createElement("a");a.href="area.html";a.className="button secondary";a.textContent="Check delivery or join the waiting list";$("#checkoutLoading").append(" ",a);return;}
+ if((settings.one_time_requests_enabled===false&&settings.subscription_requests_enabled===false)||(source.has("renew")&&settings.subscription_requests_enabled===false)){
+  block("New requests of this type are temporarily paused. Your existing orders, plans and payment records are unchanged.","account.html","My Account");return;
+ }
  user=await session();if(!user){const back=source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
  block("Sign in to request an order. No payment will be requested until approval.","account.html?next="+encodeURIComponent(back),"Sign in / create account");return;}
  const profile=await supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code,maps_url").eq("id",user.id).maybeSingle();
@@ -172,12 +177,19 @@ async function load(){
  if(!ready)message(errors.join(" "),"error");
  else {
   itemsPaise=subtotalPaise;feePaise=Math.round(fee*100);
-  loadCoupons(offers);
+  loadCoupons(settings.coupons_enabled===false?{data:[]}:offers);
   if(requiredDate){
    selectedPlan="once";$("#orderPlan").disabled=true;
    $("#sourceNote").textContent="Date-specific items need a one-time order. Choose other products separately for a plan.";
   }
-  $("#orderPlan").value=selectedPlan;$("#planInterval").value=String(interval);showBill();
+  const planSelect=$("#orderPlan");
+  for(const op of planSelect.options)op.disabled=op.value==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false;
+  if(requiredDate&&settings.one_time_requests_enabled===false){block("New one-time orders are paused. Date-specific products cannot be requested as a prepaid plan.","./#products","Browse products");return;}
+  if([...planSelect.options].find(op=>op.value===selectedPlan)?.disabled){
+   const choose=new Option("Choose an available order type","",true,true);choose.disabled=true;planSelect.prepend(choose);selectedPlan="";
+   message("Your selected order type is temporarily paused. Choose an available type only if you wish to continue.","error");
+  }
+  planSelect.required=true;planSelect.value=selectedPlan;$("#planInterval").value=String(interval);showBill();
   $("#deliverySlot").addEventListener("change",()=>{$("#requestConfirm").checked=false;});
   for(const id of ["orderPlan","planInterval","orderDate","orderCoupon","orderMethod"])$("#"+id).addEventListener("change",showBill);
  }
@@ -186,6 +198,8 @@ async function load(){
 async function submit(e){
  e.preventDefault();if(busy||!ready||!user)return;
  const plan=$("#orderPlan").value,date=$("#orderDate").value;
+ if(!plan||(plan==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false)){
+  message("Choose an available order type. New requests of the selected type are paused.","error");return;}
  const slot=plan==="once"?$("#deliverySlot").value:morningWindow(settings);
  if(plan==="once"&&!upcomingSlots(settings,date).some(s=>s.label===slot)){
   showBill();message("Choose an upcoming time slot and review your delivery date.","error");return;

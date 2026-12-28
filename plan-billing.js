@@ -79,7 +79,7 @@ export function planReward(plan,net,balance,settings){
  const used=Math.min(net,Math.max(0,balance)),due=net-used;
  const amount=Math.round(100*Number(settings[term+"_reward"]||0));
  const minimum=Math.round(100*Number(settings[term+"_reward_minimum"]||0));
- return {used,earned:due>0&&due>=minimum?amount:0};
+ return {used,earned:settings.loyalty_earning_enabled!==false&&due>0&&due>=minimum?amount:0};
 }
 export function couponSavings(coupon,subtotal){
  if(!coupon||subtotal<Math.round(Number(coupon.minimum)*100))return 0;

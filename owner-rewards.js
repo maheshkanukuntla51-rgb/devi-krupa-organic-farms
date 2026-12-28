@@ -2,7 +2,7 @@ import {supabase,$,esc,err,money,todayIndia,readableDate,readSettings} from "./f
 import {couponLabel} from "./plan-billing.js?v=20261227f";
 
 const terms=["monthly","quarterly"];
-let saved=null,editing=null,busy=false,loaded=false;
+let saved=null,editing=null,busy=false,loaded=false,masterEarning=true;
 function status(id,text="",error=false){
  const el=$("#"+id);
  el.className=text?(error?"error":"success"):"";
@@ -21,9 +21,10 @@ function explain(){
    a.disabled=m.disabled=!enable;
    if(enable&&a.value&&m.value)examples.push((term==="monthly"?"30 days":"90 days")+" · Pay at least "+money(m.value)+" after credits and discounts to earn "+money(a.value)+".");
  }
- $("#loyaltyExplanation").textContent=examples.join(" ")||"Only the payment you verify counts toward the minimum. Unused rewards carry forward.";
+ $("#loyaltyExplanation").textContent=(masterEarning?"":"New earning is paused in Control Centre. Saved amounts are retained. ")+(examples.join(" ")||"Only the payment you verify counts toward the minimum. Unused rewards carry forward.");
 }
 function showSettings(settings){
+ masterEarning=settings.loyalty_earning_enabled!==false;
  saved={};
  for(const term of terms){
    const amount=Number(settings[term+"_reward"]||0),minimum=Number(settings[term+"_reward_minimum"]||0);

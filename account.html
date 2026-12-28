@@ -51,8 +51,8 @@ import {billHistory} from "./bill-history.js?v=20261227k";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261227k";
 import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261227i";
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
-import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,todayIndia} from "./farm-core.js";
-import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261227f";
+import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,showMaintenanceNotice,todayIndia} from "./farm-core.js";
+import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261228b";
 const next=new URLSearchParams(location.search).get("next");
 // Keep confirmation links on the deployed website; localhost is not a public login URL.
 import {isStoreHost,storeOrigin,storeIsOpen} from "./store-host.js";
@@ -160,7 +160,7 @@ async function showOffers(settings,balance){
  if(available>0)items.push('<p class="notice"><b>'+esc(money(available))+' in loyalty rewards</b> · Automatically applied to your next 30- or 90-day plan after unused delivery credit.</p>');
  for(const [key,label] of [["monthly","30-day"],["quarterly","90-day"]]){
    const amount=Number(settings[key+"_reward"]);
-   if(amount>0)items.push('<p><b>'+label+' plan</b> · Pay at least '+esc(money(settings[key+"_reward_minimum"]))+' after discounts and credit to earn '+esc(money(amount))+' toward your next plan.</p>');
+   if(settings.loyalty_earning_enabled!==false&&amount>0)items.push('<p><b>'+label+' plan</b> · Pay at least '+esc(money(settings[key+"_reward_minimum"]))+' after discounts and credit to earn '+esc(money(amount))+' toward your next plan.</p>');
  }
  const {data,error}=await supabase.rpc("available_order_coupons");
  if(error)items.push("<p>Coupons could not load. Refresh to try again.</p>");
@@ -181,7 +181,7 @@ function showPlans(result,open,userId,balance){
  const latest=rows.find(s=>s.payment_status==="verified"&&s.invoice_id);
  box.innerHTML=rows.map(s=>{
   const bill=s.invoice_id&&isStoreHost()?'<a class="button secondary" href="payment.html?order='+encodeURIComponent(s.invoice_id)+'">View bill and payment</a>':"";
-  const reminder=pending||s!==latest?"":s.renewal_reminder?'<p class="notice">Your plan ends '+esc(readableDate(s.end_date))+'. Review a new term if you wish to continue. No automatic charge.</p>':s.trial_reminder?'<p class="notice">Your paid trial ends '+esc(readableDate(s.end_date))+'. Choose a 30-day plan to continue, or let the trial end automatically.</p>':"";
+  const reminder=!open||pending||s!==latest?"":s.renewal_reminder?'<p class="notice">Your plan ends '+esc(readableDate(s.end_date))+'. Review a new term if you wish to continue. No automatic charge.</p>':s.trial_reminder?'<p class="notice">Your paid trial ends '+esc(readableDate(s.end_date))+'. Choose a 30-day plan to continue, or let the trial end automatically.</p>':"";
   const renew=open&&!pending&&s===latest?'<a class="button" href="checkout.html?renew='+encodeURIComponent(s.id)+'">'+(s.plan==="trial7"?"Review 30-day plan":"Review renewal")+'</a>':"";
   const progress=s.invoice_id&&s.payment_status==="verified"?'<details data-progress="'+esc(s.id)+'"><summary>Delivery schedule and progress</summary><div></div></details>':"";
   return '<article class="delivery-account" id="record-'+esc(s.id)+'"><span class="tag">'+esc(s.phase)+'</span><h3>'+esc(plans[s.plan]||s.plan)+'</h3><p>'+esc(readableDate(s.start_date))+' – '+esc(readableDate(s.end_date))+'</p>'+
@@ -251,9 +251,9 @@ else {
  $("#orders").querySelectorAll("[data-my-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.myProof)}catch(e){message(err(e),"error")}}));
 }
 startInbox(user.id);billHistory(user.id);
-let open=false;
-try{const settings=await readSettings();open=storeIsOpen(settings);inboxSupport(settings.whatsapp);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!storeIsOpen(settings));$("#ordersIntro").textContent=storeIsOpen(settings)?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
-showPlans(subs,open,user.id,balance);
+let open=false,subscriptionOpen=false;
+try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;inboxSupport(settings.whatsapp);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);$("#ordersIntro").textContent=open?"Request orders from your selected products. Pay only after owner approval.":"New order requests are closed here.";}catch{}
+showPlans(subs,subscriptionOpen,user.id,balance);
 await showSavedInterest(user.id,open);
 if(!next&&location.hash==="#updates")$("#updates").scrollIntoView({block:"start"});
 goNext();

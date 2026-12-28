@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-controls.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -524,7 +524,7 @@ test("review and renewal reuse approval and never charge on registration",()=>{
  assert.match(checkout,/sourceLines/);
  assert.match(account,/s\.trial_reminder/);
  assert.match(account,/checkout\.html\?renew=/);
- assert.match(account,/showPlans\(subs,open,user.id,balance\)/);
+ assert.match(account,/showPlans\(subs,subscriptionOpen,user.id,balance\)/);
  assert.doesNotMatch(read("register.html"),/request_prepaid_plan/);
  assert.match(read("scripts/build-store.cjs"),/"plan-billing"/);
  assert.match(read("payment-app.js"),/plan\.invoice_id!==id/);
@@ -828,6 +828,41 @@ test("cash receipts prevent a second payment while the driver hands cash to the 
  assert.match(cashText({...row,payment_status:"paid_cash"}),/Cash confirmed/);
  assert.match(cashText({...row,status:"not_delivered"}),/No cash was recorded/);
  assert.match(read("invoice-app.js"),/receipt\|\|d.settled_at\|\|d.cash_collected_at\?0/);
+});
+
+test("private Control Centre exposes only implemented switches",()=>{
+ const page=read("owner.html"),owner=read("owner-app.js"),controls=read("owner-controls.js");
+ assert.match(page,/data-tab="controls"/);
+ for(const id of ["controlEmergency","controlRefresh","controlNoticeForm","controlHistory","controlExport"])assert.ok(page.includes('id="'+id+'"'));
+ assert.match(owner,/location.hash==="#controls"/);assert.match(owner,/requireRole\("owner"\)/);
+ for(const key of ["one_time_requests_enabled","subscription_requests_enabled","coupons_enabled","loyalty_earning_enabled","registration_open","upi_enabled","bank_enabled","cod_enabled"])assert.ok(controls.includes('"'+key+'"'));
+ assert.doesNotMatch(read("account.html"),/tab-controls|owner_control_snapshot/);
+ assert.match(controls,/p_key:"ordering_open",p_enabled:false/);
+ assert.match(controls,/state=null;status\(err\(e\)/);
+});
+test("new request gates and immutable history are enforced by the database upgrade",()=>{
+ const filename=fs.readdirSync(path.join(root,"supabase/migrations")).find(x=>x.endsWith("advanced_owner_controls.sql"));
+ const sql=read("supabase/migrations/"+filename);
+ for(const key of ["one_time_requests_enabled","subscription_requests_enabled","coupons_enabled","loyalty_earning_enabled"])assert.match(sql,new RegExp("add column "+key+" boolean not null default true"));
+ assert.match(sql,/control_revision=p_revision/);assert.match(sql,/p.updated_at is distinct from p_revision/);
+ assert.match(sql,/p_key='ordering_open' and p_enabled then raise exception/);
+ assert.match(sql,/if not prefs.one_time_requests_enabled then raise exception/);
+ assert.match(sql,/if not pref.subscription_requests_enabled then raise exception/);
+ assert.match(sql,/if not prefs.coupons_enabled then raise exception/);
+ assert.match(sql,/pref.loyalty_earning_enabled and total>0/);
+ assert.match(sql,/owner_control_audit enable row level security/);
+ assert.match(sql,/grant select on public.owner_control_audit to authenticated/);
+ assert.match(sql,/if new.subscription_id is not null then return new/);
+});
+test("customer UI honours control gates without removing existing bills or reward redemption",()=>{
+ const checkout=read("checkout-app.js"),account=read("account.html"),plan=read("plan-billing.js"),core=read("farm-core.js");
+ assert.match(checkout,/settings.one_time_requests_enabled===false/);
+ assert.match(checkout,/settings.subscription_requests_enabled===false/);
+ assert.match(checkout,/settings.coupons_enabled===false/);
+ assert.match(account,/showPlans\(subs,subscriptionOpen,user.id,balance\)/);
+ assert.match(plan,/earned:settings.loyalty_earning_enabled!==false/);
+ assert.match(plan,/const used=Math.min\(net,Math.max\(0,balance\)\)/);
+ assert.match(core,/box.textContent=value/);
 });
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

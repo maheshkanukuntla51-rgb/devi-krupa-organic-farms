@@ -120,7 +120,7 @@ let recent=[];
 try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");if(Array.isArray(saved))recent=[...new Set(saved.filter(x=>typeof x==="string"))].slice(0,20);}catch{}
 let recentOnly=false;
 function rememberProduct(id){recent=[id,...recent.filter(x=>x!==id)].slice(0,20);try{localStorage.setItem(recentKey,JSON.stringify(recent));}catch{}updateRecentLabel();}
-function updateRecentLabel(){const b=document.querySelector("#recentToggle");if(b){b.textContent=(recentOnly?"Show all products":"Recently viewed")+" ("+recent.length+")";b.setAttribute("aria-pressed",String(recentOnly));}}
+function updateRecentLabel(){const b=document.querySelector("#recentToggle");if(b){b.textContent=(language==="te"?(recentOnly?"అన్ని ఉత్పత్తులు":"ఇటీవల చూసినవి"):language==="hi"?(recentOnly?"सभी उत्पाद":"हाल में देखे गए"):(recentOnly?"Show all products":"Recently viewed"))+" ("+recent.length+")";b.setAttribute("aria-pressed",String(recentOnly));}}
 
 const wishWords={en:["Save to wishlist","Remove from wishlist","Show saved products","Show all products"],te:["ఇష్టాల జాబితాలో చేర్చండి","ఇష్టాల జాబితా నుండి తొలగించండి","సేవ్ చేసిన ఉత్పత్తులు","అన్ని ఉత్పత్తులు"],hi:["पसंद की सूची में जोड़ें","पसंद की सूची से हटाएँ","सहेजे गए उत्पाद","सभी उत्पाद"]};
 function wishLabels(){return wishWords[language]||wishWords.en;}
@@ -139,9 +139,12 @@ function render(){
  const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id)))&&(!recentOnly||recent.includes(String(p.id))));
  const wishToggle=document.querySelector("#wishlistToggle");
  if(wishToggle){wishToggle.textContent=wishLabels()[wishlistOnly?3:2]+" ("+wishlist.size+")";wishToggle.setAttribute("aria-pressed",String(wishlistOnly));}
+ const labels=language==="te"?["క్రమం","సాధారణం","పేరు","తక్కువ ధర నుండి ఎక్కువ ధర","ఎక్కువ ధర నుండి తక్కువ ధర","ఇటీవల చూసినవి","అన్ని ఉత్పత్తులు","చరిత్ర తొలగించండి"]:language==="hi"?["क्रम","सामान्य","नाम","कम से अधिक कीमत","अधिक से कम कीमत","हाल में देखे गए","सभी उत्पाद","इतिहास मिटाएँ"]:["Sort","Default","Name A–Z","Price low to high","Price high to low","Recently viewed","Show all products","Clear browsing history"];
+ sortLabel.firstChild.textContent=labels[0]+": ";sortControl.setAttribute("aria-label",labels[0]);Array.from(sortControl.options).forEach((o,i)=>o.textContent=labels[i+1]);clearRecent.textContent=labels[7];
  const sort=document.querySelector("#catalogSort")?.value||"default";
  const minPrice=p=>Math.min(Infinity,...catalog.variants.filter(v=>v.product_id===p.id&&packReady(v,p)).map(v=>Number(v.price)));
  if(sort==="name")visible.sort((a,b)=>productName(a).localeCompare(productName(b),language));
+ if(sort==="priceDesc")visible.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return x===y?0:x===Infinity?1:y===Infinity?-1:y-x;});
  if(sort==="price")visible.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return x===y?0:x-y;});
  const readyProducts=new Set(catalog.variants.filter(v=>packReady(v,catalog.products.find(p=>p.id===v.product_id))).map(v=>v.product_id));
  if(orderingOpen&&sort==="default"&&!recentOnly)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
@@ -237,7 +240,7 @@ sortLabel.textContent="Sort: ";
 const sortControl=document.createElement("select");
 sortControl.id="catalogSort";
 sortControl.setAttribute("aria-label","Sort products");
-for(const [value,label] of [["default","Default"],["name","Name A–Z"],["price","Price low to high"]]){const option=document.createElement("option");option.value=value;option.textContent=label;sortControl.append(option);}
+for(const [value,label] of [["default","Default"],["name","Name A–Z"],["price","Price low to high"],["priceDesc","Price high to low"]]){const option=document.createElement("option");option.value=value;option.textContent=label;sortControl.append(option);}
 sortLabel.append(sortControl);
 document.querySelector(".farm-menu-meta")?.append(sortLabel);
 sortControl.addEventListener("change",()=>{if(catalog.products.length)render();});

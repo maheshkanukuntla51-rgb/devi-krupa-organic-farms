@@ -24,6 +24,7 @@ function explain(){
  $("#loyaltyExplanation").textContent=(masterEarning?"":"New earning is paused in Control Centre. Saved amounts are retained. ")+(examples.join(" ")||"Only the payment you verify counts toward the minimum. Unused rewards carry forward.");
 }
 function showSettings(settings){
+ $("#offersPaused").classList.toggle("hide",settings.coupons_enabled!==false);
  masterEarning=settings.loyalty_earning_enabled!==false;
  saved={};
  for(const term of terms){
@@ -66,11 +67,26 @@ function setKind(){
  $("#couponValue").max=percent?"99.99":"99999999.99";
  $("#amountLabel").textContent=percent?"Discount (%)":"Discount (₹)";
 }
+const offerTypes={welcome:"First-order welcome",festival:"Festival special",regular:"Standard coupon"};
+function setOfferType(){
+ const type=$("#couponType").value,welcome=type==="welcome",festival=type==="festival";
+ $("#offerRule").textContent=welcome?"Verified customers can use one welcome code on their first order. Pending orders and plans count. Rejected requests release eligibility.":
+  festival?"Choose the festival name and inclusive dates. Verified customers see the offer in My Account and at checkout during this period.":"Select a welcome or festival offer to add special terms.";
+ $("#offerNameField").classList.toggle("hide",type==="regular");
+ $("#offerNameLabel").textContent=festival?"Festival name":"Welcome message (optional)";
+ $("#offerName").placeholder=festival?"e.g. Sankranti":"e.g. Welcome to the farm";
+ $("#offerName").required=festival;
+ $("#couponPersonal").disabled=welcome;
+ if(welcome)$("#couponPersonal").value="1";
+}
 function edit(c=null){
  editing=c;
  $("#couponForm").reset();
  $("#couponCode").readOnly=!!c;
- $("#couponTitle").textContent=c?"Edit "+c.code:"New one-time coupon";
+ $("#couponType").value=c?.offer_type||"regular";
+ $("#couponType").disabled=!!c;
+ $("#offerName").value=c?.offer_title||"";
+ $("#couponTitle").textContent=c?"Edit "+c.code:"New offer";
  $("#couponCode").value=c?.code||"";
  $("#couponKind").value=c?.kind||"amount";
  $("#couponValue").value=c?.value??"";
@@ -80,7 +96,7 @@ function edit(c=null){
  $("#couponPersonal").value=c?.per_customer||1;
  $("#couponLimit").value=c?.total_limit??"";
  $("#couponActive").checked=!!c?.active;
- setKind();status("couponResult");
+ setKind();setOfferType();status("couponResult");
 }
 function offerState(c){
  if(!c.active)return "Disabled";
@@ -88,6 +104,19 @@ function offerState(c){
  if(c.starts_on>todayIndia())return "Scheduled";
  if(c.total_limit!=null&&c.reserved_uses>=c.total_limit)return "Limit reached";
  return "Active";
+}
+function offerHeading(c){
+ return esc(offerTypes[c.offer_type]||offerTypes.regular)+(c.offer_title?" · "+esc(c.offer_title):"");
+}
+async function historyList(){
+ const root=$("#offerChanges");
+ try{
+  const {data,error}=await supabase.rpc("owner_offer_changes");
+  if(error||!Array.isArray(data))throw Error();
+  root.innerHTML=data.map(c=>'<div class="item"><div><b>'+offerHeading(c)+'</b><br>'+esc(couponLabel(c,money))+' · '+(c.active?'Enabled':'Disabled')+
+   '<p>'+esc(c.starts_on)+' – '+esc(c.ends_on)+' · '+Number(c.per_customer)+' per customer · '+(c.total_limit?Number(c.total_limit)+' total':'No total limit')+
+   '</p><span class="muted sm">'+esc(new Date(c.changed_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+' IST</span></div></div>').join("")||"No changes recorded yet.";
+ }catch{root.textContent="Offer history could not load. Refresh offers to retry.";}
 }
 async function listCoupons(){
  const rows=[];
@@ -103,15 +132,16 @@ async function listCoupons(){
  for(const c of rows){
    const line=document.createElement("div");
    line.className="item";
-   line.innerHTML='<div><strong>'+esc(couponLabel(c,money))+'</strong> <span class="tag">'+esc(offerState(c))+'</span>'+
+   line.innerHTML='<div><span class="offer-caption">'+offerHeading(c)+'</span><br><strong>'+esc(couponLabel(c,money))+'</strong> <span class="tag">'+esc(offerState(c))+'</span>'+
      '<p>'+esc(readableDate(c.starts_on))+' – '+esc(readableDate(c.ends_on))+'</p><p>'+esc(c.reserved_uses)+' used'+
-     (c.total_limit?' of '+esc(c.total_limit):'')+' · '+esc(c.per_customer)+' per customer</p></div><div class="actions">'+
+     (c.total_limit?' of '+esc(c.total_limit):'')+' · '+esc(c.per_customer)+' per customer · '+esc(money(c.reserved_discount||0))+' in discounts including pending orders</p></div><div class="actions">'+
      '<button type="button" class="button secondary">Edit</button><button type="button" class="button secondary">'+(c.active?'Disable':'Enable')+'</button></div>';
    const [change,toggle]=line.querySelectorAll("button");
    change.addEventListener("click",()=>{edit(c);$("#couponTitle").scrollIntoView({block:"nearest"});$("#couponValue").focus();});
    toggle.addEventListener("click",()=>saveCode(c,{active:!c.active}));
    list.append(line);
  }
+ await historyList();
 }
 async function saveCode(c,values){
  if(busy||!saved)return;
@@ -144,7 +174,11 @@ function saveCoupon(e){
    starts_on:$("#couponStart").value,ends_on:$("#couponEnd").value,per_customer:Number($("#couponPersonal").value),
    total_limit:Number($("#couponLimit").value)||null,active:$("#couponActive").checked};
  if(v.ends_on<v.starts_on)return status("couponResult","The last day must be on or after the first day.",true);
- if(!editing)v.code=code;
+ const type=$("#couponType").value;
+ v.offer_title=type==="regular"?"":$("#offerName").value.trim();
+ if(type==="festival"&&!v.offer_title)return status("couponResult","Enter the festival name.",true);
+ if(type==="welcome")v.per_customer=1;
+ if(!editing){v.code=code;v.offer_type=type;}
  return saveCode(editing,v);
 }
 export async function loadRewards(refresh=false){
@@ -159,6 +193,7 @@ export async function loadRewards(refresh=false){
 export function initRewards(){
  $("#loyaltyForm").addEventListener("input",explain);
  $("#loyaltyForm").addEventListener("submit",saveRewards);
+ $("#couponType").addEventListener("change",setOfferType);
  $("#couponKind").addEventListener("change",setKind);
  $("#couponForm").addEventListener("submit",saveCoupon);
  $("#cancelCoupon").addEventListener("click",()=>edit());

@@ -20,13 +20,23 @@ export const createClient=()=>{
  const order={id:"order-test",user_id:"customer",area:"Mancherial",delivery_date:today,status:"assigned",payment_status:"verified"};
  return {auth:{getUser:async()=>({data:{user:u}}),getSession:async()=>({data:{session:{user:u}}}),onAuthStateChange(){},signOut:async()=>({error:null})},
  from(table){
-  let d=table==="settings"?[settings]:table==="user_roles"?[{role,user_id:u.id}]:table==="profiles"?[profile,{id:"customer",first_name:"Test",last_name:"Customer"},{id:"friend",first_name:"Friend"}]:table==="reward_program"&&role==="owner"?[config()]:table==="reward_prizes"&&role==="owner"?prizes():table==="reward_awards"?awards():table==="orders"?[order]:[];
+  const coupons=read("testCoupons",[]);
+  if(table==="order_coupons"&&role==="owner"){
+   const save=row=>{write("testCoupons",[...coupons.filter(c=>c.id!==row.id),row]);write("couponHistory",[row,...read("couponHistory",[])]);return row;};
+   let fields={},values;
+   return {insert(v){values={...v,id:crypto.randomUUID(),revision:crypto.randomUUID(),reserved_uses:0,reserved_discount:0,changed_at:new Date().toISOString()};return this;},
+    update(v){values=v;return this;},eq(k,v){fields[k]=v;return this;},select(){return this;},
+    maybeSingle(){const prior=coupons.find(c=>c.id===fields.id&&c.revision===fields.revision);return {data:values.id?save(values):prior?save({...prior,...values}):null}}};
+  }
+  let d=table==="owner_coupon_usage"&&role==="owner"?coupons:table==="settings"?[settings]:table==="user_roles"?[{role,user_id:u.id}]:table==="profiles"?[profile,{id:"customer",first_name:"Test",last_name:"Customer"},{id:"friend",first_name:"Friend"}]:table==="reward_program"&&role==="owner"?[config()]:table==="reward_prizes"&&role==="owner"?prizes():table==="reward_awards"?awards():table==="orders"?[order]:[];
   const o={data:d,count:0,error:null,select(){return o},eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},is(k,v){o.data=o.data.filter(r=>r[k]===v);return o},not(k,op,v){o.data=o.data.filter(r=>r[k]!==v);return o},in(k,v){o.data=o.data.filter(r=>v.includes(r[k]));return o},lte(k,v){o.data=o.data.filter(r=>r[k]<=v);return o},gte(k,v){o.data=o.data.filter(r=>r[k]>=v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()},order(){return o},range(a,b){o.data=o.data.slice(a,b+1);return o},limit(n){o.data=o.data.slice(0,n);return o}};
   for(const k of ["or","neq","gt","update","match"])o[k]=()=>o;return o;
  },
  async rpc(name,a={}){
   const c=config(),p=prizes(),result=data=>({data,error:null}),fail=message=>({error:{message}});
   if(name.startsWith("owner_")&&role!=="owner")return fail("Denied");
+  if(name==="owner_offer_changes")return result(read("couponHistory",[]));
+  if(name==="available_order_coupons")return result(read("testCoupons",[]).filter(c=>c.active));
   const offers=read("testOccasions",["birthday","anniversary"].map(occasion=>({occasion,enabled:false,days:7,greeting:"Celebrate!",revision:"1",enrolled:0,upcoming:0,pending:0,handed:0})));
   const dates=read("testDates",{}),offer=offers.find(row=>row.occasion===a.p_occasion);
   if(name==="owner_occasion_offers")return result({offers,changes:[]});
@@ -161,6 +171,35 @@ with sync_playwright() as pw:
  for lang in ['te','hi']:
   page.evaluate('lang=>localStorage.dko_language=lang',lang);page.reload();d.wait_for()
   assert l('#occasions').get_attribute('lang')==lang and l('#occasions').evaluate('(e)=>e.scrollWidth<=e.clientWidth')
+ page.evaluate('localStorage.testRole="owner";localStorage.dko_language="en"')
+ page.goto(base+'owner.html#offers');l('#saveCoupon:enabled').wait_for()
+ assert l('#offerDesk').is_visible()
+ def add_offer(kind,code,title):
+  l('#couponType').select_option(kind);l('#offerName').fill(title)
+  l('#couponCode').fill(code);l('#couponEnd').fill("2099-01-01")
+  assert not l('#couponActive').is_checked()
+  assert l('#couponPersonal').is_disabled()==(kind=="welcome")
+  l('#couponValue').fill("10");l('#couponMinimum').fill('50')
+  l('#couponActive').check();l('#saveCoupon').click()
+  l('#couponResult').get_by_text(code+" saved.").wait_for()
+  l('#saveCoupon:enabled').wait_for()
+ add_offer('welcome','FIRST10','Welcome')
+ add_offer('festival','DIWALI','Diwali <img src=x>')
+ assert not l('#couponList img').count()
+ l('#offerHistory summary').click()
+ assert 'DIWALI' in l('#offerChanges').inner_text()
+ assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ first=l('#couponList .item').filter(has_text='FIRST10')
+ first.get_by_text('Disable',exact=True).click()
+ first.get_by_text('Disabled',exact=True).wait_for()
+ first.get_by_text('Enable',exact=True).click()
+ first.get_by_text('Active',exact=True).wait_for()
+ first.get_by_text('Edit',exact=True).click()
+ assert l('#couponType').is_disabled() and l('#couponPersonal').is_disabled()
+ page.evaluate('localStorage.testRole="customer"');page.goto(base+'account.html')
+ l('#myOffers .welcome').wait_for();assert 'DIWALI' in l('#myOffers .festival').inner_text()
+ assert not l('#myOffers img').count() and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ print('PASS mobile welcome and festival creation, toggle, fixed eligibility, history, customer offers and escaped titles')
  assert not errors,errors
  print('PASS owner prize setup, weighted odds, reward switches, daily gift assignment and referral review; customer membership, one confirmed spin across reload, correct exhausted-prize animation, referral form and owner denial; mobile and desktop')
  b.close()

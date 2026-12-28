@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228j"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -73,6 +73,7 @@ const emailReturn=(()=>{
 <script type="module">
 import {startSupport,clearSupport,supportHash,supportSessionChanged} from "./support.js?v=20261228i";
 import {showReviews,clearReviews} from "./customer-reviews.js?v=20261228h";
+import {campaignCards,special} from "./offer-display.js?v=20261228k";
 import {loadOccasions,clearOccasions} from "./occasion-gifts.js?v=20261228j";
 import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./customer-rewards.js?v=20261228j";
 import {billHistory} from "./bill-history.js?v=20261228c";
@@ -193,8 +194,10 @@ async function showOffers(settings,balance){
  const {data,error}=await supabase.rpc("available_order_coupons");
  if(error)items.push("<p>Coupons could not load. Refresh to try again.</p>");
  else if(data?.length){
-   items.push("<h4>One-time order coupons</h4><p>Choose one eligible coupon at checkout. Dates use India time.</p>");
-   for(const c of data)items.push('<div class="item"><span>'+esc(couponLabel(c,money))+'<br>Through '+esc(readableDate(c.ends_on))+'</span></div>');
+   items.push(campaignCards(data));
+   const regular=data.filter(c=>!special(c));
+   if(regular.length)items.push("<h4>One-time order coupons</h4><p>Choose one eligible coupon at checkout. Dates use India time.</p>");
+   for(const c of regular)items.push('<div class="item"><span>'+esc(couponLabel(c,money))+'<br>Through '+esc(readableDate(c.ends_on))+'</span></div>');
  }
  $("#offerDetails").innerHTML=items.join("");
  $("#myOffers").classList.toggle("hide",items.length===0);

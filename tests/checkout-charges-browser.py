@@ -34,8 +34,15 @@ export const createClient=()=>{
   const data=get();
   if(name==='delivery_check')return {data:'covered'};
   if(name==='direct_payment_methods')return {data:{bank:true,upi:true,cash:true}};
-  if(name==='available_order_coupons')return {data:[]};
-  if(name==='create_direct_order'){if(a.p_method!=='cash'||a.p_expected_total!==121||a.p_lines[0].donation_opt_in!==true||a.p_lines[0].expected_handling_fee!==3||a.p_lines[0].expected_surge_fee!==7||a.p_lines[0].expected_delivery_fee!==0||a.p_lines[0].expected_donation_amount!==11)throw Error('wrong itemized charges');save(base);return {data:id}}
+  if(name==='available_order_coupons')return {data:[
+   {offer_type:"welcome",offer_title:"Welcome!",code:"FIRST10",kind:"amount",minimum:50,value:10,ends_on:"2099-01-01"},
+   {offer_type:"festival",offer_title:"Diwali <img>",code:"LIGHTS",kind:"percent",minimum:100,value:12.5,ends_on:"2099-01-01"},
+   {offer_type:"festival",offer_title:"Harvest",code:"HARVEST",kind:"amount",minimum:500,value:25,ends_on:"2099-01-01"},
+   {code:"REGULAR",kind:"amount",minimum:50,value:5,ends_on:"2099-01-01"}]};
+  if(name==='create_direct_order'){
+   const code=a.p_lines[0].coupon_code,discount=code?12.50:0;
+   if(code&&(code!=='LIGHTS'||a.p_lines[0].expected_coupon_discount!==discount))throw Error('wrong discount');
+   if(a.p_method!=='cash'||a.p_expected_total!==121-discount||a.p_lines[0].donation_opt_in!==true||a.p_lines[0].expected_handling_fee!==3||a.p_lines[0].expected_surge_fee!==7||a.p_lines[0].expected_delivery_fee!==0||a.p_lines[0].expected_donation_amount!==11)throw Error('wrong itemized charges');save({...base,total_amount:121-discount,coupon_discount:discount,coupon_code:code});return {data:id}}
   if(name==='review_direct_order'){save({...data,status:'accepted',payment_status:'cash_due'});return {data:null}}
   if(name==='assign_delivery_order'){save({...data,driver_id:a.p_driver,vehicle_id:a.p_vehicle,status:'assigned'});return {data:null}}
   if(name==='update_assigned_delivery'){if(a.p_status==='delivered')throw Error('missing cash');save({...data,status:a.p_status});return {data:null}}
@@ -79,6 +86,23 @@ with sync_playwright() as pw:
  has('#checkoutTotal','Handling charge');has('#checkoutTotal','High-demand surcharge')
  assert 'Voluntary contribution' not in l('#checkoutTotal').inner_text()
  has('#checkoutTotal','₹110')
+ assert l('#orderCoupon').input_value()==''
+ has('#specialOffers','Add products worth ₹400')
+ assert not l('[data-offer-code=HARVEST]').count() and not l('#specialOffers img').count()
+ click('[data-offer-code=FIRST10]');has('#finalBill','coupon FIRST10')
+ assert l('#orderCoupon').input_value()=='FIRST10' and '₹100' in l('#finalBill').inner_text()
+ l('#requestConfirm').check()
+ click('[data-offer-code=LIGHTS]');has('#finalBill','₹97.5')
+ assert 'FIRST10' not in l('#finalBill').inner_text() and not l('#requestConfirm').is_checked()
+ assert l('#specialOffers .selected').count()==1
+ click('[data-offer-code=LIGHTS]');has('#finalBill','₹110')
+ assert l('#orderCoupon').input_value()==''
+ l('#orderCoupon').select_option('REGULAR');has('#finalBill','₹105')
+ page.set_viewport_size({'width':360,'height':800});check()
+ l('#orderCoupon').select_option('')
+ l('#orderPlan').select_option('monthly30');assert l('#specialOffers').is_hidden()
+ l('#orderPlan').select_option('once');assert l('#orderCoupon').input_value()==''
+ print('PASS special offers, minimum spend, paise rounding, removal, one at a time and subscription exclusion')
  l('#donationOptIn').check();has('#checkoutTotal','₹121');has('#checkoutTotal','Voluntary contribution')
  l('#orderPlan').select_option('monthly30')
  assert not l('#donationOptIn').is_visible()
@@ -93,5 +117,12 @@ with sync_playwright() as pw:
  page.wait_for_url('**/payment.html?order=*')
  has('#paymentState','Wait for owner approval')
  assert value('donation_amount')==11
+ page.evaluate('localStorage.dko_language="te"')
+ go('checkout.html');wait('#orderMethod:enabled');has('#specialOffers','పండుగ ప్రత్యేక ఆఫర్');check()
+ l('#orderDate').fill(tomorrow);l('#deliverySlot').select_option(index=1);l('#orderMethod').select_option('cash')
+ l('#donationOptIn').check();click('[data-offer-code=LIGHTS]');has('#finalBill','₹108.5')
+ l('#requestConfirm').check();click('#submitOrder');page.wait_for_url('**/payment.html?order=*')
+ assert value('coupon_discount')==12.5 and value('coupon_code')=='LIGHTS' and value('total_amount')==108.5
+ assert not errors,errors
  print('PASS real checkout UI with mock server: no default donation, itemized totals, prepaid exclusion, mobile layout and expected charge payload')
  b.close()

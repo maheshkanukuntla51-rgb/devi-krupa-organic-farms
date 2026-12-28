@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228j"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -101,7 +101,7 @@
  </fieldset>
  <div class="columns"><section class="card"><h2>System status</h2><p id="controlHealth" role="status">Not checked</p><ul id="controlHealthList" class="control-health-list"></ul><button id="controlExport" type="button" class="button secondary" disabled>Download status report</button></section>
   <section class="card"><h2>Recent control changes</h2><div id="controlHistory" aria-live="polite">Refresh status to check history.</div></section></div>
- <section class="card" id="controlLinks"><h2>Business management</h2><div class="actions"><button type="button" class="button secondary" data-control-tab="support">Complaints &amp; feedback</button><button type="button" class="button secondary" data-control-tab="reviews">Customer reviews</button><button type="button" class="button secondary" data-control-tab="combos">Stock &amp; combos</button><button type="button" class="button secondary" data-control-tab="launch">Launch checks</button><button type="button" class="button secondary" data-control-tab="payments">Receiving details</button><button type="button" class="button secondary" data-control-tab="charges">Business charges &amp; donations</button><button type="button" class="button secondary" data-control-tab="documents">FSSAI &amp; documents</button><button type="button" class="button secondary" data-control-tab="delivery">Delivery charges &amp; slots</button><button type="button" class="button secondary" data-control-tab="area">Delivery areas</button><button type="button" class="button secondary" data-control-tab="products">Stock &amp; prices</button><button type="button" class="button secondary" data-control-tab="rewards">Reward values &amp; coupons</button><button type="button" class="button secondary" data-control-tab="advanced-rewards">Spin wheel &amp; customer rewards</button><button type="button" class="button secondary" data-control-tab="reports">Accounts &amp; reports</button><button type="button" class="button secondary" data-control-tab="staff">Staff &amp; vehicles</button></div></section>
+ <section class="card" id="controlLinks"><h2>Business management</h2><div class="actions"><button type="button" class="button secondary" data-control-tab="support">Complaints &amp; feedback</button><button type="button" class="button secondary" data-control-tab="reviews">Customer reviews</button><button type="button" class="button secondary" data-control-tab="combos">Stock &amp; combos</button><button type="button" class="button secondary" data-control-tab="launch">Launch checks</button><button type="button" class="button secondary" data-control-tab="payments">Receiving details</button><button type="button" class="button secondary" data-control-tab="charges">Business charges &amp; donations</button><button type="button" class="button secondary" data-control-tab="documents">FSSAI &amp; documents</button><button type="button" class="button secondary" data-control-tab="delivery">Delivery charges &amp; slots</button><button type="button" class="button secondary" data-control-tab="area">Delivery areas</button><button type="button" class="button secondary" data-control-tab="products">Stock &amp; prices</button><button type="button" class="button secondary" data-control-tab="rewards">Rewards, welcome &amp; festival offers</button><button type="button" class="button secondary" data-control-tab="advanced-rewards">Spin wheel &amp; customer rewards</button><button type="button" class="button secondary" data-control-tab="reports">Accounts &amp; reports</button><button type="button" class="button secondary" data-control-tab="staff">Staff &amp; vehicles</button></div></section>
 </div>
 <div id="tab-documents" class="tabpanel hide">
  <div class="team-toolbar"><div><h2>FSSAI &amp; business documents</h2><p>Private originals, renewal history and customer-facing certificate controls.</p></div><button type="button" class="button secondary" id="documentRefresh">Refresh documents</button></div>
@@ -270,7 +270,7 @@
 
 <div id="tab-rewards" class="tabpanel hide">
  <div class="team-toolbar">
-  <div><h2>Rewards &amp; coupons</h2><p>Changes apply to new requests. Existing bills and earned rewards stay intact.</p></div>
+  <div><h2>Rewards &amp; coupons</h2><p><a href="#offerDesk">First-order welcome &amp; festival offers</a> · Existing bills and earned rewards stay intact.</p></div>
   <div class="actions"><button type="button" class="button secondary" id="openOccasions">Birthday &amp; anniversary gifts</button><button id="openAdvancedRewards" type="button" class="button secondary">Spin wheel &amp; advanced rewards</button><button id="reloadRewards" type="button" class="button secondary">Refresh offers</button></div>
  </div>
  <div class="columns">
@@ -299,11 +299,15 @@
     <div id="loyaltyResult" role="status"></div>
    </form>
   </section>
-  <section class="card">
-   <h2 id="couponTitle">New one-time coupon</h2>
-   <p>Customers choose one code at checkout. Discounts apply to products. Free delivery uses the original subtotal.</p>
+  <section class="card" id="offerDesk">
+   <h2 id="couponTitle">New offer</h2>
+   <p>Customers can use one code for a single delivery. Discounts apply to products. Free delivery uses the original subtotal.</p>
+   <p class="notice hide" id="offersPaused">Coupons are paused in Control Centre. Saved offers will stay hidden until you resume coupons.</p>
    <form class="form" id="couponForm">
-    <label class="field">Coupon code<input id="couponCode" required minlength="3" maxlength="32" autocapitalize="characters" autocomplete="off" placeholder="Letters, digits, hyphens or underscores"></label>
+    <label class="field">Offer type<select id="couponType"><option value="regular">Standard coupon</option><option value="welcome">First-order welcome offer</option><option value="festival">Festival special</option></select></label>
+    <p id="offerRule" class="muted sm"></p>
+    <label class="field hide" id="offerNameField"><span id="offerNameLabel">Offer name</span><input id="offerName" maxlength="60" autocomplete="off"></label>
+    <label class="field">Coupon code<input id="couponCode" required minlength="3" maxlength="32" autocapitalize="characters" autocomplete="off" placeholder="e.g. FARM10"></label>
     <div class="rule-pair">
      <label class="field">Discount type<select id="couponKind"><option value="amount">Rupees off</option><option value="percent">Percentage off</option></select></label>
      <label class="field"><span id="amountLabel">Discount (₹)</span><input id="couponValue" type="number" min=".01" step=".01" required></label>
@@ -324,9 +328,10 @@
    </form>
   </section>
  </div>
- <section class="card"><h2>Saved coupons</h2>
+ <section class="card"><h2>Saved coupons &amp; offers</h2>
   <p>Usage includes orders awaiting approval. Rejecting an order frees its coupon use. Disabling a code keeps existing bills unchanged.</p>
   <div id="couponList" aria-live="polite"></div>
+  <details id="offerHistory"><summary>Recent offer changes</summary><div id="offerChanges"></div></details>
  </section>
 </div>
 <div id="tab-delivery" class="tabpanel hide">
@@ -518,4 +523,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228j"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261228k"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

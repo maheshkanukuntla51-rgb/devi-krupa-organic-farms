@@ -508,3 +508,23 @@
 #occasionControls details{margin:18px 0 0;overflow-wrap:anywhere}
 #occasionControls summary{cursor:pointer;font-weight:bold}
 #occasionControls li{margin:8px 0}
+
+/* Customer offer cards and Owner Desk controls */
+#offerDesk{scroll-margin-top:88px}
+#offerRule{margin:0}
+#offerHistory{margin-top:16px}
+#offerHistory summary{font-weight:700;cursor:pointer}
+#couponList .item,#offerChanges .item{flex-wrap:wrap;overflow-wrap:anywhere;gap:10px}
+#couponList .item>div,#offerChanges .item>div{min-width:0}
+#couponBlock,#orderCoupon,#specialOffers,#offerDesk{min-width:0;max-width:100%}
+#orderCoupon{width:100%;text-overflow:ellipsis}
+.offer-card{border:1px solid #cbdcc6;border-left:4px solid #4d8044;border-radius:12px;padding:14px 16px;background:#f4f8ef;margin:10px 0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.offer-card.festival{background:#fff8e8;border-color:#eddaa6;border-left-color:#b5741b}
+.offer-card.selected{box-shadow:0 0 0 2px var(--g)}
+.offer-caption{font-size:13px;font-weight:750;color:#3d6737}
+.festival .offer-caption{color:#85520a}
+.offer-card h4{font-size:18px;color:var(--g);margin:5px 0}
+.offer-card p{margin:5px 0}
+.offer-code{font-weight:700;letter-spacing:.04em}
+.offer-action{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--g)}
+.offer-action [aria-pressed=true]{color:white;background:var(--g)}

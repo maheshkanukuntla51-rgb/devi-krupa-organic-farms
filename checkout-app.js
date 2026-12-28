@@ -1,3 +1,4 @@
+import {campaignCards,syncOfferSelection} from "./offer-display.js?v=20261228k";
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
@@ -13,6 +14,15 @@ function loadCoupons(result){
  coupons=couponError?[]:result.data||[];
  const select=$("#orderCoupon");
  select.disabled=couponError;
+ const root=$("#specialOffers");
+ root.innerHTML=campaignCards(coupons,itemsPaise);
+ root.classList.toggle("hide",!root.firstElementChild);
+ root.onclick=e=>{
+  const b=e.target.closest("[data-offer-code]");
+  if(!b||busy||!ready)return;
+  select.value=select.value===b.dataset.offerCode?"":b.dataset.offerCode;
+  showBill();
+ };
  for(const c of coupons){
   const option=document.createElement("option");
   option.value=c.code;
@@ -71,6 +81,7 @@ function showBill(){
  $("#slotBlock").classList.toggle("hide",recurring);
  $("#couponBlock").classList.toggle("hide",recurring||(!coupons.length&&!couponError));
  if(recurring)$("#orderCoupon").value="";
+ syncOfferSelection($("#specialOffers"),$("#orderCoupon").value);
  slot.disabled=recurring;slot.required=!recurring;
  const today=todayIndia(),tomorrow=shiftDate(today,1);
  date.min=recurring?(earliest>tomorrow?earliest:tomorrow):today;

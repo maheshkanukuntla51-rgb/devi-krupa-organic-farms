@@ -67,7 +67,7 @@ create table products(id int,name_en text,active boolean,availability boolean,re
 insert into products values(1,'Milk',true,true,false);
 create table variants(id uuid,product_id int,price numeric,available boolean,size text);
 insert into variants values('${uuid(90)}',1,50,true,'1 L');
-create table order_coupons(id uuid,code text,active boolean,starts_on date,ends_on date,minimum numeric,per_customer int,total_limit int,kind text,value numeric);
+${sql('loyalty_rewards_and_coupons').match(/create table public\.order_coupons\([\s\S]*?(?=alter table public\.orders)/)[0]}
 create table notifications(created_at timestamptz default now(),read_at timestamptz,user_id uuid,kind text,message text,related_id uuid);
 create table payments(order_id uuid,amount numeric,method text,status text,verified_at timestamptz,verified_by uuid);
 alter table payments enable row level security;
@@ -177,4 +177,70 @@ assert.equal((await getStock(c)).remaining,1);
 await admin("update orders set status='rejected' where id='"+uuid(241)+"'");
 assert.equal((await getStock(c)).remaining,15);
 console.log('PASS 17 spices / 51 sizes, private stock, gated drafts, alerts, pricing, mix and match, shared quantity, retry, rejection, invoice, prepaid reservation and release, role separation');
+
+// Exercise welcome and festival offers through real code redemption, inventory and invoices.
+const prior=sql('loyalty_rewards_and_coupons'),rewards=sql('advanced_customer_rewards');
+await admin(prior.slice(prior.indexOf('create view public.owner_coupon_usage'),prior.indexOf('grant execute on function app_private.available_order_coupons()')).replace('create function app_private.available_order_coupons','create or replace function app_private.available_order_coupons'));
+await run('grant execute on function app_private.available_order_coupons(),public.available_order_coupons() to authenticated;');
+await run(rewards.match(/create function app_private\.reward_customer_ok\([\s\S]*?\$\$;/)[0]);
+await run(sql('first_order_festival_offers'));
+for(const i of [20,21,22]){
+ await q("insert into auth.users(id,email_confirmed_at) values($1,now())",[uuid(i)]);
+ await q("insert into profiles(id,first_name,last_name) values($1,'Sample','Customer')",[uuid(i)]);
+}
+const couponList=async()=>(await q("select public.available_order_coupons() d"))[0].d.map(x=>x.code);
+const history=async()=>(await q('select public.owner_offer_changes() d'))[0].d;
+const offer=(code,type='welcome',title='')=>q(`insert into order_coupons(code,kind,value,starts_on,ends_on,offer_type,offer_title)
+ values($1,'amount',10,${day},${day},$2,$3)`,[code,type,title]);
+const apply=async(i,code,amount=10)=>(await q(`select app_private.create_direct_order($1,$2,${day}+1,'6:00 AM - 7:00 AM','cash',null,$3) id`,
+ [uuid(i),JSON.stringify([{variant_id:c,quantity:1,coupon_code:code,expected_coupon_discount:amount}]),85-amount]))[0].id;
+await run("set role anon");await assert.rejects(couponList(),/permission denied/);
+await who(2);await assert.rejects(offer('DENY'),/row-level security/);await assert.rejects(history(),/Owner access/);
+await who(7);await assert.rejects(history(),/Owner access/);await assert.rejects(offer('DENY'),/row-level security/);
+await who(1);await offer('NEW10');await offer('FIRST');await offer('LIGHT','festival','Diwali');await offer('SAVE','regular');
+await assert.rejects(offer('EMPTY','festival'),/special_offer_terms/);
+await assert.rejects(q("update order_coupons set per_customer=2 where code='FIRST'"),/special_offer_terms/);
+await assert.rejects(q("update order_coupons set offer_type='festival' where code='NEW10'"),/permission denied/);
+assert.equal((await history()).length,4);await assert.rejects(q('select * from app_private.offer_changes'),/permission denied/);
+await who(20);assert.deepEqual(await couponList(),[]);await assert.rejects(apply(300,'NEW10'),/Coupon unavailable/);
+await who(1);await q("update order_coupons set active=true");
+await q("update order_coupons set kind='percent',value=12.5,total_limit=1 where code='LIGHT'");
+await q("update order_coupons set ends_on="+day+"+3,starts_on="+day+"+1 where code='FIRST'");
+for(const i of [1,3,4,5,6,7]){
+ await who(i);assert.deepEqual(await couponList(),['SAVE']);
+}
+await who(3);await assert.rejects(apply(302,'NEW10'),/Offer unavailable/);
+await who(2);assert.deepEqual(await couponList(),['LIGHT','SAVE']);
+await assert.rejects(apply(303,'NEW10'),/first order only/);
+await who(20);assert.deepEqual(await couponList(),['NEW10','LIGHT','SAVE']);
+await assert.rejects(apply(304,'FIRST'),/Coupon unavailable/);
+await who(1);await q("update order_coupons set starts_on="+day+" where code='FIRST'");
+await who(20);await assert.rejects(apply(305,'NEW10',15),/Coupon value changed/);
+await who(1);await q("update order_coupons set minimum=100 where code='NEW10'");
+await who(20);await assert.rejects(apply(305,'NEW10'),/Coupon unavailable/);
+await who(1);await q("update order_coupons set minimum=80 where code='NEW10'");
+await who(20);
+const pending=await apply(306,'NEW10');
+assert.equal(await apply(306,'NEW10'),pending);
+assert.deepEqual(await couponList(),['LIGHT','SAVE']);
+await assert.rejects(apply(307,'FIRST'),/first order only/);
+await who(1);await q("select app_private.review_direct_order($1,false)",[pending]);
+await who(20);assert.ok((await couponList()).includes('NEW10'));
+const welcome=await apply(308,'FIRST');
+await who(1);await q('select app_private.review_direct_order($1,true)',[welcome]);
+await q("update order_coupons set active=false where code='FIRST'");
+const usage=(await q("select * from owner_coupon_usage where code='FIRST'"))[0];
+assert.equal(usage.reserved_uses,1);assert.equal(+usage.reserved_discount,10);
+const invoice=(await q("select * from billing_documents where order_id=$1 and kind='invoice'",[welcome]))[0];
+assert.equal(invoice.coupon,'FIRST');assert.equal(+invoice.amount,75);assert.equal(+invoice.discount,10);
+await who(20);assert.deepEqual(await couponList(),['LIGHT','SAVE']);
+await apply(309,'LIGHT');await who(21);await assert.rejects(apply(310,'LIGHT'),/limit reached/);
+await admin(`insert into subscriptions(id,user_id,status,payment_status) values('${uuid(311)}','${uuid(21)}','pending','unverified')`);
+await who(21);await assert.rejects(apply(312,'NEW10'),/first order only/);
+await who(22);assert.deepEqual(await couponList(),['NEW10','SAVE']);
+await admin("update settings set coupons_enabled=false");await who(22);
+assert.deepEqual(await couponList(),[]);await assert.rejects(apply(313,'NEW10'),/Coupons are paused/);
+await admin("update settings set coupons_enabled=true;update order_coupons set starts_on="+day+"-5,ends_on="+day+"-1 where code='NEW10'");
+await who(22);await assert.rejects(apply(314,'NEW10'),/Coupon unavailable/);await apply(315,'SAVE');
+console.log('PASS owner offer access, verified new customers, pending, rejected and prepaid eligibility, festival timing, limits, pricing, invoice, legacy coupons and global pause');
 await db.close();

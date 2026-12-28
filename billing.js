@@ -15,7 +15,7 @@ export function cashText(o){
  return "Pay "+rupees(paise(o.total_amount))+" in cash to the driver at delivery. No online transfer is required.";
 }
 export const paymentLabel=d=>d.payment_method==="cash"&&!d.settled_at?
- (d.cash_collected_at?"Cash collected · owner check pending":"Cash due at delivery"):d.kind==="receipt"?(d.plan?"Prepaid":"Paid"):!d.settled_at?"Awaiting verification":paise(d.amount)===0?"Covered by credit or rewards":paise(d.refunded)>0?(paise(d.refunded)===paise(d.amount)?"Refunded":"Partly refunded"):"Paid";
+ (d.cash_collected_at?"Cash collected · owner check pending":"Cash due at delivery"):d.kind==="receipt"?(d.plan?"Prepaid":"Paid"):!d.settled_at?"Awaiting verification":paise(d.amount)===0?"Covered by credit or rewards":paise(d.refunded)+paise(d.donation_refunded)>0?(paise(d.refunded)+paise(d.donation_refunded)===paise(d.amount)?"Refunded":"Partly refunded"):"Paid";
 export const billLink=(id,kind="invoice")=>'<a class="button secondary bill-link" href="'+documentURL({order_id:id,kind})+'">'+(kind==="receipt"?"Delivery receipt":"Invoice")+'</a>';
 export function orderLinks(o){
  if(["pending_review","rejected"].includes(o.status))return "";

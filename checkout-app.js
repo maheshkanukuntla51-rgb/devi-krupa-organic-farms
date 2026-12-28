@@ -1,9 +1,10 @@
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
-import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel} from "./plan-billing.js?v=20261228b";
+import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261228c";
 const source=new URLSearchParams(location.search);
 let creditPaise=0,applied=0,itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
+let extras={handling:0,surge:0,donation:0},deliveryPaise=0;
 let rewardPaise=0,reward={used:0,earned:0},coupons=[],coupon=null,couponPaise=0,couponError=false;
 function loadCoupons(result){
  couponError=!!result.error;
@@ -60,6 +61,10 @@ function showBill(){
  if(!plan||(plan==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false)){
   total=null;$("#submitOrder").disabled=true;$("#requestConfirm").checked=false;$("#checkoutTotal").replaceChildren();$("#finalBill").textContent="Choose an available order type.";return;}
  renderCashOption(recurring);
+ const canDonate=!recurring&&settings.donation_enabled===true&&Number(settings.donation_amount)>0;
+ $("#donationBlock").classList.toggle("hide",!canDonate);
+ $("#donationOptIn").disabled=!canDonate;if(!canDonate)$("#donationOptIn").checked=false;
+ $("#donationAmount").textContent=canDonate?money(settings.donation_amount):"";
  $("#planOptions").classList.toggle("hide",!recurring);
  $("#slotBlock").classList.toggle("hide",recurring);
  $("#couponBlock").classList.toggle("hide",recurring||(!coupons.length&&!couponError));
@@ -84,30 +89,39 @@ function showBill(){
    if(!choices.length)throw Error(requiredDate?"No upcoming slots remain on this date. Choose another published date in the catalogue.":"Choose another delivery date.");
   }
   const q=quote(plan,Number($("#planInterval").value),itemsPaise,feePaise,settings,date.value);
+  extras=orderExtras(plan,settings,date.value,$("#donationOptIn").checked);deliveryPaise=q.fee;
   const term=recurring?" · through "+readableDate(shiftDate(date.value,q.days-1)):"";
   const delivery=q.fee?money(q.fee/100):"Free";
   $("#checkoutTotal").innerHTML='<div class="item"><span>Products per delivery</span><strong>'+esc(money(itemsPaise/100))+'</strong></div>'+
    '<div class="item"><span>Delivery charge</span><strong>'+esc(delivery)+'</strong></div>'+
+   (extras.handling?'<div class="item"><span>Handling charge</span><strong>'+esc(money(extras.handling/100))+'</strong></div>':"")+
+   (extras.surge?'<div class="item"><span>High-demand surcharge</span><strong>'+esc(money(extras.surge/100))+'</strong></div>':"")+
+   (extras.donation?'<div class="item"><span>Voluntary contribution</span><strong>'+esc(money(extras.donation/100))+'</strong></div>':"")+
    (q.remaining?'<p class="notice">Add '+esc(money(q.remaining/100))+' more in products for free delivery. <a href="./#products">Browse products</a></p>':"")+
-   '<div class="payment-total"><strong>Per delivery before offers</strong><b>'+esc(money((itemsPaise+q.fee)/100))+'</b></div>';
+   '<div class="payment-total"><strong>Per delivery before offers</strong><b>'+esc(money((itemsPaise+q.fee+extras.handling+extras.surge+extras.donation)/100))+'</b></div>';
   applied=recurring?Math.min(q.total,creditPaise):0;
   reward=planReward(plan,q.total-applied,rewardPaise,settings);
   coupon=recurring?null:coupons.find(c=>c.code===$("#orderCoupon").value);
   couponPaise=couponSavings(coupon,itemsPaise);
   if(coupon&&!couponPaise)throw Error("Choose an eligible coupon or remove it.");
-  total=(q.total-applied-reward.used-couponPaise)/100;
+  const finalPaise=q.total-applied-reward.used-couponPaise+extras.handling+extras.surge+extras.donation;
+  if(!Number.isSafeInteger(finalPaise)||finalPaise<0||finalPaise>999999999999)throw Error("Check the bill total.");
+  total=finalPaise/100;
   $("#orderMethod").disabled=total===0;
   $("#orderMethod").required=total>0;
   $("#methodBlock").classList.toggle("hide",total===0);
   $("#finalBill").innerHTML="<strong>"+esc(plans[plan]+term)+"</strong><p>"+q.count+" × "+esc(money(itemsPaise/100))+" of products"+
    (q.fee?" + "+esc(delivery)+" delivery":" · Free delivery")+
+   (extras.handling?" + "+esc(money(extras.handling/100))+" handling":"")+
+   (extras.surge?" + "+esc(money(extras.surge/100))+" surge":"")+
+   (extras.donation?" + "+esc(money(extras.donation/100))+" voluntary contribution":"")+
    (q.discount?" − "+esc(money(q.discount/100))+" offer ("+q.pct+"%)":"")+
    (applied?" − "+esc(money(applied/100))+" plan credit":"")+
    (reward.used?" − "+esc(money(reward.used/100))+" loyalty reward":"")+
    (coupon?" − "+esc(money(couponPaise/100))+" coupon "+esc(coupon.code):"")+"</p><strong>"+
    (total===0?(reward.used?"Fully covered · owner approval required":"Covered by credit · owner approval required"):($("#orderMethod").value==="cash"?"Cash due at delivery · ":"Due after approval · ")+esc(money(total)))+"</strong>"+
    (reward.earned?"<p>After payment verification, earn "+esc(money(reward.earned/100))+" toward your next 30- or 90-day plan.</p>":"");
- }catch(e){$("#finalBill").textContent=err(e);}
+ }catch(e){total=null;$("#finalBill").textContent=err(e);}
  $("#submitOrder").disabled=total===null;
 }
 const KEY="dko_order_basket_v1",REQUEST_KEY="dko_direct_request_v1";
@@ -191,7 +205,7 @@ async function load(){
   }
   planSelect.required=true;planSelect.value=selectedPlan;$("#planInterval").value=String(interval);showBill();
   $("#deliverySlot").addEventListener("change",()=>{$("#requestConfirm").checked=false;});
-  for(const id of ["orderPlan","planInterval","orderDate","orderCoupon","orderMethod"])$("#"+id).addEventListener("change",showBill);
+  for(const id of ["orderPlan","planInterval","orderDate","orderCoupon","orderMethod","donationOptIn"])$("#"+id).addEventListener("change",showBill);
  }
  $("#checkoutLoading").classList.add("hide");$("#checkoutContent").classList.remove("hide");
 }
@@ -207,12 +221,15 @@ async function submit(e){
  const method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
  if(method==="cash"&&(plan!=="once"||!cashOffered)){message("Choose a prepaid method for this plan.","error");return;}
  if(total===null||!date||date<$("#orderDate").min||date<todayIndia()||(requiredDate&&date!==requiredDate)||!slot||!method||!$("#requestConfirm").checked){message("Review the delivery date, slot, payment method and confirmation.","error");return;}
- if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.")))return;
+ if(!confirm("Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+(extras.donation?" including voluntary contribution "+money(extras.donation/100):"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.")))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
  if(plan!=="once"){
   args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100,expected_reward_used:reward.used/100,expected_reward_earned:reward.earned/100});
   Object.assign(args,{p_plan:plan,p_interval:Number($("#planInterval").value)});
- }else if(coupon)args.p_lines=lines.map((l,i)=>i?l:{...l,coupon_code:coupon.code,expected_coupon_discount:couponPaise/100});
+ }else args.p_lines=lines.map((l,i)=>i?l:{...l,
+  ...(coupon?{coupon_code:coupon.code,expected_coupon_discount:couponPaise/100}:{}),
+  expected_delivery_fee:deliveryPaise/100,expected_handling_fee:extras.handling/100,expected_surge_fee:extras.surge/100,
+  donation_opt_in:$("#donationOptIn").checked,expected_donation_amount:extras.donation/100});
  const b=$("#submitOrder"),key=requestId(args);busy=true;setBusy(b,true);$("#orderFields").disabled=true;
  try{const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
  try{if(localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}

@@ -24,7 +24,7 @@ export function quote(plan,interval,items,fee,prefs,day){
 
 // One-time fees use the product subtotal before delivery. Offer dates are inclusive in India.
 export function deliveryCharge(plan,subtotal,baseFee,prefs,day){
- if(plan!=="once"||baseFee===0)return {fee:0,remaining:0};
+ if(plan!=="once"||prefs.delivery_fee_enabled===false||baseFee===0)return {fee:0,remaining:0};
  const minimum=Math.round(Number(prefs.free_delivery_minimum)*100);
  if(!Number.isSafeInteger(minimum)||minimum<=0||!day||
     (prefs.free_delivery_from&&day<prefs.free_delivery_from)||
@@ -90,4 +90,14 @@ export function couponSavings(coupon,subtotal){
 export function couponLabel(c,money){
  return c.code+" · "+(c.kind==="percent"?Number(c.value)+"%":money(c.value))+" off"+
    (Number(c.minimum)>0?" on products worth "+money(c.minimum)+" or more":"");
+}
+
+// One-time charges are quoted in integer paise and independently verified by the server.
+export function orderExtras(plan,prefs,day,optIn=false){
+ if(plan!=="once")return {handling:0,surge:0,donation:0};
+ const amount=value=>{const scaled=Number(value??0)*100,n=Math.round(scaled);if(!Number.isSafeInteger(n)||n<0||Math.abs(scaled-n)>0.00001)throw Error("Invalid charge. Contact the farm.");return n;};
+ const handling=prefs.handling_enabled===true?amount(prefs.handling_fee):0;
+ const surge=prefs.surge_enabled===true&&day&&prefs.surge_from&&prefs.surge_until&&day>=prefs.surge_from&&day<=prefs.surge_until?amount(prefs.surge_fee):0;
+ const donation=optIn&&prefs.donation_enabled===true?amount(prefs.donation_amount):0;
+ return {handling,surge,donation};
 }

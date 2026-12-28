@@ -1,5 +1,5 @@
 import {supabase,$,esc} from "./farm-core.js";
-import {numberOf,displayDate,paymentLabel,documentURL,paise,rupees} from "./billing.js?v=20261227k";
+import {numberOf,displayDate,paymentLabel,documentURL,paise,rupees} from "./billing.js?v=20261228c";
 
 let seq=0;
 export function billHistory(user){

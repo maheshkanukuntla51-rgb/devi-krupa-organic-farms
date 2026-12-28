@@ -1,6 +1,6 @@
 import {supabase,$,esc,err,todayIndia} from "./farm-core.js";
-import {numberOf,documentURL,paymentLabel,indiaDay,displayDate,paise,rupees} from "./billing.js?v=20261227k";
-import {summarize,categories,periodOf,accountSheets,rates} from "./accounting.js?v=20261227k";
+import {numberOf,documentURL,paymentLabel,indiaDay,displayDate,paise,rupees} from "./billing.js?v=20261228c";
+import {summarize,categories,periodOf,accountSheets,rates} from "./accounting.js?v=20261228c";
 import {workbook} from "./workbook.js?v=20261227j";
 
 let bound=false,busy=false,report=null,demand=[],offset=0;
@@ -40,16 +40,16 @@ function docs(){
  const page=list.slice(offset,offset+15);
  table("bookDocs",["Document","Issued","Customer","At period close","Amount"],page.map(d=>[
   link(d),displayDate(d.issued_at),esc(d.customer),d.kind==="receipt"?"Delivery receipt":report.outstanding.includes(d)?"Outstanding":report.handovers.includes(d)?"Cash with driver":
-   esc(paymentLabel({...d,refunded:0})),rupees(paise(d.amount))]));
+   esc(paymentLabel({...d,refunded:0,donation_refunded:0})),rupees(paise(d.amount))]));
  $("#docsCount").textContent=(page.length?offset+1+"–"+(offset+page.length):0)+" of "+list.length;
  $("#docsBack").disabled=!offset;$("#docsNext").disabled=offset+page.length>=list.length;
 }
 function draw(){
  const r=report,t=r.totals;
  $("#reportStats").innerHTML=[["Earned sales",t.earned],["Payments received",t.received],["Net profit",t.profit],["Outstanding at close",r.balance],
-  ["Cash with drivers at close",r.driverCash],["Unused advances at close",r.advance],["Sales refunds",t.refund],["Recorded costs",t.goods+t.delivery+t.other],["Invoiced",t.billed]]
+  ["Cash with drivers at close",r.driverCash],["Unused advances at close",r.advance],["Sales refunds",t.refund],["Recorded costs",t.goods+t.delivery+t.other],["Invoiced",t.billed],["Contributions verified",t.donationReceived],["Aid distributed",t.donationDistributed],["Contributions refunded",t.donationRefunded],["Contribution funds held at close",r.donationBalance]]
   .map(([k,v])=>stat(k,rupees(v))).join("")+stat("Deliveries",t.visits)+stat("Registrations",t.registrations);
- $("#bookBasis").textContent="Net profit is earned sales less refunds and recorded costs, before tax. Enter all costs for a complete figure. Unused advances include carried delivery credit. Cash held by drivers is shown separately until the owner verifies the handover.";
+ $("#bookBasis").textContent="Gross invoiced and received include voluntary contributions; earned sales and profit exclude them. Net profit is earned sales less sales refunds and recorded costs, before tax. Enter all costs for a complete figure. Unused advances include carried delivery credit. Cash held by drivers is shown separately until the owner verifies the handover.";
  const keys=Object.keys(rates);
  table("bookSales",[r.unit==="week"?"Week of":r.unit==="day"?"Day":"Month",...Object.values(rates),"Deliveries","Registrations"],
   r.periods.map(p=>[p.period,...keys.map(k=>rupees(p[k])),p.visits,p.registrations]));
@@ -60,10 +60,11 @@ function draw(){
  table("bookJournal",["Date","Category","Description","Invoice","Amount","Status"],r.journal.map(e=>[
   esc(e.booked_on),esc(categories[e.category]),esc(e.note),r.accounts.has(e.invoice_order)?link(r.accounts.get(e.invoice_order)):"—",
   rupees(paise(e.amount)),e.voided_at?"Voided":'<button class="button secondary" data-void="'+esc(e.id)+'">Void</button>']));
+ table("bookDonationJournal",["Date","Type","Invoice","Description","Amount"],r.donationJournal.map(e=>[esc(e.booked_on),e.kind==="distribution"?"Aid distributed":"Contribution refunded",r.accounts.has(e.invoice_order)?link(r.accounts.get(e.invoice_order)):"—",esc(e.note),rupees(paise(e.amount))]));
  offset=0;docs();
- const paid=[...r.accounts.values()].filter(d=>d.settled_at&&indiaDay(d.settled_at)<=r.to&&paise(d.amount)>paise(d.refunded));
+ const paid=[...r.accounts.values()].filter(d=>d.settled_at&&indiaDay(d.settled_at)<=r.to&&paise(d.amount)-paise(d.donation_amount)>paise(d.refunded));
  $("#bookBill").innerHTML='<option value="">Select a paid invoice</option>'+paid.map(d=>'<option value="'+esc(d.order_id)+'">'+
-   esc(numberOf(d)+" · "+d.customer+" · "+rupees(paise(d.amount)))+'</option>').join("");
+   esc(numberOf(d)+" · "+d.customer+" · "+rupees(paise(d.amount)-paise(d.donation_amount)-paise(d.refunded))+" refundable sales")+'</option>').join("");
  $("#bookResults").classList.remove("hide");
 }
 function lock(flag){
@@ -90,13 +91,14 @@ async function refresh(){
   if(!from||!to||from>to||to>todayIndia())throw Error("Choose a valid period ending today or earlier.");
   state.textContent="Checking invoices, payments and deliveries…";
   const end=to+"T23:59:59.999999+05:30";
-  const [records,entries,regs]=await Promise.all([
-   all(()=>supabase.from("billing_documents").select("serial_no,kind,order_id,invoice_order,customer,area,issued_at,settled_at,cash_collected_at,payment_method,plan,visit,visits,lines,gross,fee,discount,coupon,reward,credit,amount,refunded").lte("issued_at",end).order("serial_no",{ascending:false})),
+  const [records,entries,regs,donations]=await Promise.all([
+   all(()=>supabase.from("billing_documents").select("serial_no,kind,order_id,invoice_order,customer,area,issued_at,settled_at,cash_collected_at,payment_method,plan,visit,visits,lines,gross,fee,discount,coupon,reward,credit,amount,refunded,handling_fee,surge_fee,donation_amount,donation_refunded").lte("issued_at",end).order("serial_no",{ascending:false})),
    all(()=>supabase.from("business_entries").select("id,booked_on,amount,category,note,invoice_order,voided_at").gte("booked_on",from).lte("booked_on",to).order("booked_on",{ascending:false}).order("id")),
-   all(()=>supabase.from("registrations").select("id,registered_at,area,pin_code,response").gte("registered_at",from+"T00:00:00+05:30").lte("registered_at",end).order("id"))
+   all(()=>supabase.from("registrations").select("id,registered_at,area,pin_code,response").gte("registered_at",from+"T00:00:00+05:30").lte("registered_at",end).order("id")),
+   all(()=>supabase.from("donation_entries").select("id,booked_on,kind,amount,note,invoice_order").lte("booked_on",to).order("booked_on").order("id"))
   ]);
   demand=await selection(regs);
-  report=summarize(records,entries,regs,from,to,unit);
+  report=summarize(records,entries,regs,from,to,unit,donations);
   draw();state.textContent=displayDate(from)+" – "+displayDate(to)+" · "+(unit==="week"?"Weeks start Monday · ":"")+"INR";
  }catch(e){reset();state.textContent=err(e)+" Check the period and refresh.";}
  finally{lock(false);}

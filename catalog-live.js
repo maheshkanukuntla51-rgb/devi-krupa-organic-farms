@@ -1,4 +1,4 @@
-import {deliveryCharge,morningWindow,upcomingSlots,shiftDate} from "./plan-billing.js?v=20261227e";
+import {deliveryCharge,morningWindow,upcomingSlots,shiftDate,orderExtras} from "./plan-billing.js?v=20261228c";
 import {esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {villagePhoto} from "./village-photos.js";
@@ -51,7 +51,7 @@ function pageMode() {
   set("#cart .eyebrow","YOUR SELECTIONS");
   set("#cart .panel p","Select available packs from the catalogue. Your basket is saved on this device.");
   set("#account .panel p","Review order requests, payment details, receipts and delivery progress.");
-  set("#contact .panel:last-child p","Prepaid plans include morning delivery from "+morningWindow(shopSettings)+" IST. One-time orders have "+(shopSettings.delivery_slot_minutes||60)+"-minute slots and a standard fee of "+money(shopSettings.delivery_fee)+". Review your final fee at checkout.");
+  set("#contact .panel:last-child p","Prepaid plans include morning delivery from "+morningWindow(shopSettings)+" IST. One-time orders have "+(shopSettings.delivery_slot_minutes||60)+"-minute slots. "+(shopSettings.delivery_fee_enabled===false?"Standard delivery fee is paused.":"Standard delivery fee: "+money(shopSettings.delivery_fee)+".")+" Review your final charges at checkout.");
   set(".footergrid>div:last-child p","Photos are illustrative. Organic is the business name. No government organic certification is claimed.");
   set("footer .container:last-child","© 2026 Devi Krupa Organic Farms · Mancherial, Telangana");
   set(".trust span:nth-child(3)","🚚 Scheduled delivery");
@@ -167,7 +167,9 @@ function showDeliveryEstimate(){
  const today=todayIndia(),day=[...dates][0]||(upcomingSlots(shopSettings,today).length?today:shiftDate(today,1));
  const subtotal=basket.reduce((sum,row)=>sum+row.quantity*Math.round(100*Number(catalog.variants.find(v=>v.id===row.variant_id).price)),0);
  const {fee,remaining}=deliveryCharge("once",subtotal,Math.round(shopSettings.delivery_fee*100),shopSettings,day);
+ const extras=orderExtras("once",shopSettings,day);
  hint.textContent="One-time order for "+readableDate(day)+" · Products "+money(subtotal/100)+" · "+(fee?"Delivery "+money(fee/100):"Free delivery")+
+   (extras.handling?" · Handling "+money(extras.handling/100):"")+(extras.surge?" · High-demand surcharge "+money(extras.surge/100):"")+(shopSettings.donation_enabled?" · Optional contribution at checkout.":"")+
    (remaining?". Add "+money(remaining/100)+" more for free delivery.":"")+
    (dates.size?"":" Prepaid plans include free morning delivery.");
  hint.hidden=false;

@@ -379,3 +379,4 @@
 .control-row p,.control-history-line p{margin:5px 0}.control-row button{min-width:72px}.control-history-line{padding:11px 0;border-bottom:1px solid var(--line)}
 #controlHistory{max-height:360px;overflow:auto}.control-health-list{padding-left:20px;line-height:1.7}
 @media(max-width:600px){.control-row{grid-template-columns:1fr auto}.control-row>div{grid-column:1/-1}.control-row button{justify-self:end}.control-emergency .button{width:100%}}
+.donation-option{padding:12px;border:1px solid var(--line);border-radius:10px;background:#f4f7ed}.donation-option p{margin:6px 0 0 24px}#donationJournal{max-height:420px;overflow:auto}

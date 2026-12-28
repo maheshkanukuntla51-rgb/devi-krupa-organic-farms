@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-controls.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','daily-video.js','owner-app.js','owner-charges.js','owner-controls.js','owner-rewards.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -864,5 +864,31 @@ test("customer UI honours control gates without removing existing bills or rewar
  assert.match(plan,/const used=Math.min\(net,Math.max\(0,balance\)\)/);
  assert.match(core,/box.textContent=value/);
 });
+
+test("business charges use integer paise, inclusive surge dates, opt-in and prepaid exemption",()=>{
+ const source=read("plan-billing.js").replaceAll("export ","");
+ const {orderExtras,deliveryCharge}=new Function(source+";return {orderExtras,deliveryCharge}")();
+ const prefs={delivery_fee_enabled:false,handling_enabled:true,handling_fee:3.05,surge_enabled:true,surge_fee:7.25,surge_from:"2026-12-28",surge_until:"2026-12-30",donation_enabled:true,donation_amount:11.1};
+ assert.deepEqual(orderExtras("once",prefs,"2026-12-28"),{handling:305,surge:725,donation:0});
+ assert.deepEqual(orderExtras("once",prefs,"2026-12-30",true),{handling:305,surge:725,donation:1110});
+ assert.deepEqual(orderExtras("once",prefs,"2026-12-31",true),{handling:305,surge:0,donation:1110});
+ assert.deepEqual(orderExtras("monthly",prefs,"2026-12-28",true),{handling:0,surge:0,donation:0});
+ assert.deepEqual(deliveryCharge("once",10000,500,prefs,"2026-12-28"),{fee:0,remaining:0});
+ assert.match(read("checkout.html"),/id="donationOptIn"[^>]*type="checkbox"|type="checkbox"[^>]*id="donationOptIn"/);
+ assert.doesNotMatch(read("checkout.html"),/<input[^>]*id="donationOptIn"[^>]*checked/);
+});
+test("verified contributions reconcile separately from sales, profit and driver cash",()=>{
+ const {summarize,accountSheets}=bookRules(),day="2026-12-28",base={order_id:"a",amount:121,donation_amount:11,handling_fee:3,surge_fee:7,payment_method:"cash",issued_at:day,settled_at:"2026-12-29",cash_collected_at:day,lines:[]};
+ const docs=[{...base,kind:"invoice"},{...base,kind:"receipt",invoice_order:"a"}];
+ const e=[{kind:"distribution",amount:4,booked_on:"2026-12-29"},{kind:"donation_refund",amount:7,booked_on:"2026-12-30",invoice_order:"a"}];
+ const r=summarize(docs,[],[],day,day,"day",e);
+ assert.equal(r.totals.earned,11000);assert.equal(r.totals.profit,11000);assert.equal(r.driverCash,12100);assert.equal(r.donationBalance,0);
+ const after=summarize(docs,[],[],day,"2026-12-29","day",e);
+ assert.equal(after.totals.received,12100);assert.equal(after.totals.donationReceived,1100);assert.equal(after.totals.donationDistributed,400);assert.equal(after.donationBalance,700);assert.equal(after.totals.profit,11000);
+ const close=summarize(docs,[],[],day,"2026-12-30","day",e);
+ assert.equal(close.donationBalance,0);assert.equal(close.totals.donationRefunded,700);assert.equal(close.totals.profit,11000);
+ assert.equal(Object.fromEntries(accountSheets(close))["Contribution journal"].length,3);
+});
+
 console.log('Smoke checks passed:',assertions);
 if(process.exitCode)process.exit(1);

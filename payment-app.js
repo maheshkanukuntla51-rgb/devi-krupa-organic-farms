@@ -1,4 +1,4 @@
-import {orderLinks,cashText} from "./billing.js?v=20261227k";
+import {orderLinks,cashText} from "./billing.js?v=20261228c";
 import {checkLocation} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
@@ -14,7 +14,7 @@ function field(label,value){return '<div class="payment-detail"><span class="mut
 async function load(){
  canSubmit=false;order=null;$("#paymentInstructions").classList.add("hide");$("#receivingDetails").replaceChildren();$("#paymentQrPreview").replaceChildren();$("#paymentContent").classList.add("hide");$("#receiptHistory").classList.add("hide");block("Loading your order…");
  try{
- const r=await supabase.from("orders").select("id,user_id,pin_code,maps_url,subscription_id,plan_day,total_amount,delivery_fee,coupon_code,coupon_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
+ const r=await supabase.from("orders").select("id,user_id,pin_code,maps_url,subscription_id,plan_day,total_amount,delivery_fee,handling_fee,surge_fee,donation_amount,coupon_code,coupon_discount,status,payment_status,payment_method,delivery_date,delivery_slot").eq("id",id).eq("user_id",user.id).maybeSingle();if(r.error)throw r.error;if(!r.data){block("This order is not available to your account.");return;}order=r.data;
  let plan=null;
  if(order.subscription_id){
   const summary=await supabase.from("plan_progress").select("*").eq("user_id",user.id).eq("id",order.subscription_id).single();
@@ -32,7 +32,7 @@ async function load(){
    (plan?.reward_used?'<div class="item"><span>Loyalty reward</span><strong>−'+esc(money(plan.reward_used))+'</strong></div>':"");
  const earned=plan?.reward_on_verification&&order.status!=="rejected"?'<p class="notice">'+(plan.payment_status==="verified"?"Reward earned":"Reward after payment verification")+' · '+esc(money(plan.reward_on_verification))+' toward a future 30- or 90-day plan.</p>':"";
  const offer=plan?'<div class="item"><span>Products × '+esc(plan.deliveries)+'</span><strong>'+esc(money(productTotal*plan.deliveries/100))+'</strong></div><div class="item"><span>Offer</span><strong>−'+esc(money(plan.discount_amount))+'</strong></div>':"";
- $("#paymentOrderSummary").innerHTML=summary+(ls.data||[]).map(l=>'<div class="item"><span>'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+'</span><strong>'+esc(money(l.line_total))+'</strong></div>').join("")+offer+savings+(plan?.applied_credit?'<div class="item"><span>Plan credit</span><strong>−'+esc(money(plan.applied_credit))+'</strong></div>':"")+'<div class="item"><span>Delivery charge</span><strong>'+esc(Number(order.delivery_fee)===0?"Free":money(order.delivery_fee))+'</strong></div><div class="payment-total"><strong>Bill total</strong><b>'+esc(money(order.total_amount))+'</b></div><p class="muted">'+esc(readableDate(order.delivery_date))+' · '+esc(order.delivery_slot)+' · '+esc(method(order.payment_method))+'</p>'+earned;
+ $("#paymentOrderSummary").innerHTML=summary+(ls.data||[]).map(l=>'<div class="item"><span>'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+'</span><strong>'+esc(money(l.line_total))+'</strong></div>').join("")+offer+savings+(plan?.applied_credit?'<div class="item"><span>Plan credit</span><strong>−'+esc(money(plan.applied_credit))+'</strong></div>':"")+'<div class="item"><span>Delivery charge</span><strong>'+esc(Number(order.delivery_fee)===0?"Free":money(order.delivery_fee))+'</strong></div>'+[["Handling charge",order.handling_fee],["High-demand surcharge",order.surge_fee],["Voluntary contribution",order.donation_amount]].filter(([label,n])=>Number(n)>0).map(([label,n])=>'<div class="item"><span>'+esc(label)+'</span><strong>'+esc(money(n))+'</strong></div>').join("")+'<div class="payment-total"><strong>Bill total</strong><b>'+esc(money(order.total_amount))+'</b></div><p class="muted">'+esc(readableDate(order.delivery_date))+' · '+esc(order.delivery_slot)+' · '+esc(method(order.payment_method))+'</p>'+earned;
  const state=$("#paymentState");
  if(order.payment_method==="cash")state.textContent=cashText(order);
  else if(order.status==="pending_review")state.textContent="Waiting for the farm owner to confirm your products, price and delivery schedule. Do not send payment yet.";

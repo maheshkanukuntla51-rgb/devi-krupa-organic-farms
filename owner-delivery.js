@@ -1,5 +1,5 @@
 import {supabase,$,esc,err,money,todayIndia,readSettings,setBusy} from "./farm-core.js";
-import {deliveryCharge,deliverySlots,upcomingSlots,morningWindow,minuteOfDay,timeLabel,shiftDate} from "./plan-billing.js?v=20261227e";
+import {deliveryCharge,deliverySlots,upcomingSlots,morningWindow,minuteOfDay,timeLabel,shiftDate} from "./plan-billing.js?v=20261228c";
 
 const inputTime=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 let saved=null,busy=false;
@@ -45,10 +45,10 @@ function preview(){
    let bill=base===null?"Enter a fee to preview the total.":"Enter a products total to preview the bill.";
    if(base!==null&&items!==null){
      const subtotal=Math.round(items*100);
-     const {fee,remaining}=deliveryCharge("once",subtotal,Math.round(base*100),prefs,day);
+     const {fee,remaining}=deliveryCharge("once",subtotal,Math.round(base*100),{...prefs,delivery_fee_enabled:saved?.delivery_fee_enabled},day);
      bill='<div class="item">Delivery <b>'+(fee?money(fee/100):'Free')+'</b></div>'+
        (remaining?'<p>Add '+money(remaining/100)+' more for free delivery.</p>':'')+
-       '<div class="payment-total">Order total <b>'+money((subtotal+fee)/100)+'</b></div>';
+       '<div class="payment-total">Products + delivery only <b>'+money((subtotal+fee)/100)+'</b></div>';
    }
    const slots=upcomingSlots(prefs,day);
    target.innerHTML='<h3>One-time order</h3>'+bill+'<h3>Available times</h3><div class="actions">'+

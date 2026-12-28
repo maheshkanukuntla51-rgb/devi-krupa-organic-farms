@@ -175,7 +175,7 @@
 .review-dialog article p{margin:9px 0 0;white-space:pre-wrap;line-height:1.6;color:var(--text);font-size:16px}
 .review-dialog .button{min-height:44px;margin:10px 0 0}
 .review-dialog [hidden]{display:none!important}
-</style><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"></head><body>
+</style><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"><link rel="stylesheet" href="./family.css?v=20261228q"></head><body>
 <div class="ribbon">🌾 DEVI KRUPA ORGANIC FARMS · MANCHERIAL, TELANGANA &nbsp; <a style="color:inherit;text-decoration:underline;text-underline-offset:3px" href="area.html">Check delivery &amp; waiting list →</a></div>
 <div class="notice"><strong>FARM CATALOGUE:</strong> Checking catalogue and order availability…</div>
 <header class="sitebar"><div class="container inner"><a href="#home" class="identity"><span class="mark">🌱</span><span><strong>DEVI KRUPA</strong><small>ORGANIC FARMS</small></span></a><button class="mobile-menu" id="menu" aria-label="Open menu" aria-expanded="false">☰</button><nav class="navigation" id="nav"><a href="#home" data-lang="home">Home</a><a href="#products" data-lang="products">Products</a><a href="#offers" data-lang="offers">Offers</a><a href="#dailyVideoSection" id="dailyVideoNav" hidden>Farm Video</a><a href="#about" data-lang="about">About Us</a><a href="#fssaiSection" id="fssaiNav" hidden>FSSAI</a><a href="register.html" data-lang="register">Register</a><a href="account.html" data-lang="account">My Account</a><a href="#cart" data-lang="cart">Cart</a><a href="#contact" data-lang="contact">Contact</a><select class="select-lang" id="language" aria-label="Language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिंदी</option></select></nav></div></header>
@@ -193,6 +193,7 @@
 </aside><aside class="milk-test-card" id="milkTestCard"><svg class="milk-test-icon" viewBox="0 0 48 48" width="36" height="36" fill="none" aria-hidden="true"><rect x="12" y="10" width="24" height="34" rx="5" stroke="currentColor" stroke-width="2"/><path d="M14 25h20v14a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3z" fill="#fff" opacity=".8"/><path d="M24 4v24m0-17h5m-5 6h5m-5 6h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="21" y="27" width="6" height="10" rx="3" fill="#e4bd66" stroke="currentColor"/></svg><h2>Today's Milk Test</h2><p class="milk-test-label">Lactometer reading</p><p id="milkTestReading">Not published yet</p><p id="milkTestDate"></p><small>Measures milk density, not purity percentage.</small></aside></div></section>
 
 <div class="trust"><div class="container"><span>🌱 Farm-first values</span><span>♻️ Reusable glass bottles</span><span>🚚 Planned delivery</span><span>🤝 Local support</span></div></div>
+<section class="section" id="family" aria-label="Family Essentials" data-no-translate hidden></section>
 <section class="section farm-menu-section" id="products">
 <div class="container">
   <div class="farm-menu-head">
@@ -208,6 +209,7 @@
     <p><span id="catalogueAdvice">Product photos are illustrative and may differ from actual farm items. Prices and availability will be confirmed before launch. Adding a product saves an interest-list selection, not an order.</span></p>
     <span class="farm-menu-count" id="productCount" role="status" aria-live="polite">Loading products…</span>
   </div>
+  <a href="#family" class="button outline small" hidden id="familyJump" data-no-translate></a>
   <div class="catalog-tools" id="catalogTools" role="group" aria-label="Saved and recently viewed products"></div>
   <div id="comboGrid" class="combo-cards" hidden></div>
   <div class="grid-products" id="productGrid"><p>Loading products…</p></div>
@@ -248,4 +250,4 @@ menu.addEventListener("keydown",e=>{if(e.key==="Escape"){nav.classList.remove("o
 nav.addEventListener("keydown",e=>{if(e.key==="Escape"&&nav.classList.contains("open")){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.focus();}});
 let saved="en";try{saved=localStorage.getItem("dko_language")||"en";}catch(e){}changeLanguage(saved);
 })();
-</script><script type="module" src="./catalog-live.js?v=20261228p"></script><script type="module" src="./fssai-public.js?v=20261228n"></script><script type="module" src="./daily-video.js?v=20261228n"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228n"></script><script src="./language.js?v=20261228n"></script></body></html>
+</script><script type="module" src="./catalog-live.js?v=20261228q"></script><script type="module" src="./fssai-public.js?v=20261228n"></script><script type="module" src="./daily-video.js?v=20261228n"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228n"></script><script src="./language.js?v=20261228n"></script></body></html>

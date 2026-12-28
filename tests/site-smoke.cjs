@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -483,6 +483,10 @@ test("subscription bills use full terms, whole paise, and product-only offers",(
  assert.equal(quote("monthly30",2,1,0,offers).discount,2);
  assert.equal(shiftDate("2028-02-26",6),"2028-03-03");
  assert.equal(shiftDate("2026-12-31",1),"2027-01-01");
+ assert.equal(quote("monthly30",7,13000,500,offers).count,5);
+ assert.equal(quote("quarterly90",7,13000,500,offers).count,13);
+ assert.throws(()=>quote("trial7",7,13000,500,offers));
+ assert.throws(()=>quote("once",7,13000,500,offers));
  assert.throws(()=>quote("trial7",0,5100,400,offers));
 });
 test("one-time fees use inclusive dates and exact paise, prepaid plans have free delivery",()=>{

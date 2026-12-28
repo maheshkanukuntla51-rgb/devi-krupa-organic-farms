@@ -1,8 +1,9 @@
+import {terms,familyPath,familyName,getFamily,deliveryCalendar,text} from "./family.js?v=20261228q";
 import {campaignCards,syncOfferSelection} from "./offer-display.js?v=20261228k";
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
-import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261228c";
+import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261228q";
 import {comboKey,readCombos,loadSaleData,checkCombo,checkStock} from "./combo-shop.js?v=20261228n";
 let comboRaw=null,comboLines=[],comboItems=[],stockLines=[],checkoutCatalog;
 const source=new URLSearchParams(location.search);
@@ -36,12 +37,43 @@ function loadCoupons(result){
  $("#couponHint").textContent=couponError?"Coupons could not load. Refresh to try again or continue at full price.":
   "Coupons apply to products only. The product total after the discount must be above zero.";
 }
+let family=null,weeklyRenewal=false;
+function familyDraft(){
+ const box={id:source.get("family"),revision:source.get("rev")};
+ return familyPath(box,source.get("term"));
+}
+async function weeklyLines(id,revision,term){
+ if(!settings.family_essentials_enabled||!terms.includes(term))throw Error(text("Weekly family plans are paused.","వారపు కుటుంబ ప్లాన్‌లు నిలిపివేశారు."));
+ family=await getFamily(id,revision);
+ selectedPlan=term;interval=7;
+ return family.packs.map(({variant_id,quantity})=>({variant_id,quantity}));
+}
+function refreshWeekly(){
+ if(!family)return;
+ const details=$("#familySchedule"),date=$("#orderDate").value,term=$("#orderPlan").value;
+ const count=term==="monthly30"?5:13;
+ $("#sourceNote").textContent=familyName(family)+" · "+text("Quantities are per weekly box. Review the current contents and prices.","వారానికి ఒక బుట్టలో వచ్చే పరిమాణాలు. ప్రస్తుత ధరలు, ఉత్పత్తులు సరిచూడండి.","हर साप्ताहिक बॉक्स की मात्रा। सामान और कीमतें जाँचें।");
+ $("#planInterval").options[0].textContent=text("Every 7 days","ప్రతి 7 రోజులకు","हर 7 दिन");
+ details.hidden=!date||!terms.includes(term)||date<$("#orderDate").min;
+ if(details.hidden)return;
+ details.querySelector("summary").textContent=text("Review "+count+" weekly delivery dates",count+" వారపు డెలివరీ తేదీలు చూడండి",count+" साप्ताहिक डिलीवरी की तारीखें देखें");
+ details.querySelector("div").innerHTML=deliveryCalendar(date,count);
+}
 async function sourceLines(){
+ if(source.has("family")){
+  familyDraft();
+  return weeklyLines(source.get("family"),source.get("rev"),source.get("term"));
+ }
  if(source.has("renew")){
   const id=source.get("renew");
   if(!uuid.test(id))throw Error("Open the plan from My Account.");
-  const {data:s,error}=await supabase.from("plan_progress").select("invoice_id,end_date,plan,interval_days").eq("user_id",user.id).eq("id",id).eq("payment_status","verified").single();
+  const {data:s,error}=await supabase.from("plan_progress").select("invoice_id,start_date,end_date,plan,interval_days,deliveries,family_id").eq("user_id",user.id).eq("id",id).eq("payment_status","verified").single();
   if(error||!s?.invoice_id)throw Error("Your previous plan was not found.");
+  if(s.interval_days===7){
+   weeklyRenewal=true;
+   earliest=shiftDate(s.start_date,s.deliveries*7);
+   return weeklyLines(s.family_id,null,s.plan);
+  }
   const items=await supabase.from("order_items").select("variant_id,quantity").eq("order_id",s.invoice_id);
   if(items.error)throw items.error;
   selectedPlan=s.plan==="quarterly90"?"quarterly90":"monthly30";
@@ -75,6 +107,7 @@ function showBill(){
  const plan=$("#orderPlan").value,recurring=plan!=="once",date=$("#orderDate"),slot=$("#deliverySlot");
  if(!plan||(plan==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false)){
   total=null;$("#submitOrder").disabled=true;$("#requestConfirm").checked=false;$("#checkoutTotal").replaceChildren();$("#finalBill").textContent="Choose an available order type.";return;}
+ refreshWeekly();
  renderCashOption(recurring);
  const canDonate=!recurring&&settings.donation_enabled===true&&Number(settings.donation_amount)>0;
  $("#donationBlock").classList.toggle("hide",!canDonate);
@@ -158,10 +191,10 @@ async function load(){
  settings=await readSettings();showMaintenanceNotice(settings);
  if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");
  const a=document.createElement("a");a.href="area.html";a.className="button secondary";a.textContent="Check delivery or join the waiting list";$("#checkoutLoading").append(" ",a);return;}
- if((settings.one_time_requests_enabled===false&&settings.subscription_requests_enabled===false)||(source.has("renew")&&settings.subscription_requests_enabled===false)){
+ if((settings.one_time_requests_enabled===false&&settings.subscription_requests_enabled===false)||((source.has("renew")||source.has("family"))&&settings.subscription_requests_enabled===false)){
   block("New requests of this type are temporarily paused. Your existing orders, plans and payment records are unchanged.","account.html","My Account");return;
  }
- user=await session();if(!user){const back=source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
+ user=await session();if(!user){const back=source.has("family")?familyDraft():source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
  block("Sign in to request an order. No payment will be requested until approval.","account.html?next="+encodeURIComponent(back),"Sign in / create account");return;}
  const profile=await supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code,maps_url").eq("id",user.id).maybeSingle();
  if(profile.error)throw profile.error;
@@ -179,14 +212,25 @@ async function load(){
  if(balance.error)throw balance.error;
  creditPaise=Math.max(0,Math.round(Number(balance.data?.available_credit||0)*100));
  rewardPaise=Math.max(0,Math.round(Number(balance.data?.available_reward||0)*100));
- lines=await sourceLines();
- if(!source.has("renew")&&!source.has("registration")){
+ try{lines=await sourceLines();}
+ catch(error){
+  if(source.has("family")||weeklyRenewal){block(err(error),"./#family",text("Review family boxes","కుటుంబ బుట్టలు చూడండి"));return;}
+  throw error;
+ }
+ if(!family&&!source.has("renew")&&!source.has("registration")){
   comboRaw=localStorage.getItem(comboKey);comboLines=readCombos();
   if(comboLines.length&&settings.one_time_requests_enabled===false){block("Combos require one-time ordering, which is paused.","./#cart","Edit basket");return;}
   if(comboLines.length+lines.length>100)throw Error("Choose up to 100 packs and combos.");
  }
  if(source.has("renew")||source.has("registration")){
   $("#editBasket").href="./#products";$("#editBasket").textContent="Choose different products";
+ }
+ if(family){
+  $("#editBasket").href="./#family";$("#editBasket").textContent=text("Review family boxes","కుటుంబ బుట్టలు చూడండి");
+  $("#orderPlan").querySelectorAll("option").forEach(option=>{if(!terms.includes(option.value))option.remove();});
+  $("#planInterval").replaceChildren(new Option("Every 7 days","7"));$("#planInterval").disabled=true;
+  $("#specialOffers").classList.add("hide");
+  window.addEventListener("farm:language",refreshWeekly);
  }
  if(!lines.length&&!comboLines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
  const [catalog,methods,offers]=await Promise.all([fetchCatalog(),supabase.rpc("direct_payment_methods"),supabase.rpc("available_order_coupons")]);
@@ -200,6 +244,7 @@ async function load(){
  $("#checkoutItems").innerHTML=lines.map(l=>{
   const v=catalog.variants.find(x=>x.id===l.variant_id),prod=catalog.products.find(x=>x.id===v?.product_id);
   const amount=v?.price==null?null:Number(v.price),valid=!!(v&&prod&&prod.active&&prod.availability&&v.available&&amount!==null&&Number.isFinite(amount)&&amount>0&&Math.abs(amount*100-Math.round(amount*100))<0.00001);
+  if(family&&valid)l.expected_unit_price=amount;
   if(!valid)errors.push((prod?.name_en||"A selected product")+" is unavailable or unpriced.");else subtotalPaise+=Math.round(amount*100)*l.quantity;
   if(prod?.requires_preferred_date){if(!l.preferred_date||!catalog.dates.some(d=>d.product_id===prod.id&&d.available_on===l.preferred_date&&d.available_on>=todayIndia()))errors.push("Choose a current published date for "+prod.name_en+".");else dates.add(l.preferred_date);}
   return '<div class="item"><span><b data-en-label="'+esc(prod?.name_en||"Unavailable product")+'" data-te-label="'+esc(prod?.name_te||prod?.name_en||"ఉత్పత్తి అందుబాటులో లేదు")+'">'+esc(prod?.name_en||"Unavailable product")+'</b><br>'+esc(v?.size||"")+' × '+esc(l.quantity)+(l.preferred_date?' · '+esc(readableDate(l.preferred_date)):'')+'</span><strong>'+esc(valid?money(amount*l.quantity):"Unavailable")+'</strong></div>';
@@ -223,7 +268,7 @@ async function load(){
  if(!ready)message(errors.join(" "),"error");
  else {
   itemsPaise=subtotalPaise;feePaise=Math.round(fee*100);
-  loadCoupons(settings.coupons_enabled===false||comboItems.some(x=>!x.coupon)?{data:[]}:offers);
+  loadCoupons(family||settings.coupons_enabled===false||comboItems.some(x=>!x.coupon)?{data:[]}:offers);
   if(requiredDate||comboItems.length){
    selectedPlan="once";$("#orderPlan").disabled=true;
    $("#sourceNote").textContent=comboItems.length?"Combos are for a single delivery."+(comboItems.some(x=>!x.coupon)?" An extra coupon cannot be used with this combo.":""):"Date-specific items need a one-time order. Choose other products separately for a plan.";
@@ -247,6 +292,7 @@ async function submit(e){
  if(!plan||(plan==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false)){
   message("Choose an available order type. New requests of the selected type are paused.","error");return;}
  if(comboItems.length&&plan!=="once"){message("Combos require one-time delivery.","error");return;}
+ if(family&&(!terms.includes(plan)||$("#planInterval").value!=="7")){message("Review your weekly plan.","error");return;}
  const slot=plan==="once"?$("#deliverySlot").value:morningWindow(settings);
  if(plan==="once"&&!upcomingSlots(settings,date).some(s=>s.label===slot)){
   showBill();message("Choose an upcoming time slot and review your delivery date.","error");return;
@@ -260,10 +306,12 @@ async function submit(e){
   (coupon?" · కూపన్ "+coupon.code:"")+(extras.donation?" · విరాళం "+money(extras.donation/100):"")+
   " · డెలివరీ "+date+" · "+slot+" IST. ఆర్డర్ పంపాలా? "+(method==="cash"?"డెలివరీ సమయంలో డ్రైవర్‌కు నగదు చెల్లించండి.":"ఇప్పుడు చెల్లింపు జరగదు."):
   "Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+(extras.donation?" including voluntary contribution "+money(extras.donation/100):"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.");
- if(!confirm(question))return;
+ const cadence=family?familyName(family)+" · "+(plan==="monthly30"?5:13)+" "+text("weekly deliveries","వారపు డెలివరీలు","साप्ताहिक डिलीवरी")+"\n":"";
+ if(!confirm(cadence+question))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
  if(plan!=="once"){
   args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100,expected_reward_used:reward.used/100,expected_reward_earned:reward.earned/100});
+  if(family)Object.assign(args.p_lines[0],{family_id:family.id,family_revision:family.revision});
   Object.assign(args,{p_plan:plan,p_interval:Number($("#planInterval").value)});
  }else args.p_lines=lines.map((l,i)=>i?l:{...l,
   ...(coupon?{coupon_code:coupon.code,expected_coupon_discount:couponPaise/100}:{}),
@@ -271,7 +319,7 @@ async function submit(e){
   donation_opt_in:$("#donationOptIn").checked,expected_donation_amount:extras.donation/100});
  const b=$("#submitOrder"),key=requestId(args);busy=true;setBusy(b,true);$("#orderFields").disabled=true;
  try{const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
- try{if(comboRaw!==null&&localStorage.getItem(comboKey)===comboRaw)localStorage.removeItem(comboKey);if(localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}
+ try{if(comboRaw!==null&&localStorage.getItem(comboKey)===comboRaw)localStorage.removeItem(comboKey);if(!family&&localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}
  location.href="payment.html?order="+encodeURIComponent(r.data);
  }catch(e){message(err(e)+" Review My Account before resubmitting if unsure.","error");}finally{busy=false;setBusy(b,false);$("#orderFields").disabled=false;}
 }

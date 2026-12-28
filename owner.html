@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
-<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="support">Complaints &amp; feedback<span id="supportBadge"></span></button><button data-tab="reviews">Customer reviews</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
+<section id="dashboard" class="hide"><div id="prelaunchStatus" class="notice" role="status">Checking order status…</div><div class="grid" id="metrics"></div><div class="notice doc-alert hide" id="documentAlert"><span id="documentAlertText"></span><button type="button" id="documentAlertOpen" class="button secondary">Open documents</button></div><div class="tabs" id="tabs"><button data-tab="controls">Control Centre</button><button data-tab="charges">Business Charges</button><button data-tab="documents">FSSAI &amp; Documents</button><button class="active" data-tab="products">Products & Prices</button><button data-tab="support">Complaints &amp; feedback<span id="supportBadge"></span></button><button data-tab="reviews">Customer reviews</button><button data-tab="combos">Stock &amp; combos</button><button data-tab="family">Family Essentials</button><button data-tab="launch">Launch</button><button data-tab="delivery">Delivery rules</button><button data-tab="area">Delivery area &amp; waiting list</button><button data-tab="rewards">Rewards &amp; coupons</button><button data-tab="advanced-rewards">Advanced Rewards</button><button data-tab="dates">Preferred Dates</button><button data-tab="registrations">Registrations</button><button data-tab="settings">Site Settings</button><button data-tab="videos">Daily Video</button><button data-tab="payments">Payment Settings</button><button data-tab="dispatch">Dispatch by area</button><button data-tab="orders">Orders, Payments & Delivery</button><button data-tab="staff">Staff & Vehicles</button><button data-tab="reports">Reports &amp; accounts</button></div>
 <div id="tab-support" class="tabpanel hide">
  <section class="card" id="supportPanel" aria-label="Private complaints and feedback"></section>
 </div>
@@ -29,6 +29,41 @@
    <details><summary>Last 20 changes</summary><ol id="reviewLog"></ol></details>
   </div>
  </section>
+</div>
+<div id="tab-family" class="tabpanel hide">
+ <section class="card">
+  <div class="actions"><h2>Family Essentials</h2><span class="tag" id="familyState">Checking visibility</span></div>
+  <p>Each prepaid plan delivers the same box every seven days. Customers can also add a single box at regular pack prices. Existing orders keep their saved prices and contents.</p>
+  <div class="actions"><button class="button" id="familyMaster" type="button" disabled>Section visibility</button><button class="button secondary" id="familyReload" type="button">Refresh</button></div>
+  <p id="familyStatus" role="status" class="notice">Loading weekly boxes…</p>
+ </section>
+ <div class="bundle-columns">
+  <section class="card">
+   <form class="form" id="familyEditor">
+    <fieldset id="familyFields" disabled class="payment-fieldset">
+     <div class="actions"><h2 id="familyTitle">New weekly box</h2><button id="familyNew" type="button" class="button secondary">Start blank</button></div>
+     <div><p class="muted">Start with a template using your catalogue. This replaces the unsaved contents of the editor.</p>
+      <div class="actions"><button type="button" class="button secondary" data-family-starter="0">Breakfast</button>
+       <button type="button" class="button secondary" data-family-starter="1">Vegetables</button>
+       <button type="button" class="button secondary" data-family-starter="2">Pantry</button></div>
+     </div>
+     <label class="field">Box name in English<input id="familyLabel" required minlength="2" maxlength="80"></label>
+     <label class="field">Box name in Telugu (optional)<input id="familyTelugu" lang="te" maxlength="100"></label>
+     <label class="field">Suggested household size<input id="familySize" type="number" min="1" max="12" required value="2"></label>
+     <label class="field">Find a product or size<input type="search" id="familySearch" placeholder="Milk, పాల or 500 g"></label>
+     <label class="field">Pack for each delivery<select id="familyPack"></select></label>
+     <button type="button" class="button secondary" id="familyAdd">Add pack</button>
+     <div id="familyPhotos"></div>
+     <div id="familyRows"></div>
+     <div id="familyPrices" class="notice" aria-live="polite"></div>
+     <p class="muted sm">Prices follow your catalogue and the 30-day and 90-day discounts in Site Settings. Stock is reserved for the entire term at request time. Date-specific products are excluded.</p>
+     <label class="field payment-check"><input id="familyEnabled" type="checkbox"> Publish this box when the section is visible</label>
+     <button type="submit" class="button">Save weekly box</button>
+    </fieldset>
+   </form>
+  </section>
+  <section class="card"><h2>Saved boxes</h2><div id="familySaved"></div></section>
+ </div>
 </div>
 <div id="tab-combos" class="tabpanel hide">
  <section class="card">
@@ -539,4 +574,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261228p"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261228q"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

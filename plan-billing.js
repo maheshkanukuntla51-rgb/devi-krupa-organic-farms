@@ -9,7 +9,7 @@ export function shiftDate(iso,days){
 }
 export function quote(plan,interval,items,fee,prefs,day){
  const days={once:1,trial7:7,monthly30:30,quarterly90:90}[plan];
- if(!days||![1,2].includes(interval)||![items,fee].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("Invalid plan or amount.");
+ if(!days||(![1,2].includes(interval)&&!(interval===7&&["monthly30","quarterly90"].includes(plan)))||![items,fee].every(n=>Number.isSafeInteger(n)&&n>=0))throw Error("Invalid plan or amount.");
  const count=Math.ceil(days/interval);
  const pct=Number((plan==="monthly30"?prefs.monthly_discount_pct:plan==="quarterly90"?prefs.quarterly_discount_pct:0)??0);
  const bps=Math.round(pct*100);

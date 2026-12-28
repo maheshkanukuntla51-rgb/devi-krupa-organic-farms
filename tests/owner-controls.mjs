@@ -95,7 +95,7 @@ await who(user);assert.equal((await q("select public.available_order_coupons() c
 const pkey=crypto.randomUUID(),first=await plan(pkey);
 await who(owner);s=await set('loyalty_earning_enabled',false,s.revision);
 await who(user);assert.equal(await plan(pkey),first);
-await admin("set request.jwt.claim.sub='"+owner+"';update orders set status='accepted' where id='"+first+"';insert into payments values('"+first+"','verified',1377,auth.uid(),'manual_upi');update orders set status='payment_verified',payment_status='verified' where id='"+first+"';update subscriptions set end_date=current_date where invoice_id='"+first+"'");
+await admin("set request.jwt.claim.sub='"+owner+"';update orders set status='accepted' where id='"+first+"';insert into payments values('"+first+"','verified',1377,auth.uid(),'manual_upi');update orders set status='payment_verified',payment_status='verified' where id='"+first+"';update subscriptions set end_date="+day+" where invoice_id='"+first+"'");
 await who(user);
 const balance=(await q("select available_reward from public.plan_balances where user_id=auth.uid()"))[0];assert.equal(Number(balance.available_reward),200);
 await assert.rejects(plan(crypto.randomUUID(),200,200),/reward changed/);

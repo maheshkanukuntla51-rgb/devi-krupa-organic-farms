@@ -1,3 +1,4 @@
+import {showFamilies} from "./family.js?v=20261228q";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 import {loadRatings,bindRatings} from "./product-reviews.js?v=20261228h";
 import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228n";
@@ -252,6 +253,22 @@ function render(){
   persist();renderBasket();flash(w("added"));
  }));
 }
+function addOneBox(packs){
+ if(!orderingOpen||shopSettings.one_time_requests_enabled===false)throw Error("One-time orders are paused.");
+ const next=basket.map(r=>({...r}));
+ for(const line of packs){
+  const v=catalog.variants.find(x=>x.id===line.variant_id),p=catalog.products.find(x=>x.id===v?.product_id);
+  if(!packReady(v,p)||p.requires_preferred_date)throw Error("A pack is unavailable. Refresh the catalogue.");
+  const existing=next.find(r=>r.variant_id===v.id);
+  if(existing){
+   if(existing.quantity+line.quantity>1000)throw Error("Check the quantity in your basket.");
+   existing.quantity+=line.quantity;
+  }else next.push({variant_id:v.id,quantity:line.quantity,preferred_date:null});
+ }
+ saleItems(comboBasket,next);
+ localStorage.setItem(BASKET_KEY,JSON.stringify(next));
+ basket=next;renderBasket();
+}
 function saleItems(list=comboBasket,rows=basket){
  if(list.length+rows.length>100)throw Error("Choose up to 100 different sizes and combos.");
  if(list.length&&shopSettings.one_time_requests_enabled===false)throw Error("One-time orders are paused. Remove combos to choose a plan.");
@@ -397,6 +414,7 @@ async function init(){
   loaded=true;
   BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
+  void showFamilies(catalog,settings,orderingOpen,addOneBox).catch(()=>{});
   // The rating summary must never delay shopping or reset a selected pack.
   if(settings.reviews_public)void loadRatings().then(()=>bindRatings(root,language)).catch(()=>{});
   if(target){const sel=root.querySelector('[data-size="'+target.id+'"]');if(sel&&[...sel.options].some(x=>x.value===pack.id))sel.value=pack.id;}

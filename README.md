@@ -2,6 +2,12 @@
 
 The production storefront is built for Netlify. GitHub Pages hosts the [catalogue preview](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/) and pre-launch setup. A signed-in owner can open [Payment Settings](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#payments) to save receiving details directly in Supabase before launch. New orders, checkout, payment reviews and dispatch use the production store.
 
+## Family Essentials
+
+Sign in to [Owner Desk](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#family) and open Family Essentials. Start with a breakfast, vegetable or pantry example, or choose 2–12 different packs. Examples stay unsaved until you save them. Set prices and availability in the catalogue, check inventory, publish the box and turn on Show Family Essentials. The main switch starts off. Store and order controls still apply.
+
+Customers can add one box to their basket at regular pack prices or request a separate prepaid plan. A box arrives every seven days, starting on the selected morning. The 30-day term includes five deliveries and the 90-day term includes 13. Existing term discounts apply. The checkout checks prices and stock for the whole term. Renewal requires a new request. Pausing or editing a box leaves existing invoices and delivery schedules intact.
+
 ## Deploy from GitHub
 
 1. Import the existing repository `maheshkanukuntla51-rgb/devi-krupa-organic-farms` into Netlify. Select `main` and the repository root. The build and publish settings are in `netlify.toml`. No API secrets or environment files are required.

@@ -109,7 +109,7 @@ function signupIssue(e){
  }
  return err(e);
 }
-function goNext(){if(["area.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^invoice\.html\?(?:invoice|receipt)=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
+function goNext(){if(["area.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?family=[0-9a-f-]{36}&rev=[0-9a-f-]{36}&term=(monthly30|quarterly90)$/i.test(next||"")||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^invoice\.html\?(?:invoice|receipt)=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
 
 let recoveringPassword=false;
 function emailError(e){
@@ -227,7 +227,7 @@ function showPlans(result,open,userId,balance){
   const reminder=!open||pending||s!==latest?"":s.renewal_reminder?'<p class="notice">Your plan ends '+esc(readableDate(s.end_date))+'. Review a new term if you wish to continue. No automatic charge.</p>':s.trial_reminder?'<p class="notice">Your paid trial ends '+esc(readableDate(s.end_date))+'. Choose a 30-day plan to continue, or let the trial end automatically.</p>':"";
   const renew=open&&!pending&&s===latest?'<a class="button" href="checkout.html?renew='+encodeURIComponent(s.id)+'">'+(s.plan==="trial7"?"Review 30-day plan":"Review renewal")+'</a>':"";
   const progress=s.invoice_id&&s.payment_status==="verified"?'<details data-progress="'+esc(s.id)+'"><summary>Delivery schedule and progress</summary><div></div></details>':"";
-  return '<article class="delivery-account" id="record-'+esc(s.id)+'"><span class="tag">'+esc(s.phase)+'</span><h3>'+esc(plans[s.plan]||s.plan)+'</h3><p>'+esc(readableDate(s.start_date))+' – '+esc(readableDate(s.end_date))+'</p>'+
+  return '<article class="delivery-account" id="record-'+esc(s.id)+'"><span class="tag">'+esc(s.phase)+'</span><h3>'+esc(plans[s.plan]||s.plan)+'</h3>'+(s.interval_days===7?'<p data-en-label="'+esc((s.family_label||"Family Essentials")+" · Every 7 days")+'" data-te-label="'+esc((s.family_telugu||s.family_label||"కుటుంబ అవసరాలు")+" · ప్రతి 7 రోజులకు")+'">'+esc(s.family_label||"Family Essentials")+' · Every 7 days</p>':"")+'<p>'+esc(readableDate(s.start_date))+' – '+esc(readableDate(s.end_date))+'</p>'+
    '<p>'+esc(money(s.price))+' · Payment '+esc(s.payment_status)+(s.deliveries?' · '+esc(s.deliveries)+' deliveries':'')+'</p>'+(s.applied_credit>0?'<p>Credit applied to bill · '+esc(money(s.applied_credit))+'</p>':"")+
    (s.reward_used>0&&s.phase!=="ended"?'<p>Loyalty reward applied · '+esc(money(s.reward_used))+'</p>':"")+
    (s.reward_on_verification>0&&s.phase!=="ended"?'<p>'+(s.payment_status==="verified"?'Loyalty reward earned':'Reward after verification')+' · '+esc(money(s.reward_on_verification))+'</p>':"")+

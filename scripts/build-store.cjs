@@ -17,9 +17,9 @@ function canonicalStore(env) {
 function build() {
   const origin = canonicalStore(process.env);
   const pages = ["invoice","index","area","account","register","owner","delivery","checkout","payment"].map(n=>n+".html");
-  const modules = ["whatsapp","language","telugu","billing","bill-history","invoice-app","accounting","owner-books","workbook","customer-inbox","support","dispatch","owner-dispatch","delivery-photo","area-app","area-map","area-desk","farm-core","pwa","staff-access","farm-art","farm-menu","logo-live","daily-video","catalog-live","combo-shop","owner-combos","product-reviews","customer-reviews","owner-reviews",
+  const modules = ["family","owner-family","whatsapp","language","telugu","billing","bill-history","invoice-app","accounting","owner-books","workbook","customer-inbox","support","dispatch","owner-dispatch","delivery-photo","area-app","area-map","area-desk","farm-core","pwa","staff-access","farm-art","farm-menu","logo-live","daily-video","catalog-live","combo-shop","owner-combos","product-reviews","customer-reviews","owner-reviews",
     "village-photos","owner-app","owner-charges","owner-documents","document-rules","fssai-public","owner-controls","owner-rewards","owner-advanced-rewards","customer-rewards","occasion-gifts","offer-display","reward-wheel","owner-delivery","owner-staff","owner-payments","owner-launch","delivery-app","payment-app","checkout-app","plan-billing"].map(n=>n+".js");
-  const files = [...pages, ...modules, "whatsapp.css", "language.css", "portal.css", "pwa.css", "sw.js", "manifest.webmanifest", "owner.webmanifest", "offline.html"];
+  const files = [...pages, ...modules, "family.css", "whatsapp.css", "language.css", "portal.css", "pwa.css", "sw.js", "manifest.webmanifest", "owner.webmanifest", "offline.html"];
   fs.rmSync(out, {recursive:true, force:true});
   fs.mkdirSync(out);
   for (const file of files) fs.copyFileSync(path.join(root,file),path.join(out,file));

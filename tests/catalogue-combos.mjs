@@ -243,4 +243,81 @@ assert.deepEqual(await couponList(),[]);await assert.rejects(apply(313,'NEW10'),
 await admin("update settings set coupons_enabled=true;update order_coupons set starts_on="+day+"-5,ends_on="+day+"-1 where code='NEW10'");
 await who(22);await assert.rejects(apply(314,'NEW10'),/Coupon unavailable/);await apply(315,'SAVE');
 console.log('PASS owner offer access, verified new customers, pending, rejected and prepaid eligibility, festival timing, limits, pricing, invoice, legacy coupons and global pause');
+// Test weekly plans on the same catalogue, payment, inventory and billing fixtures.
+await admin(`
+ alter table subscriptions add column price numeric,add column auto_renew boolean default false,add column created_at timestamptz default now(),
+  add constraint subscriptions_interval_days_check check(interval_days in (1,2)),
+  alter column status set default 'pending',alter column payment_status set default 'unverified';
+ alter table orders alter column status set default 'pending_review',alter column payment_status set default 'unverified';
+ alter table settings add column monthly_discount_pct numeric default 10,add column quarterly_discount_pct numeric default 15,
+  add column plan_delivery_start time default '06:00',add column plan_delivery_end time default '09:00',
+  add column monthly_reward_minimum numeric default 0,add column quarterly_reward_minimum numeric default 0,
+  add column monthly_reward numeric default 0,add column quarterly_reward numeric default 0;
+ grant select on products,variants to authenticated;
+ update settings set ordering_open=true,subscription_requests_enabled=true;
+ update direct_payment_settings set upi_enabled=true;
+ update variants set price=case when id='${a}' then 50 else 30 end,available=true where id in ('${a}','${b}');
+ update products set active=true,availability=true,requires_preferred_date=false where id in (1,2);
+`);
+const loyaltySQL=sql("loyalty_rewards_and_coupons");
+await run(loyaltySQL.slice(loyaltySQL.indexOf("create or replace view public.plan_progress"),loyaltySQL.indexOf("CREATE OR REPLACE FUNCTION app_private.create_direct_order")));
+const scheduleSQL=loyaltySQL.slice(loyaltySQL.indexOf("CREATE OR REPLACE FUNCTION app_private.sync_prepaid_schedule()"));
+await run(scheduleSQL.slice(0,scheduleSQL.indexOf('$function$;')+11));
+await run("create trigger sync_prepaid_schedule before update on orders for each row when(old.subscription_id is not null) execute function app_private.sync_prepaid_schedule()");
+await run(sql("weekly_family_essentials"));
+const familyPacks=[{variant_id:a,quantity:2},{variant_id:b,quantity:1}];
+const createBox=(packs)=>q("insert into family_bundles(label,telugu,members,packs) values('Family box','కుటుంబం',3,$1) returning *",[JSON.stringify(packs)]);
+await who(2);await assert.rejects(createBox(familyPacks),/row-level security/);
+await who(1);await set(a,50);await set(b,25);
+await assert.rejects(createBox([familyPacks[0],familyPacks[0]]),/once/);
+const box=(await createBox(familyPacks))[0];
+await who(2);assert.equal((await q("select * from family_bundles")).length,0);
+await who(1);
+const liveBox=(await q("update family_bundles set enabled=true where id=$1 returning *",[box.id]))[0];
+assert.notEqual(liveBox.revision,box.revision);
+const linesWeekly=[{...familyPacks[0],family_id:box.id,family_revision:liveBox.revision,expected_unit_price:50},{...familyPacks[1],expected_unit_price:30}];
+const weekly=async(k,lines=linesWeekly,term='monthly30',price=585,step=7)=>(await q("select app_private.request_prepaid_plan($1,$2,"+day+"+2,'6:00 AM - 9:00 AM','manual_upi',null,$3,$4,$5) invoice",[uuid(k),JSON.stringify(lines),price,term,step]))[0].invoice;
+await who(2);await assert.rejects(weekly(404),/unavailable/);
+await who(1);await q("update settings set family_essentials_enabled=true");
+await run("reset role;set role anon");assert.equal((await q("select * from family_bundles")).length,1);
+await who(2);
+assert.equal((await q("update family_bundles set enabled=false returning id")).length,0);
+await assert.rejects(weekly(405,[{...linesWeekly[0],family_revision:box.revision},linesWeekly[1]]),/changed/);
+await assert.rejects(weekly(406,[{...linesWeekly[0],quantity:1},linesWeekly[1]]),/contents/);
+await assert.rejects(weekly(407,linesWeekly,'trial7'),/unavailable/);
+await assert.rejects(weekly(408,linesWeekly,'monthly30',580),/bill changed/);
+await assert.rejects(weekly(409,linesWeekly,'monthly30',585,1),/weekly delivery/);
+await assert.rejects(weekly(415,[{...linesWeekly[0],expected_unit_price:49},linesWeekly[1]]),/current prices/);
+const firstBox=await weekly(410);
+assert.equal(await weekly(410),firstBox);
+await who(1);
+assert.equal((await getStock(a)).remaining,40);
+await q("update orders set status='rejected' where id=$1",[firstBox]);
+assert.equal((await getStock(a)).remaining,50);
+await set(b,12);await who(2);
+await assert.rejects(weekly(411,linesWeekly,'quarterly90',1436.50),/stock/);
+await who(1);assert.equal((await getStock(a)).remaining,50);await set(b,25);
+const verifyBox=async (invoice)=>{
+ await q("update orders set status='accepted' where id=$1",[invoice]);
+ await admin("insert into payments(order_id,amount,method,status,verified_by,verified_at) select id,total_amount,payment_method,'verified','"+uuid(1)+"',now() from orders where id='"+invoice+"'");
+ await who(1);
+ await q("update orders set status='payment_verified',payment_status='verified' where id=$1",[invoice]);
+};
+await who(2);const monthBox=await weekly(412);
+await who(4);const quarterBox=await weekly(413,linesWeekly,'quarterly90',1436.50);
+await who(1);await q("update family_bundles set enabled=false,label='Changed box'");await q("update settings set family_essentials_enabled=false");
+await verifyBox(monthBox);await verifyBox(quarterBox);
+await admin("select 1");
+for(const [invoice,count] of [[monthBox,5],[quarterBox,13]]){
+ const scheduled=await q("select o.plan_day,o.delivery_date-s.start_date as offset_days,o.total_amount,s.family_label from orders o join subscriptions s on o.subscription_id=s.id where s.invoice_id=$1 order by plan_day",[invoice]);
+ assert.equal(scheduled.length,count);assert.equal(scheduled[0].family_label,'Family box');
+ assert(scheduled.every((x,i)=>x.plan_day===i*7+1&&x.offset_days===i*7&&(!i||+x.total_amount===0)));
+}
+assert.equal((await getStock(a)).remaining,14);assert.equal((await getStock(b)).remaining,7);
+console.log('PASS family draft privacy, owner publishing, stale and invalid requests, weekly terms, stock, rejection, snapshot names and verified schedules');
+await who(1);await set(b,25);await who(7);
+const ordinaryPlan=await weekly(420,[{variant_id:b,quantity:1}],'monthly30',405,2);
+await who(1);
+await q("update orders set status='rejected' where id=$1",[ordinaryPlan]);
+console.log('PASS alternate-day plan without family metadata');
 await db.close();

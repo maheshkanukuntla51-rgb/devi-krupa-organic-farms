@@ -1,3 +1,4 @@
+import {initReviews,refreshReviews} from "./owner-reviews.js?v=20261228h";
 import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228e";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261228d";
@@ -645,6 +646,7 @@ function renderOrders(){
 }
 async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
  void refreshDocumentAlert();
+ if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();
  if(location.hash==="#combos")document.querySelector('[data-tab="combos"]').click();
  if(location.hash==="#documents")document.querySelector('[data-tab="documents"]').click();
  if(location.hash==="#charges")document.querySelector('[data-tab="charges"]').click();
@@ -659,7 +661,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
  await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#launch")document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
-S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="combos")await refreshCombos();if(b.dataset.tab==="advanced-rewards")await refreshAdvancedRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
+S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards")await loadRewards();if(b.dataset.tab==="reviews")await refreshReviews();if(b.dataset.tab==="combos")await refreshCombos();if(b.dataset.tab==="advanced-rewards")await refreshAdvancedRewards();if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);
 S("registrationSearch").addEventListener("input",renderRegistrations);
@@ -718,4 +720,4 @@ initLaunch((id,snapshot)=>{
  syncQuickFee(fee);
 });
 S("paymentToLaunch").addEventListener("click",()=>document.querySelector('[data-tab="launch"]').click());
-S("openAdvancedRewards").onclick=()=>document.querySelector('[data-tab="advanced-rewards"]').click();initCombos();initAdvancedRewards();initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();
+S("openAdvancedRewards").onclick=()=>document.querySelector('[data-tab="advanced-rewards"]').click();initReviews();initCombos();initAdvancedRewards();initDocuments();initCharges(s=>{settings=s;fillDeliveryRules(s);});initControls(s=>{if(settings){settings.registration_open=s.registration_open;settings.ordering_open=s.ordering_open;settings.loyalty_earning_enabled=s.loyalty_earning_enabled;}});initRewards();initDeliveryRules();initTeam();initPaymentSettings();registerLogout();init();

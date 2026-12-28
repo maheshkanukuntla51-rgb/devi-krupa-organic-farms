@@ -434,3 +434,23 @@
 #tab-combos .card{overflow-wrap:anywhere}
 #tab-combos #stockReport li{margin:.5rem 0}
 @media(max-width:820px){.bundle-columns{grid-template-columns:minmax(0,1fr);gap:0}}
+
+/* Customer review form and private moderation queue. */
+#reviews,#tab-reviews{overflow-wrap:anywhere;scroll-margin-top:80px}
+#reviews summary,#tab-reviews summary{font-weight:700;cursor:pointer}
+#reviews .review-editor,#tab-reviews details,#tab-reviews h3{margin-block:16px}
+#reviews .review-editor,#reviews fieldset{display:grid;min-width:0;gap:14px}
+#reviews fieldset{border:0;padding:0;margin:0}
+#reviews legend{font-weight:700;padding:0 0 10px}
+#reviews :is(select,textarea),#moderationQueue select{width:100%;min-width:0;max-width:100%;font-size:16px}
+#reviews .review-note:empty{display:none}
+#reviews .review-note{color:#275135;background:#eef5e8;padding:12px;border-radius:10px}
+#reviews .form,#reviews .field,#reviews #reviewDraft,#tab-reviews .field{min-width:0;max-width:100%}
+#reviews small,#reviewLog li{line-height:1.6}
+#tab-reviews .moderation-card{background:#fbfaf6;border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+#tab-reviews .moderation-card h3{margin:0}
+#tab-reviews .moderation-card .actions{align-items:end}
+#tab-reviews .review-copy{white-space:pre-wrap;line-height:1.55}
+#reviewLog{padding-inline-start:20px;font-size:.92rem}
+#reviewLog li{margin:6px 0}
+#tab-reviews button,#reviews button{min-height:44px;white-space:normal}

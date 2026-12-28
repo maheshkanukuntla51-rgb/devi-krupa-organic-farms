@@ -1,3 +1,4 @@
+import {loadRatings,bindRatings} from "./product-reviews.js?v=20261228h";
 import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228g";
 let offers=[],comboBasket=[],watches=new Set(),loaded=false;
 const catalogTools=document.querySelector("#catalogTools"),comboGrid=document.querySelector("#comboGrid");
@@ -132,6 +133,8 @@ const wishWords={en:["Save to wishlist","Remove from wishlist","Show saved produ
 function wishLabels(){return wishWords[language]||wishWords.en;}
 function render(){
  if(!root||!catRoot||!loaded)return;
+ reviewPurchases.hidden=!shopSettings.reviews_enabled;
+ reviewPurchases.textContent=localText("Review a purchase","మీ కొనుగోలుపై సమీక్ష రాయండి","खरीद की समीक्षा लिखें");
  const groups=getMenuGroups(catalog.products);
  if(offers.length&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"combos",label:"Combos",te:"కాంబోలు",hi:"कॉम्बो"});
  const wasTab=catRoot.contains(document.activeElement);
@@ -197,6 +200,7 @@ function render(){
   root.innerHTML='<div class="panel no-products"><p>'+esc(message)+'</p><button type="button" class="button small" id="resetSearch">'+esc(wishLabels()[3])+'</button></div>';
   root.querySelector("#resetSearch").onclick=()=>{wishlistOnly=recentOnly=false;selected="all";searchInput.value=searchQuery="";render();searchInput.focus();};
  }
+ if(shopSettings.reviews_public)bindRatings(root,language);
  bindAlerts(root,watches,language);
  hydrateProductPhotos();
  root.querySelectorAll("[data-recent-id]").forEach(card=>{card.addEventListener("click",()=>rememberProduct(card.dataset.recentId),true);card.addEventListener("change",()=>rememberProduct(card.dataset.recentId));});
@@ -338,6 +342,9 @@ const clearRecent=document.createElement("button");clearRecent.type="button";cle
 clearRecent.className="clear-recent";catalogTools.append(clearRecent);
 clearRecent.addEventListener("click",()=>{recent=[];recentOnly=false;recentToggle.focus();try{localStorage.removeItem(recentKey);}catch{}render();});
 updateRecentLabel();
+const reviewPurchases=document.createElement("a");
+reviewPurchases.className="button small outline";reviewPurchases.href="account.html#reviews";reviewPurchases.hidden=true;
+catalogTools.append(reviewPurchases);
 const searchInput=document.querySelector("#productSearch");
 if(searchInput)searchInput.addEventListener("input",event=>{
  searchQuery=event.target.value||"";
@@ -358,6 +365,8 @@ async function init(){
   loaded=true;
   BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
+  // The rating summary must never delay shopping or reset a selected pack.
+  if(settings.reviews_public)void loadRatings().then(()=>bindRatings(root,language)).catch(()=>{});
   if(target){const sel=root.querySelector('[data-size="'+target.id+'"]');if(sel&&[...sel.options].some(x=>x.value===pack.id))sel.value=pack.id;}
   const offer=document.querySelector("#offers .panel p");if(offer&&settings.offer_text)offer.textContent=settings.offer_text;
   const hero=document.querySelector("[data-lang=hero]");if(hero&&settings.tagline&&language==="en")hero.textContent=settings.tagline;

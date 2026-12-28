@@ -454,3 +454,42 @@
 #reviewLog{padding-inline-start:20px;font-size:.92rem}
 #reviewLog li{margin:6px 0}
 #tab-reviews button,#reviews button{min-height:44px;white-space:normal}
+
+/* Private support, shared across the two authenticated portals. */
+#support,#supportPanel{scroll-margin-top:84px;min-width:0;overflow-wrap:anywhere}
+#support summary,.case-settings summary{cursor:pointer;font-weight:700;line-height:1.55}
+#supportPanel [hidden]{display:none!important}
+#supportPanel button,#supportPanel select{min-height:44px;white-space:normal}
+#supportPanel :is(select,input:not([type=checkbox]),textarea){max-width:100%;min-width:0;width:100%;font-size:16px}
+#supportPanel :is(.field,.form){min-width:0;max-width:100%}
+#supportPanel .field.payment-check{flex:initial}
+#supportPanel :is(textarea,select,input,button,summary):focus-visible{outline:3px solid #a36817;outline-offset:3px}
+#supportPanel small{line-height:1.55;font-size:.85rem}
+.case-heading,.case-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:14px 0}
+.case-heading>strong{font-family:Georgia,serif;font-size:1.35rem;color:#19452e}
+.case-settings{border:1px solid #cddfcb;border-radius:12px;padding:14px;background:#f7faf4}
+.case-settings .form,.case-settings details,#supportPanel #ticketForm{margin-top:16px}
+.case-settings ul{padding-left:18px;line-height:1.7;font-size:.87rem}
+.case-notice{padding:12px;background:#edf5e9;color:#204b31;border-radius:9px;line-height:1.5}
+.case-notice:empty{display:none}
+.case-metrics,.case-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.case-metrics button,.case-row{border:1px solid #d4e2d4;background:#fff;color:#244531;font:inherit;border-radius:12px;text-align:left;padding:14px;cursor:pointer}
+.case-metrics button{display:flex;flex-direction:column;gap:3px;background:#f4f7ef;font-size:14px}
+.case-metrics b{font-size:1.6rem;font-family:Georgia,serif}
+.case-metrics [aria-pressed=true]{background:#19462f;color:#fff}
+.case-filters{align-items:end}
+.case-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 0}
+.case-row{display:grid;gap:8px;min-width:0}
+.case-row .case-line{margin:0}
+.case-row:hover,.case-metrics button:hover{border-color:#456949}
+.case-status{display:inline-block;padding:5px 10px;background:#f9ebce;color:#644817;border-radius:18px;font-size:13px;font-weight:700}
+.case-resolved{background:#e3f3df;color:#23592e}
+.case-progress{background:#dfedf1;color:#254e5c}
+.case-waiting{background:#f8e6d9;color:#793921}
+.case-messages{max-height:50vh;overflow:auto;overflow-anchor:none;display:flex;flex-direction:column;gap:12px;margin:14px 0;padding:4px}
+.case-bubble{align-self:start;max-width:88%;padding:14px;border-radius:14px 14px 14px 2px;background:#f6f3ea;font-size:13px;line-height:1.5}
+.case-bubble.case-self{align-self:end;border-radius:14px 14px 2px 14px;background:#e6f2e1}
+.case-bubble p{font-size:16px;white-space:pre-wrap;margin:7px 0}
+.case-bubble small{color:#49654e}
+@media(max-width:850px){.case-metrics,.case-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.case-filters .actions{gap:6px}.case-metrics button{padding:11px}.case-metrics span{line-height:1.35}.case-bubble{max-width:96%}}
+@media(max-width:540px){.case-filters .actions,.case-filters .field:nth-child(3){grid-column:1/-1}.case-filters .actions button{flex:1}.case-heading>strong{font-size:1.15rem}.case-row{padding:12px}.case-messages{max-height:55vh}}

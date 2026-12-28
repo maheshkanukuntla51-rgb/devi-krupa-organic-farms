@@ -34,6 +34,11 @@ function packReady(v,p) {
 }
 function pageMode() {
   if(!shopSettings)return;
+  const support=document.querySelector("#supportLink");
+  if(support){
+   support.classList.toggle("hide",!shopSettings.complaints_enabled&&!shopSettings.feedback_enabled);
+   support.textContent=localText("Complaints & feedback","ఫిర్యాదులు, అభిప్రాయాలు","शिकायतें और सुझाव");
+  }
   const set=(q,t)=>{const el=document.querySelector(q);if(el)el.textContent=t;};
   if(!orderingOpen){
     if(!shopSettings.registration_open){

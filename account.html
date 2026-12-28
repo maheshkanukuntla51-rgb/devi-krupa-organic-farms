@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228h"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228i"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -25,6 +25,7 @@
   <button type="button" class="button secondary hide" id="inboxOlder">Older</button>
  </div></div>
 </details>
+<details class="card hide" id="support"><summary>Complaints &amp; feedback</summary><div id="supportPanel"></div></details>
 <details class="card hide" id="reviews"></details>
 <details class="card hide" id="myWatches">
  <summary>Back-in-stock alerts <span class="tag" id="watchCount"></span></summary>
@@ -69,11 +70,12 @@ const emailReturn=(()=>{
 })();
 </script>
 <script type="module">
+import {startSupport,clearSupport,supportHash,supportSessionChanged} from "./support.js?v=20261228i";
 import {showReviews,clearReviews} from "./customer-reviews.js?v=20261228h";
 import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./customer-rewards.js?v=20261228e";
 import {billHistory} from "./bill-history.js?v=20261228c";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261228c";
-import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261228h";
+import {startInbox,inboxSupport} from "./customer-inbox.js?v=20261228i";
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,showMaintenanceNotice,todayIndia} from "./farm-core.js";
 import {plans,shiftDate,couponLabel} from "./plan-billing.js?v=20261228b";
@@ -277,7 +279,7 @@ async function myWatches(uid,enabled){
  }catch{if(token===watchVersion){root.classList.remove("hide");items.textContent="Alerts could not load. Please refresh.";}}
 }
 async function show(returnKind=""){
- clearReviews();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
+ clearSupport();clearReviews();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
 if(!user){stopCustomerRewards();return;}
@@ -303,7 +305,7 @@ else {
 }
 startInbox(user.id);billHistory(user.id);
 let open=false,subscriptionOpen=false;
-try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;inboxSupport(settings.whatsapp);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
+try{const settings=await readSettings();showMaintenanceNotice(settings);open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;inboxSupport(settings.whatsapp);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
 const last=(orders.data||[]).find(o=>!o.subscription_id&&!o.plan_day&&o.status==="delivered");
 if(last){const button=document.createElement("button");button.type="button";button.className="button secondary";button.id="repeatLast";button.textContent="Repeat last delivered order";$("#ordersIntro").after(button);
 button.addEventListener("click",async()=>{button.disabled=true;try{
@@ -423,12 +425,14 @@ $("#passwordRecoveryRequest").addEventListener("submit",async e=>{
  }finally{setBusy(b,false)}
 });
 window.addEventListener("hashchange",()=>{
+ supportHash();
  if(location.hash==="#reviews"&&!$("#reviews").classList.contains("hide")){
   $("#reviews").open=true;$("#reviews").scrollIntoView({block:"start"});
  }
 });
-supabase.auth.onAuthStateChange(event=>{
- if(event==="SIGNED_OUT"){clearReviews();stopCustomerRewards();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+supabase.auth.onAuthStateChange((event,currentSession)=>{
+ if(event==="SIGNED_IN")supportSessionChanged(currentSession?.user?.id);
+ if(event==="SIGNED_OUT"){clearSupport();clearReviews();stopCustomerRewards();startInbox(null);billHistory(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");

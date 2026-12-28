@@ -115,6 +115,13 @@ const wishlistKey="dko_wishlist_v1";
 let wishlist=new Set();
 try{const saved=JSON.parse(localStorage.getItem(wishlistKey)||"[]");if(Array.isArray(saved))wishlist=new Set(saved.filter(x=>typeof x==="string").slice(0,500));}catch{}
 let wishlistOnly=false;
+const recentKey="dko_recent_products_v1";
+let recent=[];
+try{const saved=JSON.parse(localStorage.getItem(recentKey)||"[]");if(Array.isArray(saved))recent=[...new Set(saved.filter(x=>typeof x==="string"))].slice(0,20);}catch{}
+let recentOnly=false;
+function rememberProduct(id){recent=[id,...recent.filter(x=>x!==id)].slice(0,20);try{localStorage.setItem(recentKey,JSON.stringify(recent));}catch{}updateRecentLabel();}
+function updateRecentLabel(){const b=document.querySelector("#recentToggle");if(b){b.textContent=(recentOnly?"Show all products":"Recently viewed")+" ("+recent.length+")";b.setAttribute("aria-pressed",String(recentOnly));}}
+
 const wishWords={en:["Save to wishlist","Remove from wishlist","Show saved products","Show all products"],te:["ఇష్టాల జాబితాలో చేర్చండి","ఇష్టాల జాబితా నుండి తొలగించండి","సేవ్ చేసిన ఉత్పత్తులు","అన్ని ఉత్పత్తులు"],hi:["पसंद की सूची में जोड़ें","पसंद की सूची से हटाएँ","सहेजे गए उत्पाद","सभी उत्पाद"]};
 function wishLabels(){return wishWords[language]||wishWords.en;}
 function render(){
@@ -129,7 +136,7 @@ function render(){
   selected=b.dataset.filter;
   render();
  }));
- const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id))));
+ const visible=catalog.products.filter(p=>p.active&&matchesMenu(p,selected)&&matchesSearch(p,searchQuery)&&(!wishlistOnly||wishlist.has(String(p.id)))&&(!recentOnly||recent.includes(String(p.id))));
  const wishToggle=document.querySelector("#wishlistToggle");
  if(wishToggle){wishToggle.textContent=wishLabels()[wishlistOnly?3:2]+" ("+wishlist.size+")";wishToggle.setAttribute("aria-pressed",String(wishlistOnly));}
  const sort=document.querySelector("#catalogSort")?.value||"default";
@@ -137,7 +144,9 @@ function render(){
  if(sort==="name")visible.sort((a,b)=>productName(a).localeCompare(productName(b),language));
  if(sort==="price")visible.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return x===y?0:x-y;});
  const readyProducts=new Set(catalog.variants.filter(v=>packReady(v,catalog.products.find(p=>p.id===v.product_id))).map(v=>v.product_id));
- if(orderingOpen&&sort==="default")visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
+ if(orderingOpen&&sort==="default"&&!recentOnly)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
+ if(recentOnly&&sort==="default")visible.sort((a,b)=>recent.indexOf(String(a.id))-recent.indexOf(String(b.id)));
+ updateRecentLabel();
  const count=document.querySelector("#productCount");
  if(count)count.textContent=visible.length+" "+(visible.length===1?"product":"products")+(searchQuery.trim()?" found":"");
  root.innerHTML=visible.map(p=>{
@@ -151,9 +160,10 @@ function render(){
   const preorderNote=/\b(mutton|fish)\b/i.test(p.name_en||"")?'<small style="display:block;margin:8px 0;line-height:1.45;color:#375d41"><strong>Pre-order only (planned)</strong> · Default delivery days: Wednesday and Sunday, subject to owner confirmation. Scheduling is not yet open.</small>':'';
   const countryNote=/^country chicken$/i.test((p.name_en||"").trim())?'<small style="display:block;margin:8px 0;line-height:1.45;color:#375d41">Weight &amp; pricing: 1 kg live chicken typically yields around 750 g after cleaning. A full 1 kg of cleaned and cut country chicken costs more than 1 kg live chicken. Actual yield may vary. Cleaned-weight pack prices are confirmed separately.</small>':'';
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
-  return '<article class="product"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':'')+'</div></article>';
+  return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+esc(w("sizes"))+' for '+esc(productName(p))+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):"From "+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':'')+'</div></article>';
  }).join("")||'<div class="panel" role="status">No products match this filter. Choose another category or clear your search.</div>';
  hydrateProductPhotos();
+ root.querySelectorAll("[data-recent-id]").forEach(card=>{card.addEventListener("click",()=>rememberProduct(card.dataset.recentId),true);card.addEventListener("change",()=>rememberProduct(card.dataset.recentId));});
  root.querySelectorAll("[data-wish]").forEach(button=>button.addEventListener("click",()=>{
   const id=button.dataset.wish;
   if(wishlist.has(id))wishlist.delete(id);else if(wishlist.size<500)wishlist.add(id);else{flash("Wishlist is full.");return;}
@@ -235,7 +245,15 @@ const wishlistToggle=document.createElement("button");
 wishlistToggle.type="button";wishlistToggle.id="wishlistToggle";wishlistToggle.className="button outline small";
 wishlistToggle.textContent=wishLabels()[2];wishlistToggle.setAttribute("aria-pressed","false");
 (root?.parentElement)?.insertBefore(wishlistToggle,root);
-wishlistToggle.addEventListener("click",()=>{wishlistOnly=!wishlistOnly;if(wishlistOnly){selected="all";searchQuery="";const input=document.querySelector("#productSearch");if(input)input.value="";}render();});
+wishlistToggle.addEventListener("click",()=>{wishlistOnly=!wishlistOnly;recentOnly=false;if(wishlistOnly){selected="all";searchQuery="";const input=document.querySelector("#productSearch");if(input)input.value="";}render();});
+const recentToggle=document.createElement("button");
+recentToggle.type="button";recentToggle.id="recentToggle";recentToggle.className="button outline small";
+(root?.parentElement)?.insertBefore(recentToggle,root);
+recentToggle.addEventListener("click",()=>{recentOnly=!recentOnly;wishlistOnly=false;if(recentOnly){selected="all";searchQuery="";const input=document.querySelector("#productSearch");if(input)input.value="";}render();});
+const clearRecent=document.createElement("button");clearRecent.type="button";clearRecent.className="button outline small";clearRecent.textContent="Clear browsing history";
+(root?.parentElement)?.insertBefore(clearRecent,root);
+clearRecent.addEventListener("click",()=>{recent=[];try{localStorage.removeItem(recentKey);}catch{}render();});
+updateRecentLabel();
 const searchInput=document.querySelector("#productSearch");
 if(searchInput)searchInput.addEventListener("input",event=>{
  searchQuery=event.target.value||"";

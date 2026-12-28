@@ -133,3 +133,13 @@ for(const [step,n] of [[1,7],[1,30],[2,15],[7,5],[7,13]]){
  assert.deepEqual(preview(true).picked.map(x=>x.day),[1+step]);
 }
 console.log('PASS vacation credit allocation to the last paise for daily, alternate-day and weekly plans');
+
+const {extraMilkSlots}=await import('../plan-billing.js');
+const milkPrefs={delivery_slots:['6:00 AM - 9:00 AM'],delivery_slot_minutes:60,extra_milk_notice_minutes:30};
+const morning=Date.parse('2030-01-01T05:30:00+05:30');
+assert.equal(extraMilkSlots(milkPrefs,'2030-01-01',morning-1).length,3);
+assert.equal(extraMilkSlots(milkPrefs,'2030-01-01',morning).length,2);
+assert.equal(extraMilkSlots(milkPrefs,'2030-01-02',morning).length,3);
+assert.equal(extraMilkSlots(milkPrefs,'2030-01-03',morning).length,0);
+assert.equal(extraMilkSlots({...milkPrefs,extra_milk_notice_minutes:420},'2030-01-02',Date.parse('2030-01-01T23:30:00+05:30')).length,2);
+console.log('PASS extra milk lead time, exact cutoff, two-day horizon and midnight in India');

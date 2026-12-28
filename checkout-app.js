@@ -1,13 +1,22 @@
+import {milkPicker,milkOpen,milkNote,milkTitle} from "./extra-milk.js?v=20261229e";
 import {milkCount,explainDeposit} from "./bottles.js?v=20261229b";
 import {terms,familyPath,familyName,getFamily,deliveryCalendar,text} from "./family.js?v=20261228q";
 import {campaignCards,syncOfferSelection} from "./offer-display.js?v=20261228k";
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
-import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261228q";
+import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,extraMilkSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261229e";
 import {comboKey,readCombos,loadSaleData,checkCombo,checkStock} from "./combo-shop.js?v=20261228n";
 let comboRaw=null,comboLines=[],comboItems=[],stockLines=[],checkoutCatalog;
 const source=new URLSearchParams(location.search);
+const extraMilk=source.has("milk"),availableSlots=(prefs,day)=>extraMilk?extraMilkSlots(prefs,day):upcomingSlots(prefs,day);
+let milkChoice=null;
+function milkReviewText(){
+ $("#sourceNote").setAttribute("data-no-translate","");
+ $("#sourceNote").textContent=milkNote();
+ $("#editBasket").href="checkout.html?milk=1";
+ $("#editBasket").textContent=text("Change milk request","పాల ఆర్డర్ మార్చండి","दूध का अनुरोध बदलें");
+}
 let creditPaise=0,applied=0,itemsPaise=0,feePaise=0,earliest="",selectedPlan="once",interval=1;
 let extras={handling:0,surge:0,donation:0},deliveryPaise=0;
 let rewardPaise=0,reward={used:0,earned:0},coupons=[],coupon=null,couponPaise=0,couponError=false;
@@ -133,9 +142,10 @@ function showBill(){
    slot.replaceChildren();
    $("#slotNote").textContent="Free morning delivery · "+morningWindow(settings)+" IST on every scheduled day.";
   }else{
-   const prior=slot.value,choices=upcomingSlots(settings,date.value);
+   const prior=slot.value,choices=availableSlots(settings,date.value);
    slot.innerHTML='<option value="">Choose a delivery slot</option>'+choices.map(s=>'<option value="'+esc(s.label)+'">'+esc(s.label)+'</option>').join("");
    if(choices.some(s=>s.label===prior))slot.value=prior;
+   if(!choices.length&&extraMilk)throw Error(text("No slots remain. Choose Change milk request to review other dates.","సమయాలు అందుబాటులో లేవు. మరో తేదీ ఎంచుకోండి.","कोई स्लॉट नहीं बचा। दूसरी तारीख चुनें।"));
    if(!choices.length)throw Error(requiredDate?"No upcoming slots remain on this date. Choose another published date in the catalogue.":"Choose another delivery date.");
   }
   const q=quote(plan,Number($("#planInterval").value),itemsPaise,feePaise,settings,date.value);
@@ -192,10 +202,13 @@ async function load(){
  settings=await readSettings();showMaintenanceNotice(settings);
  if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");
  const a=document.createElement("a");a.href="area.html";a.className="button secondary";a.textContent="Check delivery or join the waiting list";$("#checkoutLoading").append(" ",a);return;}
+ if(extraMilk&&(source.get("milk")!=="1"||["renew","registration","family"].some(key=>source.has(key))||!milkOpen(settings))){
+  block(text("Extra milk requests are paused or this link is invalid.","అదనపు పాల ఆర్డర్లు ప్రస్తుతం అందుబాటులో లేవు.","अतिरिक्त दूध के अनुरोध अभी बंद हैं।"),"./#products","Browse farm products");return;
+ }
  if((settings.one_time_requests_enabled===false&&settings.subscription_requests_enabled===false)||((source.has("renew")||source.has("family"))&&settings.subscription_requests_enabled===false)){
   block("New requests of this type are temporarily paused. Your existing orders, plans and payment records are unchanged.","account.html","My Account");return;
  }
- user=await session();if(!user){const back=source.has("family")?familyDraft():source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
+ user=await session();if(!user){const back=extraMilk?"checkout.html?milk=1":source.has("family")?familyDraft():source.has("registration")?"checkout.html?registration=1":uuid.test(source.get("renew")||"")?"checkout.html?renew="+source.get("renew"):"checkout.html";
  block("Sign in to request an order. No payment will be requested until approval.","account.html?next="+encodeURIComponent(back),"Sign in / create account");return;}
  const profile=await supabase.from("profiles").select("first_name,last_name,phone,address,area,pin_code,maps_url").eq("id",user.id).maybeSingle();
  if(profile.error)throw profile.error;
@@ -213,12 +226,12 @@ async function load(){
  if(balance.error)throw balance.error;
  creditPaise=Math.max(0,Math.round(Number(balance.data?.available_credit||0)*100));
  rewardPaise=Math.max(0,Math.round(Number(balance.data?.available_reward||0)*100));
- try{lines=await sourceLines();}
+ try{lines=extraMilk?[]:await sourceLines();}
  catch(error){
   if(source.has("family")||weeklyRenewal){block(err(error),"./#family",text("Review family boxes","కుటుంబ బుట్టలు చూడండి"));return;}
   throw error;
  }
- if(!family&&!source.has("renew")&&!source.has("registration")){
+ if(!family&&!extraMilk&&!source.has("renew")&&!source.has("registration")){
   comboRaw=localStorage.getItem(comboKey);comboLines=readCombos();
   if(comboLines.length&&settings.one_time_requests_enabled===false){block("Combos require one-time ordering, which is paused.","./#cart","Edit basket");return;}
   if(comboLines.length+lines.length>100)throw Error("Choose up to 100 packs and combos.");
@@ -233,11 +246,20 @@ async function load(){
   $("#specialOffers").classList.add("hide");
   window.addEventListener("farm:language",refreshWeekly);
  }
- if(!lines.length&&!comboLines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
+ if(!extraMilk&&!lines.length&&!comboLines.length){block("Choose products and quantities from the farm catalogue first.","./#products","Browse products");return;}
  const [catalog,methods,offers]=await Promise.all([fetchCatalog(),supabase.rpc("direct_payment_methods"),supabase.rpc("available_order_coupons")]);
  if(methods.error)throw methods.error;
  checkoutCatalog=catalog;
  const bundles=await loadSaleData(catalog,settings);
+ if(extraMilk){
+  if(!methods.data?.upi&&!methods.data?.bank&&!methods.data?.cash){block("Payment methods are currently unavailable.","account.html","My Account");return;}
+  try{milkChoice=await milkPicker(settings,catalog,user.id);}
+  catch(ex){block(err(ex),"account.html","My Account");return;}
+  lines=[milkChoice.line];selectedPlan="once";
+  $("#orderPlan").disabled=true;
+  $("#orderPlan").querySelectorAll("option").forEach(o=>{if(o.value!=="once")o.remove();});
+  milkReviewText();window.addEventListener("farm:language",milkReviewText);
+ }
  comboItems=comboLines.map(row=>checkCombo(catalog,bundles,row));
  stockLines=[...lines,...comboItems.flatMap(row=>row.packs)];
  checkStock(catalog,stockLines);
@@ -258,7 +280,7 @@ async function load(){
   $("#checkoutItems").insertAdjacentHTML("beforeend",'<div class="item"><span><b data-en-label="'+esc(item.label)+'" data-te-label="'+esc(item.labelTe)+'">'+esc(item.label)+'</b> × '+item.line.quantity+'<br><span data-en-label="'+esc(item.detail)+'" data-te-label="'+esc(item.detailTe)+'">'+esc(item.detail)+'</span>'+(item.saving?'<br><span data-ui>Combo savings</span> '+esc(money(item.saving/100)):'')+'</span><strong>'+esc(money(item.total/100))+'</strong></div>');
   lines.push(item.line);
  }
- if(dates.size>1)errors.push("Date-specific products must have the same delivery date. Separate your orders if needed.");requiredDate=dates.size===1?[...dates][0]:null;
+ if(dates.size>1)errors.push("Date-specific products must have the same delivery date. Separate your orders if needed.");requiredDate=milkChoice?.date||(dates.size===1?[...dates][0]:null);
  const fee=settings.delivery_fee==null?null:Number(settings.delivery_fee);if(fee===null||!Number.isFinite(fee)||fee<0||Math.abs(fee*100-Math.round(fee*100))>0.00001)errors.push("Delivery charge is not yet configured.");
  else total=(subtotalPaise+Math.round(fee*100))/100;
  if(total===null||total<=0)errors.push("A payable order total is required.");
@@ -273,7 +295,7 @@ async function load(){
  else {
   itemsPaise=subtotalPaise;feePaise=Math.round(fee*100);
   loadCoupons(family||settings.coupons_enabled===false||comboItems.some(x=>!x.coupon)?{data:[]}:offers);
-  if(requiredDate||comboItems.length){
+  if(!extraMilk&&(requiredDate||comboItems.length)){
    selectedPlan="once";$("#orderPlan").disabled=true;
    $("#sourceNote").textContent=comboItems.length?"Combos are for a single delivery."+(comboItems.some(x=>!x.coupon)?" An extra coupon cannot be used with this combo.":""):"Date-specific items need a one-time order. Choose other products separately for a plan.";
   }
@@ -295,10 +317,11 @@ async function submit(e){
  const plan=$("#orderPlan").value,date=$("#orderDate").value;
  if(!plan||(plan==="once"?settings.one_time_requests_enabled===false:settings.subscription_requests_enabled===false)){
   message("Choose an available order type. New requests of the selected type are paused.","error");return;}
+ if(extraMilk&&(plan!=="once"||date!==milkChoice?.date)){message("Review your extra milk delivery again.","error");return;}
  if(comboItems.length&&plan!=="once"){message("Combos require one-time delivery.","error");return;}
  if(family&&(!terms.includes(plan)||$("#planInterval").value!=="7")){message("Review your weekly plan.","error");return;}
  const slot=plan==="once"?$("#deliverySlot").value:morningWindow(settings);
- if(plan==="once"&&!upcomingSlots(settings,date).some(s=>s.label===slot)){
+ if(plan==="once"&&!availableSlots(settings,date).some(s=>s.label===slot)){
   showBill();message("Choose an upcoming time slot and review your delivery date.","error");return;
  }
  const method=total===0?"plan_credit":$("#orderMethod").value,notes=$("#orderNotes").value.trim();
@@ -311,7 +334,7 @@ async function submit(e){
   " · డెలివరీ "+date+" · "+slot+" IST. ఆర్డర్ పంపాలా? "+(method==="cash"?"డెలివరీ సమయంలో డ్రైవర్‌కు నగదు చెల్లించండి.":"ఇప్పుడు చెల్లింపు జరగదు."):
   "Request "+plans[plan]+" for "+money(total)+(applied?" using "+money(applied/100)+" of your credit":"")+(reward.used?" with "+money(reward.used/100)+" loyalty reward":"")+(coupon?" with coupon "+coupon.code:"")+(extras.donation?" including voluntary contribution "+money(extras.donation/100):"")+" for delivery "+date+" · "+slot+" IST? "+(method==="cash"?"Pay the driver in cash at delivery.":"No payment is made now.");
  const cadence=family?familyName(family)+" · "+(plan==="monthly30"?5:13)+" "+text("weekly deliveries","వారపు డెలివరీలు","साप्ताहिक डिलीवरी")+"\n":"";
- if(!confirm(cadence+question))return;
+ if(!confirm((extraMilk?milkTitle()+" · ":"")+cadence+question))return;
  const args={p_lines:lines,p_delivery_date:date,p_delivery_slot:slot,p_method:method,p_notes:notes||null,p_expected_total:total};
  if(plan!=="once"){
   args.p_lines=lines.map((l,i)=>i?l:{...l,expected_credit:applied/100,expected_reward_used:reward.used/100,expected_reward_earned:reward.earned/100});
@@ -325,13 +348,17 @@ async function submit(e){
  try{
   if(milkCount(checkoutCatalog,stockLines)){
    const fresh=await readSettings();
+   if(extraMilk&&(!milkOpen(fresh)||fresh.extra_milk_limit!==settings.extra_milk_limit||fresh.extra_milk_notice_minutes!==settings.extra_milk_notice_minutes||!extraMilkSlots(fresh,date).some(s=>s.label===slot))){
+    $("#requestConfirm").checked=false;
+    throw Error(text("Extra milk availability changed. Review your request again.","అదనపు పాల లభ్యత మారింది. మీ ఆర్డర్‌ను మళ్లీ పరిశీలించండి.","अतिरिक्त दूध की उपलब्धता बदल गई है। फिर जाँचें।"));
+   }
    if(fresh.bottles_enabled!==settings.bottles_enabled||fresh.bottles_enabled&&fresh.bottle_rate_paise!==settings.bottle_rate_paise){
     $("#requestConfirm").checked=false;
     throw Error("Milk bottle terms changed. Refresh checkout and review them before submitting.");
    }
   }
   const r=plan==="once"?await supabase.rpc("create_direct_order",{p_key:key,...args}):await supabase.rpc("request_prepaid_plan",{p_key:key,...args});if(r.error)throw r.error;if(!uuid.test(String(r.data)))throw Error("Order result could not be confirmed. Check My Account before retrying.");
- try{if(comboRaw!==null&&localStorage.getItem(comboKey)===comboRaw)localStorage.removeItem(comboKey);if(!family&&localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}
+ try{if(comboRaw!==null&&localStorage.getItem(comboKey)===comboRaw)localStorage.removeItem(comboKey);if(!extraMilk&&!family&&localStorage.getItem(KEY)===basketRaw)localStorage.removeItem(KEY);sessionStorage.removeItem(REQUEST_KEY);}catch{}
  location.href="payment.html?order="+encodeURIComponent(r.data);
  }catch(e){message(err(e)+" Review My Account before resubmitting if unsure.","error");}finally{busy=false;setBusy(b,false);$("#orderFields").disabled=false;}
 }

@@ -1,3 +1,4 @@
+import {milkLink} from "./extra-milk.js?v=20261229e";
 import {showFamilies} from "./family.js?v=20261228q";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 import {loadRatings,bindRatings} from "./product-reviews.js?v=20261228h";
@@ -205,6 +206,7 @@ function updateRecentLabel(){clearRecent.hidden=!recent.length;const b=document.
 const wishWords={en:["Save to wishlist","Remove from wishlist","Show saved products","Show all products"],te:["ఇష్టాల జాబితాలో చేర్చండి","ఇష్టాల జాబితా నుండి తొలగించండి","సేవ్ చేసిన ఉత్పత్తులు","అన్ని ఉత్పత్తులు"],hi:["पसंद की सूची में जोड़ें","पसंद की सूची से हटाएँ","सहेजे गए उत्पाद","सभी उत्पाद"]};
 function wishLabels(){return wishWords[language]||wishWords.en;}
 function renderTools(){
+ if(shopSettings)milkLink(document.getElementById("extraMilkLink"),shopSettings);
  wishlistToggle.textContent=wishLabels()[wishlistOnly?3:2]+" ("+wishlist.size+")";wishlistToggle.setAttribute("aria-pressed",String(wishlistOnly));
  const labels=language==="te"?["క్రమం","సాధారణం","పేరు","తక్కువ ధర నుండి ఎక్కువ ధర","ఎక్కువ ధర నుండి తక్కువ ధర","ఇటీవల చూసినవి","అన్ని ఉత్పత్తులు","చరిత్ర తొలగించండి"]:language==="hi"?["क्रम","सामान्य","नाम","कम से अधिक कीमत","अधिक से कम कीमत","हाल में देखे गए","सभी उत्पाद","इतिहास मिटाएँ"]:["Sort","Default","Name A–Z","Price low to high","Price high to low","Recently viewed","Show all products","Clear browsing history"];
  sortLabel.firstChild.textContent=labels[0]+": ";sortControl.setAttribute("aria-label",labels[0]);Array.from(sortControl.options).forEach((o,i)=>o.textContent=labels[i+1]);clearRecent.textContent=labels[7];

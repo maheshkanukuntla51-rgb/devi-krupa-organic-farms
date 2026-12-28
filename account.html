@@ -61,7 +61,7 @@
 
 <div class="card"><h3>Subscription and trial</h3><p class="muted">Orders use manual payments. There are no automatic payments or renewals.</p><p id="planBalance" class="notice hide" role="status"></p><div id="subscriptions"></div></div>
 <section class="card" data-no-translate hidden id="myBottles"></section>
-<div class="card"><div class="actions"><h3>Your current orders</h3><a id="newOrderLink" class="button secondary hide" href="checkout.html">Request an order</a></div><p class="muted" id="ordersIntro">New order requests are closed here.</p><div id="orders"></div></div>
+<div class="card"><div class="actions"><h3>Your current orders</h3><a id="extraMilkLink" class="button small hide" hidden data-no-translate href="checkout.html?milk=1">Need extra milk?</a><a id="newOrderLink" class="button secondary hide" href="checkout.html">Request an order</a></div><p class="muted" id="ordersIntro">New order requests are closed here.</p><div id="orders"></div></div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Mancherial, Telangana · Customer data protected by account permissions</footer>
 <script>
 // Remember only the kind of return before the Auth client processes the fragment.
@@ -78,6 +78,8 @@ const emailReturn=(()=>{
 </script>
 <script type="module">
 import {startSupport,clearSupport,supportHash,supportSessionChanged} from "./support.js?v=20261228l";
+import {milkLink} from "./extra-milk.js?v=20261229e";
+let milkPrefs=null;
 import {clearBottles,customerBottles} from "./bottles.js?v=20261229b";
 import {showReviews,clearReviews} from "./customer-reviews.js?v=20261228l";
 import {campaignCards,special} from "./offer-display.js?v=20261228k";
@@ -111,7 +113,7 @@ function signupIssue(e){
  }
  return err(e);
 }
-function goNext(){if(["area.html","register.html","checkout.html","checkout.html?registration=1"].includes(next)||/^checkout\.html\?family=[0-9a-f-]{36}&rev=[0-9a-f-]{36}&term=(monthly30|quarterly90)$/i.test(next||"")||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^invoice\.html\?(?:invoice|receipt)=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
+function goNext(){if(["area.html","register.html","checkout.html","checkout.html?milk=1","checkout.html?registration=1"].includes(next)||/^checkout\.html\?family=[0-9a-f-]{36}&rev=[0-9a-f-]{36}&term=(monthly30|quarterly90)$/i.test(next||"")||/^checkout\.html\?renew=[0-9a-f-]{36}$/i.test(next||"")||/^invoice\.html\?(?:invoice|receipt)=[0-9a-f-]{36}$/i.test(next||"")||/^payment\.html\?order=[0-9a-f-]{36}$/i.test(next||""))location.href=next;}
 
 let recoveringPassword=false;
 function emailError(e){
@@ -257,6 +259,7 @@ function attachVacation(form,s,balance){
 }
 let currentOffers=[];
 window.addEventListener("farm:language",()=>{
+ if(milkPrefs)milkLink($("#extraMilkLink"),milkPrefs);
  for(const f of document.querySelectorAll("[data-pause]"))f.dispatchEvent(new Event("vacation-language"));
  const div=$("#accountCampaigns");if(div)div.innerHTML=campaignCards(currentOffers);
 });
@@ -344,7 +347,7 @@ async function myWatches(uid,enabled){
  }catch{if(token===watchVersion){root.classList.remove("hide");items.textContent="Alerts could not load. Please refresh.";}}
 }
 async function show(returnKind=""){
-clearBottles();
+clearBottles();milkPrefs=null;$("#extraMilkLink").hidden=true;$("#extraMilkLink").classList.add("hide");
  clearSupport();clearReviews();clearOccasions();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
@@ -364,15 +367,15 @@ if(pick){
 profilePicker??=pointPicker($("#accountPick"),fields.pin_code,fields.maps_url,fields.area);
 void showWaiting(user.id).catch(()=>{});
 if(fields.pin_code.value)void profilePicker.check(false);
-const [orders,subs,balance]=await Promise.all([supabase.from("orders").select("id,subscription_id,plan_day,created_at,status,total_amount,coupon_code,coupon_discount,combo_discount,payment_status,payment_method,delivery_date,delivery_slot,delivery_failure_reason,delivery_updated_at,delivered_at,delivery_proof_path").eq("user_id",user.id).or("plan_day.is.null,plan_day.eq.1").order("created_at",{ascending:false}).limit(15),supabase.from("plan_progress").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);
+const [orders,subs,balance]=await Promise.all([supabase.from("orders").select("id,subscription_id,plan_day,extra_milk_units,created_at,status,total_amount,coupon_code,coupon_discount,combo_discount,payment_status,payment_method,delivery_date,delivery_slot,delivery_failure_reason,delivery_updated_at,delivered_at,delivery_proof_path").eq("user_id",user.id).or("plan_day.is.null,plan_day.eq.1").order("created_at",{ascending:false}).limit(15),supabase.from("plan_progress").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(20),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);
 if(orders.error)$("#orders").textContent="Unable to load your orders. Please refresh.";
 else {
- $("#orders").innerHTML=(orders.data||[]).map(o=>'<div class="delivery-account" id="record-'+esc(o.id)+'"><div class="actions"><span class="tag">'+esc(o.plan_day&&subs.data?.find(s=>s.id===o.subscription_id)?.skipped_days?.includes(1)?"First visit skipped · credited":o.status.replaceAll("_"," "))+'</span><strong>'+esc(money(o.total_amount))+'</strong></div><p class="muted sm">'+(o.plan_day?"Plan bill and first delivery ":"Order ")+esc(o.id.slice(0,8))+' · '+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p><p>Payment: '+esc(o.payment_method==="cash"?cashText(o):o.payment_status.replaceAll("_"," "))+'</p>'+(Number(o.combo_discount)>0?'<p>Combo savings · −'+esc(money(o.combo_discount))+'</p>':'')+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p>Delivered '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+orderLinks(o)+(isStoreHost()&&('manual_upi'===o.payment_method||'bank_transfer'===o.payment_method||'plan_credit'===o.payment_method||'cash'===o.payment_method)?'<a class="button secondary" href="payment.html?order='+encodeURIComponent(o.id)+'">View order & payment</a>':"")+(o.status==="delivered"&&o.delivery_proof_path?'<button class="button secondary" data-my-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>').join("")||'<p class="muted">No orders yet.</p>';
+ $("#orders").innerHTML=(orders.data||[]).map(o=>'<div class="delivery-account" id="record-'+esc(o.id)+'"><div class="actions">'+(o.extra_milk_units>0?'<span class="tag" data-en-label="Extra milk" data-te-label="అదనపు పాలు">Extra milk</span>':'')+'<span class="tag">'+esc(o.plan_day&&subs.data?.find(s=>s.id===o.subscription_id)?.skipped_days?.includes(1)?"First visit skipped · credited":o.status.replaceAll("_"," "))+'</span><strong>'+esc(money(o.total_amount))+'</strong></div><p class="muted sm">'+(o.plan_day?"Plan bill and first delivery ":"Order ")+esc(o.id.slice(0,8))+' · '+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p><p>Payment: '+esc(o.payment_method==="cash"?cashText(o):o.payment_status.replaceAll("_"," "))+'</p>'+(Number(o.combo_discount)>0?'<p>Combo savings · −'+esc(money(o.combo_discount))+'</p>':'')+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':"")+(o.delivered_at?'<p>Delivered '+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':"")+orderLinks(o)+(isStoreHost()&&('manual_upi'===o.payment_method||'bank_transfer'===o.payment_method||'plan_credit'===o.payment_method||'cash'===o.payment_method)?'<a class="button secondary" href="payment.html?order='+encodeURIComponent(o.id)+'">View order & payment</a>':"")+(o.status==="delivered"&&o.delivery_proof_path?'<button class="button secondary" data-my-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':"")+'</div>').join("")||'<p class="muted">No orders yet.</p>';
  $("#orders").querySelectorAll("[data-my-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.myProof)}catch(e){message(err(e),"error")}}));
 }
 closeChat?.();startInbox(user.id);billHistory(user.id);
 let open=false,subscriptionOpen=false,resumeAllowed=false;
-try{const settings=await readSettings();showMaintenanceNotice(settings);resumeAllowed=settings.vacation_resume_enabled===true;open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;closeChat=mountWhatsApp($("#farmChat"),settings,readSettings);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
+try{const settings=await readSettings();showMaintenanceNotice(settings);milkPrefs=settings;milkLink($("#extraMilkLink"),settings);resumeAllowed=settings.vacation_resume_enabled===true;open=storeIsOpen(settings)&&(settings.one_time_requests_enabled!==false||settings.subscription_requests_enabled!==false);subscriptionOpen=storeIsOpen(settings)&&settings.subscription_requests_enabled!==false;closeChat=mountWhatsApp($("#farmChat"),settings,readSettings);if(settings.support_revision)void startSupport(user.id);if(settings.review_revision)void showReviews(user.id);if(settings.catalogue_revision)void myWatches(user.id,settings.stock_alerts_enabled);void showOffers(settings,balance).catch(()=>{});if(storeIsOpen(settings)||!settings.registration_open){document.querySelectorAll('a[href="register.html"]').forEach(a=>a.classList.add("hide"));}$("#newOrderLink").classList.toggle("hide",!open);if(storeIsOpen(settings)&&settings.one_time_requests_enabled!==false&&!orders.error){
 const last=(orders.data||[]).find(o=>!o.subscription_id&&!o.plan_day&&o.status==="delivered");
 if(last){const button=document.createElement("button");button.type="button";button.className="button secondary";button.id="repeatLast";button.textContent="Repeat last delivered order";$("#ordersIntro").after(button);
 button.addEventListener("click",async()=>{button.disabled=true;try{

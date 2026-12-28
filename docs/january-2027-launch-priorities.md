@@ -4,6 +4,8 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Emergency extra milk has a separate one-time checkout with per-customer limits, notice periods and owner approval. Leave it off until milk rates, stock, dispatch times and payment methods are configured.
+
 - The GitHub Pages preview includes Family Essentials, product disclosures and labels, bottle deposits and Fresh Harvest. Database tests used isolated customer and payment fixtures. No real deposits or orders were created.
 - The vacation preview and early-return control are covered by the schedule, credit and mobile tests. Verify the deployed switch before enabling it.
 - No eligible pack was ready for ordering when checked. Configure actual prices, availability and inventory. No payment method was enabled, and no delivery staff account was assigned. Confirm the required licence records and complete the hosting, security and recovery checks before business launch.
@@ -17,7 +19,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Keep ordering closed until owner approval and all critical checks pass.
 
 ## P1 — finish early where safe
-- Emergency extra milk, suppliers, purchases and expiry and wastage management.
+- Suppliers, purchases and expiry and wastage management.
 - Keep incomplete optional features disabled.
 
 ## P2 — remaining upgrades, no scope removed

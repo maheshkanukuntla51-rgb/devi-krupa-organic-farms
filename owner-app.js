@@ -7,7 +7,7 @@ import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
-import {initControls,refreshControls} from "./owner-controls.js?v=20261229d";
+import {initControls,refreshControls} from "./owner-controls.js?v=20261229e";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261228c";
 import {orderLinks} from "./billing.js?v=20261228c";
@@ -228,6 +228,29 @@ async function saveProduct(e){
  }finally{setBusy(btn,false);}
 }
 async function deactivate(){if(!selected||!confirm("Hide this product from the public catalogue?"))return;const r=await supabase.from("products").update({active:false,availability:false}).eq("id",selected);if(r.error)message(err(r.error),"error");else{await loadCatalog();message("Product deactivated.");}}
+function milkControls(s){
+ const fields=S("extraMilkFields"),out=S("extraMilkStatus");
+ if(typeof s.extra_milk_enabled!=="boolean"){fields.disabled=true;out.textContent="Extra milk settings unavailable. Refresh to retry.";return;}
+ const ready=s.ordering_open&&s.one_time_requests_enabled;
+ fields.disabled=false;
+ S("extraMilkEnabled").checked=s.extra_milk_enabled;
+ S("extraMilkLimit").value=s.extra_milk_limit;
+ S("extraMilkNotice").value=s.extra_milk_notice_minutes;
+ out.textContent=s.extra_milk_enabled?(ready?"Enabled for available packs and eligible slots on the production store.":"Enabled. Requests remain closed until one-time ordering opens."):"Extra milk requests are off.";
+ S("extraMilkSettingsForm").onsubmit=async e=>{
+  e.preventDefault();if(fields.disabled)return;
+  const patch={extra_milk_enabled:S("extraMilkEnabled").checked,extra_milk_limit:S("extraMilkLimit").valueAsNumber,extra_milk_notice_minutes:S("extraMilkNotice").valueAsNumber};
+  if(!confirm(patch.extra_milk_enabled?"Allow extra milk requests up to "+patch.extra_milk_limit+" packs per customer per day with "+patch.extra_milk_notice_minutes+" minutes’ notice?":"Pause extra milk requests? Existing orders will be preserved."))return;
+  fields.disabled=true;
+  try{
+   const r=await supabase.from("settings").update(patch).eq("id",1)
+    .eq("extra_milk_enabled",s.extra_milk_enabled).eq("extra_milk_limit",s.extra_milk_limit)
+    .eq("extra_milk_notice_minutes",s.extra_milk_notice_minutes).select("extra_milk_enabled,extra_milk_limit,extra_milk_notice_minutes").maybeSingle();
+   if(r.error||!r.data||Object.keys(patch).some(key=>r.data[key]!==patch[key]))throw Error("Settings changed");
+   Object.assign(s,patch);milkControls(s);out.textContent="Saved. "+out.textContent;
+  }catch{out.textContent="Save could not be confirmed. Refresh Owner Desk before trying again.";}
+ };
+}
 function vacationControls(s){
  const button=S("allowResume"),status=S("resumeStatus");
  if(typeof s.vacation_resume_enabled!=="boolean"){
@@ -248,7 +271,7 @@ function vacationControls(s){
   }catch{status.textContent="Refresh Owner Desk to check the latest setting before trying again.";}
  };
 }
-function formSettings(s){vacationControls(s);formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
+function formSettings(s){milkControls(s);vacationControls(s);formMilkTest(s);S("tagline").value=s.tagline||"";S("phone").value=s.phone||"";S("businessEmail").value=s.email||"";S("target").value=s.registration_target||50;S("offerText").value=s.offer_text||"";updateStoreStatus(s.ordering_open);S("yearPrice").value=s.annual_price??"";S("monthDiscount").value=s.monthly_discount_pct??0;S("quarterDiscount").value=s.quarterly_discount_pct??0;S("registrationOpen").checked=!!s.registration_open;S("reconfirmationOpen").checked=!!s.launch_announced;}
 
 const LOGO_BUCKET="product-images";
 const LOGO_PREFIX="https://vtvephfhepofkqvvsjwz.supabase.co/storage/v1/object/public/product-images/branding/";
@@ -744,7 +767,8 @@ function drawCashHandover(){
 function renderOrders(){
  const query=val("orderSearch").toLowerCase(),status=val("orderStatus"),date=val("orderDate");
  const getUser=id=>orderProfiles.find(p=>p.id===id);
- const visible=orders.filter(o=>(!status||status==="all"||o.status===status)&&(!date||o.delivery_date===date)&&(!query||[o.id,o.area,o.pin_code,o.delivery_address,personName(getUser(o.user_id)),getUser(o.user_id)?.phone,personName(getUser(o.driver_id))].filter(Boolean).join(" ").toLowerCase().includes(query)));
+ S("milkPending").textContent=orders.filter(o=>o.extra_milk_units>0&&o.status==="pending_review").length+" awaiting review";
+ const visible=orders.filter(o=>(!S("milkOrdersOnly").checked||o.extra_milk_units>0)&&(!status||status==="all"||o.status===status)&&(!date||o.delivery_date===date)&&(!query||[o.id,o.area,o.pin_code,o.delivery_address,personName(getUser(o.user_id)),getUser(o.user_id)?.phone,personName(getUser(o.driver_id))].filter(Boolean).join(" ").toLowerCase().includes(query)));
  const stats=[["Ready / retry",orders.filter(o=>!creditedVisit(o)&&assignmentStates.includes(o.status)&&o.status!=="assigned"&&(["verified","paid_cash"].includes(o.payment_status)||cashDue(o))&&(!o.subscription_id||["scheduled","active"].includes(planMap.get(o.subscription_id)?.phase))).length],["Assigned",orders.filter(o=>!creditedVisit(o)&&o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length]];
  S("orderMetrics").innerHTML=stats.map(([t,n])=>'<div class="stat"><span>'+esc(t)+'</span><b>'+n+'</b></div>').join("");
  S("orderCount").textContent=visible.length+" of "+orders.length+" orders";
@@ -760,12 +784,12 @@ function renderOrders(){
  const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+(included?"":" · "+esc(money(l.line_total)))+'</p>').join("");
  const receipts=pay.map(x=>'<div class="payment-receipt-entry"><p><b>'+esc(money(x.amount))+'</b> · '+esc(x.status==="unverified"?"Awaiting review":deliveryStatus(x.status))+'</p><p class="muted sm">'+(x.method==="cash"?"Cash on delivery":"Ref: "+esc(x.reference||"Not supplied"))+'</p>'+(x.review_note?'<p class="muted sm">'+esc(x.review_note)+'</p>':"")+(x.proof_path?'<button class="button secondary" data-payment-proof="'+esc(x.proof_path)+'">View receipt</button>':"")+'</div>').join("");
  const receiving=issued?'<p class="muted sm">Issued to: '+esc(issued.account_holder)+' · '+esc(issued.method==="manual_upi"?issued.upi_id:(issued.bank_name||"")+" ••••"+String(issued.account_number||"").slice(-4))+'</p>':"";
- return '<tr><td><strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+orderGifts.filter(g=>g.fulfillment_order===o.id).map(g=>'<p class="notice">Free gift: '+esc(g.label)+(g.fulfilled_at?" · handed over":" · reserved")+'</p>').join("")+(Number(o.combo_discount)>0?'<p>Combo savings · −'+esc(money(o.combo_discount))+'</p>':'')+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p>'+[['Handling',o.handling_fee],['Surge',o.surge_fee],['Voluntary contribution',o.donation_amount]].filter(([,v])=>Number(v)>0).map(([label,v])=>'<p class="muted sm">'+label+': '+esc(money(v))+'</p>').join('')+'</td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(cashDue(o)&&o.status==="delivered"?"Cash with driver":deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
+ return '<tr><td>'+(o.extra_milk_units>0?'<p class="tag">Extra milk × '+esc(o.extra_milk_units)+'</p>':'')+'<strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+orderGifts.filter(g=>g.fulfillment_order===o.id).map(g=>'<p class="notice">Free gift: '+esc(g.label)+(g.fulfilled_at?" · handed over":" · reserved")+'</p>').join("")+(Number(o.combo_discount)>0?'<p>Combo savings · −'+esc(money(o.combo_discount))+'</p>':'')+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p>'+[['Handling',o.handling_fee],['Surge',o.surge_fee],['Voluntary contribution',o.donation_amount]].filter(([,v])=>Number(v)>0).map(([label,v])=>'<p class="muted sm">'+label+': '+esc(money(v))+'</p>').join('')+'</td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(cashDue(o)&&o.status==="delivered"?"Cash with driver":deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
  }).join("")+'</tbody></table>':'<p class="muted">'+(orders.length?"No orders match your filters.":"No customer orders yet.")+'</p>';
  const table=S("ordersTable");
  table.querySelectorAll("[data-payment-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("payment-proofs",b.dataset.paymentProof)}catch(e){message(err(e),"error")}}));
  table.querySelectorAll("[data-order-proof]").forEach(b=>b.addEventListener("click",async()=>{try{await downloadPrivate("delivery-proofs",b.dataset.orderProof)}catch(e){message(err(e),"error")}}));
- async function action(b,fn){if(orderBusy)return;orderBusy=true;setBusy(b,true);S("loadOrders").disabled=true;["orderSearch","orderStatus","orderDate"].forEach(id=>S(id).disabled=true);let success=false;try{await fn();success=true;}catch(e){message(err(e),"error");}finally{orderBusy=false;setBusy(b,false);S("loadOrders").disabled=false;["orderSearch","orderStatus","orderDate"].forEach(id=>S(id).disabled=false);}if(success)await loadOrders();}
+ async function action(b,fn){if(orderBusy)return;orderBusy=true;setBusy(b,true);S("loadOrders").disabled=true;["orderSearch","orderStatus","orderDate","milkOrdersOnly"].forEach(id=>S(id).disabled=true);let success=false;try{await fn();success=true;}catch(e){message(err(e),"error");}finally{orderBusy=false;setBusy(b,false);S("loadOrders").disabled=false;["orderSearch","orderStatus","orderDate","milkOrdersOnly"].forEach(id=>S(id).disabled=false);}if(success)await loadOrders();}
  table.querySelectorAll("[data-accept]").forEach(b=>b.addEventListener("click",()=>{const order=orders.find(o=>o.id===b.dataset.accept),creditOnly=order?.payment_method==="plan_credit",cash=order?.payment_method==="cash";if(!confirm(cash?"Approve cash on delivery for "+money(order.total_amount)+"? The driver must collect the full amount at delivery.":creditOnly?"Confirm the schedule and apply the customer’s reserved credit or rewards? No transfer will be requested.":"Confirm the product quantities, price and delivery date. Accept this order and issue the selected payment instructions to the customer?"))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_order",{p_order:b.dataset.accept,p_accept:true});if(r.error)throw r.error;message(cash?"Cash order approved. Assign a driver to collect payment on delivery.":creditOnly?"Plan approved and fully covered. No transfer due.":"Order accepted. Private payment instructions are now available to the customer.");});}));
  table.querySelectorAll("[data-reject-order]").forEach(b=>b.addEventListener("click",()=>{if(!confirm("Reject this pending order? No payment instructions will be issued."))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_order",{p_order:b.dataset.rejectOrder,p_accept:false});if(r.error)throw r.error;message("Order rejected.");});}));
  table.querySelectorAll("[data-verify]").forEach(b=>b.addEventListener("click",()=>{const p=orderPayments.find(x=>x.id===b.dataset.verify);if(!p)return;if(!confirm("Have you independently confirmed the actual bank/UPI credit of "+money(p.amount)+" for reference "+p.reference+"? A screenshot alone is not proof of settlement."))return;return action(b,async()=>{const r=await supabase.rpc("review_direct_payment",{p_payment:p.id,p_approve:true,p_note:null});if(r.error)throw r.error;message("Payment verified; order is ready for delivery assignment.");});}));
@@ -775,7 +799,7 @@ function renderOrders(){
 async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
  void refreshDocumentAlert();
  void startSupport(user.id,true);
- if(["#whatsapp","#settings","#vacation"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
+ if(["#whatsapp","#settings","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();
  if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();
  if(location.hash==="#harvest")document.querySelector('[data-tab="harvest"]').click();
@@ -838,7 +862,7 @@ S("removeDailyVideo").addEventListener("click",removeDailyVideo);
 S("loadRegistrations").addEventListener("click",loadRegistrations);
 S("exportRegistrations").addEventListener("click",exportCSV);
 S("loadOrders").addEventListener("click",loadOrders);
-for(const id of ["orderSearch","orderStatus","orderDate"])S(id).addEventListener(id==="orderSearch"?"input":"change",()=>{if(!orderBusy)renderOrders();});
+for(const id of ["orderSearch","orderStatus","orderDate","milkOrdersOnly"])S(id).addEventListener(id==="orderSearch"?"input":"change",()=>{if(!orderBusy)renderOrders();});
 initLaunch((id,snapshot)=>{
  catalog=snapshot;
  S("productSearchOwner").value="";

@@ -183,3 +183,11 @@ Open [Vacation mode](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic
 In the production customer account, open a verified plan and choose Vacation mode. Review the first and last dates, affected scheduled deliveries, estimated credit and next delivery. Only future dates in India are eligible. Skipping keeps the original end date and credits the unused delivery value toward future plans. The account balance after confirmation is authoritative.
 
 If enabled, choose Resume skipped deliveries and review the dates and credit required. Resuming removes the corresponding credit from the available balance. If the balance would become negative, the schedule has changed or the dates are ineligible, the entire change is rejected. No automatic payment is made.
+
+## Emergency extra milk
+
+In [Owner Desk settings](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html?launch=owner#extra-milk), set a per-customer pack limit and minimum notice. The feature starts off with a proposed two packs per delivery day and 30 minutes of notice. It also requires open one-time ordering on the production store, an enabled payment method, regular delivery windows and available milk. Keep the catalogue names **Cow Milk** and **Buffalo Milk** for eligible products.
+
+Customers choose **Need extra milk?** in the farm menu or My Account. They select one pack size, quantity and delivery day, then review available slots, usual charges, any separate bottle deposit and the total. Only the rest of today and tomorrow in India are eligible. The slot must start later than the notice period. Extra milk never modifies the regular basket, family plan or prepaid subscription.
+
+Use **Orders → Extra milk only** to check pending requests. Approve a request before its slot starts. If fulfilment is impossible, reject it to release reserved stock and the extra milk allowance. The customer still needs approval before any payment. The normal delivery and payment workflows apply. A request does not guarantee same-day delivery.

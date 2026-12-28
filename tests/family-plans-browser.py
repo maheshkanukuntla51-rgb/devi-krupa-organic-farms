@@ -11,12 +11,17 @@ base=f'http://127.0.0.1:{server.server_address[1]}/'
 stub=r"""
 export const createClient=()=>{
  const role=localStorage.role||'customer',user={id:role,email:role+'@example.test'};
- const conf=()=>({id:1,vacation_resume_enabled:!!localStorage.allowResume,bottles_enabled:!!localStorage.bottles,bottle_rate_paise:Number(localStorage.rate||0),ordering_open:!localStorage.closed,family_essentials_enabled:!!localStorage.master,registration_open:true,
+ const conf=()=>({id:1,extra_milk_enabled:false,extra_milk_limit:2,extra_milk_notice_minutes:30,...JSON.parse(localStorage.urgent||"{}"),one_time_requests_enabled:!localStorage.noSingles,
+ vacation_resume_enabled:!!localStorage.allowResume,bottles_enabled:!!localStorage.bottles,bottle_rate_paise:Number(localStorage.rate||0),ordering_open:!localStorage.closed,family_essentials_enabled:!!localStorage.master,registration_open:true,
  catalogue_revision:'R',combos_enabled:false,monthly_discount_pct:10,quarterly_discount_pct:15,
  delivery_fee:5,delivery_slots:['6:00 AM - 9:00 AM'],delivery_slot_minutes:60,plan_delivery_start:'06:00',plan_delivery_end:'09:00'});
  const ids=[1,2,3].map(i=>'00000000-0000-4000-8000-00000000000'+i);
  const products=['Cow Milk','Curd','Eggs'].map((name_en,i)=>({id:i+1,name_en,name_te:['పాలు','పెరుగు','గుడ్లు'][i],active:true,category_id:1,availability:true}));
  const variants=ids.map((id,i)=>({id,product_id:i+1,available:true,price:[50,30,40][i],size:['1000 ml','500 g','6 pcs'][i]}));
+ if(localStorage.buffalo){
+  products.push({id:4,name_en:'Buffalo Milk',name_te:'గేదె పాలు',active:true,category_id:2,availability:true});
+  variants.push({id:'00000000-0000-4000-8000-000000000004',product_id:4,available:true,price:70,size:'1 L'});
+ }
  const boxes=()=>JSON.parse(localStorage.boxes||'[]');
  const profile={id:user.id,first_name:'Sample',last_name:'Buyer',phone:'9000000000',address:'Farm road',pin_code:'504208',area:'East'};
  const log=()=>JSON.parse(localStorage.log||'[]');
@@ -25,14 +30,16 @@ export const createClient=()=>{
  const prior={id:ids[2],user_id:role,invoice_id:ids[0],start_date:"2030-01-01",end_date:"2030-01-30",price:765,payment_status:'verified',interval_days:7,deliveries:5,plan:'monthly30',family_id:boxes()[0]?.id,family_label:"Breakfast box",family_telugu:"అల్పాహార బుట్ట",phase:'scheduled',skipped_days:JSON.parse(localStorage.skipDays||"[]"),applied_credit:0,credited_deliveries:0,earned_credit:0,delivered_count:0};
  return {auth:{getUser:async()=>({data:{user:role==='guest'?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({plan_balances:[{user_id:user.id,available_credit:localStorage.spent?0:prior.skipped_days.length*153,available_reward:0}],daily_harvest:[JSON.parse(localStorage.harvest||'{"id":1,"enabled":false,"revision":"first","harvest_day":"","product_ids":[]}')],bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
+  const data=({orders:JSON.parse(localStorage.fixtureOrders||'[]'),plan_balances:[{user_id:user.id,available_credit:localStorage.spent?0:prior.skipped_days.length*153,available_reward:0}],daily_harvest:[JSON.parse(localStorage.harvest||'{"id":1,"enabled":false,"revision":"first","harvest_day":"","product_ids":[]}')],bottle_register:[register()],bottle_movements:log(),settings:[conf()],profiles:[profile],user_roles:[{role,user_id:role}],products,variants,plan_progress:localStorage.renew?[prior]:[],family_bundles:boxes().filter(b=>role==='owner'||(b.enabled&&localStorage.master))})[table]||[];
   let add,patch;
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},
    update(v){patch=v;return o},insert(v){add=v;return o},
    maybeSingle(){
     if(add||patch){
      if(role!=='owner')throw Error('owner only');
-     if(table==='settings'&&o.data.length&&'vacation_resume_enabled' in patch){
+     if(table==='settings'&&o.data.length&&'extra_milk_enabled' in patch){
+      localStorage.urgent=JSON.stringify(patch);o.data=[conf()];
+     }else if(table==='settings'&&o.data.length&&'vacation_resume_enabled' in patch){
       localStorage.allowResume=patch.vacation_resume_enabled?"1":"";
       o.data=[conf()];
      }else if(table==='daily_harvest'&&o.data.length){
@@ -75,6 +82,7 @@ export const createClient=()=>{
   if(k==='delivery_check')return {data:'covered'};
   if(k==='direct_payment_methods')return {data:{cash:true,upi:true}};
   if(k==='request_prepaid_plan'){localStorage.submitted=JSON.stringify(a);return {error:{message:"Fixture only"}}}
+  if(k==='create_direct_order'&&a.p_lines[0]?.extra_milk){localStorage.extraSent=JSON.stringify(a);return {error:{message:"Fixture only"}}}
   if(k==='create_direct_order')throw Error('unexpected single order');
   return {data:[]}
  }};
@@ -202,6 +210,62 @@ with sync_playwright() as pw:
   role('owner');go('owner.html#family');q('[data-family-pause]').click();has('#familySaved','paused')
   role('customer');go(link);has('#checkoutLoading','paused')
   go('owner.html#family');has('#loading','Restricted access');assert not q('#familyEditor').is_visible()
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate("delete localStorage.renew; delete localStorage.spent")
+  go('index.html');has('#productCount','3 products');assert q('#extraMilkLink').is_hidden()
+  go('checkout.html?milk=1');has('#checkoutLoading','paused')
+  role('owner');go('owner.html#extra-milk');has('#extraMilkStatus','off')
+  q('#extraMilkEnabled').check();q('#extraMilkLimit').fill("3");q('#extraMilkNotice').fill("45")
+  q('#extraMilkSettingsForm button').click();has('#extraMilkStatus','Saved.');fits()
+  role('guest');go('index.html?lang=te');has('#extraMilkLink','అదనంగా')
+  q('#extraMilkLink').click();q('#checkoutLoading a').first.wait_for()
+  assert 'milk%3D1' in q('#checkoutLoading a').first.get_attribute('href')
+  role('customer');go('account.html?lang=en')
+  q('#extraMilkLink').click();q('#milkPicker').wait_for()
+  assert q('#milkPack option').count()==1
+  assert 'Cow Milk' in q('#milkPack option').inner_text()
+  assert q('#milkUnits').get_attribute("max")=='3'
+  has('#milkPolicy','45 minutes')
+  q('#milkDay').select_option(index=q('#milkDay option').count()-1)
+  target=q('#milkDay').input_value()
+  q('#milkUnits').fill("4");assert q('#milkReview').is_disabled()
+  q('#milkUnits').fill("2");has('#milkSubtotal','₹100')
+  q('#language').select_option('te');has('#milkIntro','అదనపు పాలు');fits()
+  q('#language').select_option('en')
+  q('#milkReview').click();has('#finalBill','₹105');has('#bottleTerms','₹25 per delivery')
+  assert q('#orderPlan').is_disabled() and q('#orderPlan').input_value()=='once'
+  assert q('#orderDate').input_value()==target and not q('#orderDate').is_editable()
+  assert q('#orderPlan option').count()==1 and q('#deliverySlot option').count()==4
+  q('#deliverySlot').select_option(index=1);q('#orderMethod').select_option('cash')
+  q('#requestConfirm').check();q('#submitOrder').click()
+  page.wait_for_function('!!localStorage.extraSent')
+  sent=page.evaluate('JSON.parse(localStorage.extraSent)')
+  assert sent['p_method']=='cash' and sent['p_delivery_date']==target and sent['p_expected_total']==105
+  assert len(sent['p_lines'])==1 and sent['p_lines'][0]['extra_milk'] and sent['p_lines'][0]['quantity']==2
+  assert sent['p_lines'][0]['expected_unit_price']==50 and 'p_interval' not in sent
+  assert page.evaluate('localStorage.dko_order_basket_v1')==basket
+  page.evaluate('localStorage.milk=1;localStorage.buffalo=1');go('checkout.html?milk=1')
+  q('#milkPack').select_option(value='00000000-0000-4000-8000-000000000001');has('#milkBounds','1 pack')
+  assert q('#milkPack option').count()==2
+  q('#milkPack').select_option(value='00000000-0000-4000-8000-000000000004');has('#milkSubtotal','₹70')
+  q('#milkUnits').fill("3");has('#milkSubtotal','₹210')
+  assert q('#milkPhoto').get_attribute("src").endswith("buffalo-milk.webp")
+  q('#language').select_option('te');has('#milkPack','గేదె పాలు');fits()
+  q('#language').select_option('en');page.evaluate('delete localStorage.buffalo')
+  page.evaluate('localStorage.milk=0');go('checkout.html?milk=1&lang=en');has('#checkoutLoading','No extra milk')
+  page.evaluate("localStorage.milk=10;localStorage.noSingles=1");go('checkout.html?milk=1');has('#checkoutLoading','paused')
+  page.evaluate("delete localStorage.noSingles");go('checkout.html?milk=1&registration=1');has('#checkoutLoading','paused')
+  page.evaluate('''day=>localStorage.fixtureOrders=JSON.stringify([2,0].map((packs,i)=>({
+   id:"00000000-0000-4000-8000-00000000000"+(i+1),user_id:"customer",extra_milk_units:packs,created_at:new Date().toISOString(),
+   delivery_date:day,delivery_slot:"6:00 AM - 7:00 AM",payment_method:"cash",payment_status:"unverified",status:"pending_review",total_amount:105,delivery_fee:5,area:"East",pin_code:"504208",delivery_address:"Farm road"
+  })))''',target)
+  go('checkout.html?milk=1');q('#milkDay').select_option(value=target);has('#milkBounds','1 pack')
+  q('#milkUnits').fill('2');assert q('#milkReview').is_disabled()
+  role('owner');go('owner.html#orders');has('#milkPending','1 awaiting review')
+  assert q('#ordersTable tbody tr').count()==2
+  q('#milkOrdersOnly').check();has('#orderCount','1 of 2');has('#ordersTable','Extra milk × 2')
+  assert q('#ordersTable tbody tr').count()==1
+  print('PASS emergency milk controls, pack eligibility, sign-in, paused, stock, term, price, deposit, basket isolation and mobile Telugu')
   assert not errors,errors
   print('PASS vacation preview, early return, spent credit block, bottle register, partial returns, deposit notice and refund history, weekly boxes, templates, private drafts, public switch, stock, pricing, checkout isolation, dates, renewals and access')
  finally:

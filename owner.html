@@ -487,6 +487,23 @@
  </div>
 </div>
 <div id="tab-settings" class="tabpanel hide">
+<section class="card" id="extraMilkSettings">
+ <h2>Emergency extra milk</h2>
+ <p>Let customers request a single delivery of Cow Milk or Buffalo Milk for today or tomorrow. These requests use catalogue stock, normal charges and delivery windows. Review them in Orders before the slot starts.</p>
+ <form id="extraMilkSettingsForm" class="form">
+  <fieldset id="extraMilkFields" class="form control-fields" disabled>
+   <label><input id="extraMilkEnabled" type="checkbox"> Allow extra milk requests</label>
+   <div class="rule-pair">
+    <label class="field">Packs per customer per delivery day<input id="extraMilkLimit" type="number" required min="1" max="1000" step="1" inputmode="numeric"></label>
+    <label class="field">Minimum notice in minutes<input id="extraMilkNotice" type="number" required min="0" max="720" step="1" inputmode="numeric"></label>
+   </div>
+   <p class="muted sm">The limit covers both types of milk combined. Rejected requests release their allowance. Pausing preserves existing requests and subscriptions.</p>
+   <button class="button" type="submit">Save extra milk settings</button>
+  </fieldset>
+  <p id="extraMilkStatus" class="notice" role="status"></p>
+ </form>
+</section>
+
 <section class="card" id="vacationSettings">
  <h2>Vacation mode</h2>
  <p>Customers can skip future verified deliveries and review credit. Early return lets them restore skipped dates within the same plan using available credit. Their delivery dates, pack contents and invoice value stay fixed.</p>
@@ -563,7 +580,7 @@
  </div>
  <div id="dispatchAreas"></div>
 </div>
-<div id="tab-orders" class="tabpanel hide"><div class="card"><h2>Orders and payment verification</h2><p class="notice">Review order requests, issue private payment instructions, inspect customer receipts and verify only after confirming the actual credit in your bank or UPI app.</p><div id="cashHandover" class="hide"></div><div id="orderMetrics" class="grid" aria-live="polite"></div><div class="form cols delivery-tools"><label class="field">Search order ID, customer, area or driver<input id="orderSearch" type="search" placeholder="Search orders…"></label><label class="field">Delivery date<input id="orderDate" type="date"></label><label class="field">Order status<select id="orderStatus"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="accepted">Accepted</option><option value="payment_verified">Payment verified</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="not_delivered">Not delivered</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></label><div class="actions"><button class="button" id="loadOrders">Refresh orders</button></div></div><p id="orderCount" class="muted sm" aria-live="polite"></p><div class="tablewrap" id="ordersTable"></div></div></div>
+<div id="tab-orders" class="tabpanel hide"><div class="card"><h2>Orders and payment verification</h2><p class="notice">Review order requests, issue private payment instructions, inspect customer receipts and verify only after confirming the actual credit in your bank or UPI app.</p><div id="cashHandover" class="hide"></div><div id="orderMetrics" class="grid" aria-live="polite"></div><div class="form cols delivery-tools"><label class="field">Search order ID, customer, area or driver<input id="orderSearch" type="search" placeholder="Search orders…"></label><label class="field">Delivery date<input id="orderDate" type="date"></label><label class="field">Order status<select id="orderStatus"><option value="all">All statuses</option><option value="pending_review">Pending review</option><option value="accepted">Accepted</option><option value="payment_verified">Payment verified</option><option value="assigned">Assigned</option><option value="out_for_delivery">Out for delivery</option><option value="not_delivered">Not delivered</option><option value="delivered">Delivered</option><option value="rejected">Rejected</option></select></label><div class="actions"><button class="button" id="loadOrders">Refresh orders</button></div></div><label class="field payment-check"><input type="checkbox" id="milkOrdersOnly"> Extra milk only <span class="tag" id="milkPending"></span></label><p id="orderCount" class="muted sm" aria-live="polite"></p><div class="tablewrap" id="ordersTable"></div></div></div>
 <div id="tab-staff" class="tabpanel hide">
   <div class="team-toolbar">
     <div><h2>Delivery team</h2><p id="teamSummary" role="status">Checking drivers and vehicles…</p></div>
@@ -653,4 +670,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261229d"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>
+<script type="module" src="owner-app.js?v=20261229e"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script></body></html>

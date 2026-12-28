@@ -125,3 +125,12 @@ export function vacationDates(plan,first,last,resume,today){
  }
  return {eligible,picked,credit,next};
 }
+
+// An urgent delivery uses ordinary store windows, with the owner's extra notice.
+export function extraMilkSlots(prefs,day,now=Date.now()){
+ const today=new Date(now+330*60000).toISOString().slice(0,10);
+ if(day!==today&&day!==shiftDate(today,1))return [];
+ const minutes=prefs.extra_milk_notice_minutes;
+ if(!Number.isInteger(minutes)||minutes<0||minutes>720)return [];
+ return upcomingSlots(prefs,day,now+minutes*60000);
+}

@@ -160,3 +160,6 @@ Owner reference: image(10).webp and Packaging-Preview.webp supplied in chat on D
 
 
 **Owner packaging clarification:** No paper pouches for vegetables or meat/fish. Show vegetables in traditional woven bamboo butta baskets with brand tags where suitable. Show raw meat and fish on clean banana leaves or in suitable banana-leaf presentation; actual delivery packaging must meet food-contact hygiene, leakproof containment and cold-chain requirements. Do not depict live chicken as cut meat. Retain kraft pouches and earthen bowls for suitable dry goods, glass packaging for suitable liquids/pickles, original logo, and existing product photos until approved replacements. These are catalogue photography requirements; actual packaging feasibility must be verified before promising it to customers.
+
+
+**Latest owner instruction — overrides previous vegetable/meat photography proposals:** Keep all existing vegetable, meat, chicken (including live chicken) and fish product images exactly unchanged. Exclude these categories from packaging photography replacements, branding overlays and image edits. Continue packaging image upgrades only for other applicable products. Preserve existing image assets and mappings.

@@ -157,3 +157,6 @@ Owner reference: image(10).webp and Packaging-Preview.webp supplied in chat on D
 
 
 **Owner-confirmed branding rule (December 30):** Never display “100% Organic” on any product, packaging image, label or product listing. Remove “No Chemicals” claims from all sample and catalogue artwork; do not use such claims unless properly substantiated and explicitly approved. Retain the approved Devi Krupa Organic Farms brand logo and accurate product-specific certification disclosures. Audit existing and new catalogue artwork, website copy, labels and marketing templates before launch. Implementation and visual verification pending.
+
+
+**Owner packaging clarification:** No paper pouches for vegetables or meat/fish. Show vegetables in traditional woven bamboo butta baskets with brand tags where suitable. Show raw meat and fish on clean banana leaves or in suitable banana-leaf presentation; actual delivery packaging must meet food-contact hygiene, leakproof containment and cold-chain requirements. Do not depict live chicken as cut meat. Retain kraft pouches and earthen bowls for suitable dry goods, glass packaging for suitable liquids/pickles, original logo, and existing product photos until approved replacements. These are catalogue photography requirements; actual packaging feasibility must be verified before promising it to customers.

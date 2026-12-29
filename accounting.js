@@ -26,7 +26,7 @@ export function summarize(docs,entries,registrations,from,to,unit,donationEntrie
   sums[key]+=value;groups.get(period)[key]+=value;
  }
  for(const d of docs){
-  const date=indiaDay(d.issued_at),amount=paise(d.amount),donation=paise(d.donation_amount),sales=amount-donation;
+  const date=indiaDay(d.issued_at),amount=paise(d.amount),donation=paise(d.donation_amount),sales=amount-donation-paise(d.visit_credit);
   if(date>to)continue;
   if(d.kind==="invoice"){
    accounts.set(d.order_id,d);
@@ -95,8 +95,8 @@ export function accountSheets(r,demand=[]){
   ...r.periods.map(p=>[p.period,...keys.map(k=>rs(p[k])),p.visits,p.registrations])];
  const invoices=[["Invoice","Issued","Customer","Products","Fee","Coupon","Discount","Reward","Credit","Handling","Surge","Contribution","Total","Paid by close","Method"],
   ...r.invoices.map(d=>[numberOf(d),date(d.issued_at),d.customer,+d.gross,+d.fee,d.coupon||"",+d.discount,+d.reward,+d.credit,Number(d.handling_fee||0),Number(d.surge_fee||0),Number(d.donation_amount||0),+d.amount,date(d.settled_at)<=r.to?date(d.settled_at):"",methodLabel(d.payment_method)])];
- const receipts=[["Receipt","Invoice","Delivered","Customer","Area","Visit","Gross","Fee","Savings","Handling","Surge","Contribution","Earned","Payment","Due"],
-  ...r.receipts.map(d=>[numberOf(d),inv(d.invoice_order),date(d.issued_at),d.customer,d.area,d.visit,+d.gross,+d.fee,+d.discount,Number(d.handling_fee||0),Number(d.surge_fee||0),Number(d.donation_amount||0),rs(paise(d.amount)-paise(d.donation_amount)),paymentLabel({...d,settled_at:date(d.settled_at)>r.to?null:d.settled_at}),0])];
+ const receipts=[["Receipt","Invoice","Delivered","Customer","Area","Visit","Gross","Fee","Savings","Handling","Surge","Contribution","Reduced pack credit","Earned","Payment","Due"],
+  ...r.receipts.map(d=>[numberOf(d),inv(d.invoice_order),date(d.issued_at),d.customer,d.area,d.visit,+d.gross,+d.fee,+d.discount,Number(d.handling_fee||0),Number(d.surge_fee||0),Number(d.donation_amount||0),Number(d.visit_credit||0),rs(paise(d.amount)-paise(d.donation_amount)-paise(d.visit_credit)),paymentLabel({...d,settled_at:date(d.settled_at)>r.to?null:d.settled_at}),0])];
  const items=[["Receipt","Invoice","Date","Product","Pack","Units","Unit price","Gross"],
   ...r.receipts.flatMap(d=>d.lines.map(l=>[numberOf(d),inv(d.invoice_order),date(d.issued_at),l.product,l.size,l.quantity,+l.price,rs(paise(l.price)*l.quantity)]))];
  return [

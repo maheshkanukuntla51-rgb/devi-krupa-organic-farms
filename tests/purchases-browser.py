@@ -40,6 +40,7 @@ export const createClient=()=>{
    return o;
   },
   async rpc(k,a){
+   if(k==="product_accounts"&&a.p_action==="report")return {data:{revision:"a",enabled:false,changes:[],pending:[]}};
    if(k==="customer_inbox")return {data:{items:[],unread:0,total:0}};
    if(k==="catalogue_stock")return {data:{}};
    if(k!=="manage_purchase")return {data:[]};

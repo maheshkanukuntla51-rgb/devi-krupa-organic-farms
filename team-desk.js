@@ -3,7 +3,7 @@ import {routePanel} from "./route-plan.js?v=20261229k";
 
 const topics={order:"New orders",milk:"Extra milk",payment:"Payment submissions",registration:"Registrations",
  subscription:"New subscriptions",cancellation:"Cancellations & skips",complaint:"Complaints",stock:"Low stock",expiry:"Expiry",delay:"Delayed & missed stops"};
-const tabs={order:"orders",milk:"orders",payment:"payments",registration:"registrations",subscription:"orders",
+const tabs={health:"ops",order:"orders",milk:"orders",payment:"payments",registration:"registrations",subscription:"orders",
  cancellation:"orders",complaint:"support",stock:"products",expiry:"purchases",delay:"orders"};
 async function rpc(name,p_action,p_data={}){
  const {data,error}=await supabase.rpc(name,{p_action,p_data});
@@ -164,7 +164,7 @@ export function startDesk(user,owner,focus){
     ${owner&&x.state==="not_delivered"?`<button type="button" data-resolve="${i}">Record resolution</button>`:""}</li>`).join("")}</ol>
     <p>Repeats every ${Number(rules.repeat_min)} min until delivered, reassigned or resolved by the owner. Refresh the delivery list if a stop has changed.</p>`:"")+
    (events.length?`<div class="team-head"><h3>New activity</h3><button type="button" data-all>Mark shown as read</button></div><ul>
-    ${events.map((x,i)=>`<li><button type="button" data-event="${i}">${esc(topics[x.kind])} · ${esc(x.ref.slice(0,8))}</button>
+    ${events.map((x,i)=>`<li><button type="button" data-event="${i}">${esc(x.kind==="health"?"Website incident":topics[x.kind])} · ${esc(x.ref.slice(0,8))}</button>
     ${esc(new Date(x.created_at).toLocaleString())} <button type="button" data-read="${i}">Mark read</button></li>`).join("")}</ul>`:"");
   configure(rules);
 

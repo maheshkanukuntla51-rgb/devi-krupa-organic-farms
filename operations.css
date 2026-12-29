@@ -1,0 +1,23 @@
+.ops,.ops-content,.ops form,.ops details,#marginPanel{min-width:0;overflow-wrap:anywhere}
+.ops-content,.ops form,#marginPanel form{display:grid;gap:14px}
+.ops .card{margin:0;min-width:0}
+.ops-heading,.ops-line,.ops-row,#marginPanel form.ops-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.ops-heading>:is(h2,h3){margin:0}
+.ops-line,.ops-row,.ops details{border-top:1px solid #d5e1d7;padding-block:14px}
+.ops .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ops :is(input,select,button),#marginPanel :is(input,select,button){max-width:100%;min-width:0}
+.ops button,#marginPanel button{min-height:44px;white-space:normal}
+.ops label,#marginPanel label{min-width:0;display:grid;gap:6px;align-content:center}
+.ops input[type=checkbox]{inline-size:20px;block-size:20px;margin:0;accent-color:#185138}
+.ops label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
+.ops summary{font-weight:700;color:#23563e;cursor:pointer;padding-block:10px}
+.ops small{display:block;color:#4f6255;font-size:.85rem;margin-top:6px}
+.ops-metrics,.ops-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:10px;margin:14px 0}
+.ops-metrics>div,.ops-checks>*{background:#f4f7ef;border:1px solid #dbe4d5;color:#31553e;padding:14px;border-radius:13px}
+.ops-metrics b{display:block;font-size:1.35rem;line-height:1.35;color:#163a27;margin-top:6px}
+.ops-checks strong{display:block;text-transform:capitalize;margin-bottom:5px}
+.ops-badge{display:inline-block;border-radius:10px;font-size:.86rem;padding:4px 9px;background:#fff1d2;color:#73410a;font-weight:600}
+.ops-badge.ok,.ops-message:not(:empty){background:#e0f3e5;color:#13452c}
+.ops-message{padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.ops-message:empty{display:none}
+@media(max-width:560px){.ops .actions button,.ops-heading button,.ops-line .actions,.ops-row>*,#marginPanel .ops-row>*{width:100%}.ops-checks,.ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ops-metrics>div,.ops-checks>*{padding:10px}.ops form .ops-checks{grid-template-columns:1fr}}

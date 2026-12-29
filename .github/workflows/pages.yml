@@ -3,40 +3,94 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
   cancel-in-progress: false
 
 jobs:
+  approval:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.select.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Read owner release policy
+        id: select
+        run: node scripts/release.cjs
+      - name: Check incoming changes before offering them to the owner
+        if: github.event_name == 'push'
+        run: |
+          node tests/release-gate.cjs
+          node tests/site-smoke.cjs
+          node tests/private-portals.cjs
+          node tests/installable-site.cjs
+          node scripts/build-store.cjs
+
   build:
+    needs: approval
+    if: needs.approval.outputs.sha != ''
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout site
-        uses: actions/checkout@v4
-      - name: Check site files and JavaScript
-        run: node tests/site-smoke.cjs && node tests/private-portals.cjs && node tests/installable-site.cjs
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
+      - uses: actions/checkout@v4
         with:
-          enablement: true
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
+          ref: ${{ needs.approval.outputs.sha }}
+          persist-credentials: false
+      - name: Validate selected code and assemble only public site files
+        run: |
+          node -e 'if(require("./release-contract.json").contract!=="farm-v5")process.exit(1)'
+          node tests/site-smoke.cjs
+          node tests/private-portals.cjs
+          node tests/installable-site.cjs
+          node scripts/build-store.cjs
+          node -e 'const fs=require("fs");fs.writeFileSync("dist/release.json", JSON.stringify({contract:"farm-v5",sha:process.argv[1]}))' "$(git rev-parse HEAD)"
+      - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
 
   deploy:
-    needs: build
+    needs: [approval, build]
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck approval before publishing
+        env:
+          RELEASE_SHA: ${{ needs.approval.outputs.sha }}
+        run: node scripts/release.cjs recheck
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Check version and public pages
+        env:
+          RELEASE_SHA: ${{ needs.approval.outputs.sha }}
+        run: |
+          base="https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms"
+          for attempt in $(seq 1 10); do
+            if curl --max-time 15 -fsS "$base/release.json?v=$RELEASE_SHA-$attempt" | grep -Fq "$RELEASE_SHA"; then
+              for file in index.html owner.html delivery.html account.html payment.html checkout.html; do
+                curl --retry 2 --max-time 20 -fsS "$base/$file?v=$RELEASE_SHA" -o /tmp/farm-page
+                grep -qi 'pwa.js' /tmp/farm-page
+              done
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1

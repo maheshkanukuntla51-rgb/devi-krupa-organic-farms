@@ -288,3 +288,31 @@ Open [Owner Desk → Customer care](https://maheshkanukuntla51-rgb.github.io/dev
 - Check the packing list in Orders and Delivery Desk. The original bill, all other visits and future renewal quantities stay intact. Production planning, bottle counts, review eligibility and repeat suggestions use the packed quantities. Changes can release and reserve tracked inventory again. Review **Recent delivery changes** for the edit history.
 - Use **Add extra packs** to increase a quantity above its prepaid amount or choose a different product. This creates a separate one-time order with its own slot, price, charges, approval and payment. The saved address must match the subscription. The confirmation shows delivery, handling and surge fees individually. Pausing a plan does not cancel the extra order.
 - Run `node tests/catalogue-combos.mjs` for the private database workflows. Run `node scripts/build-store.cjs` followed by `python tests/care-browser.py` for isolated English, Telugu, mobile and desktop interactions. Complete a supervised production-host check with real pack prices, approved terms and authorized test accounts before launch.
+
+## Package 5 · Owner accounts and website health
+
+Open [Business accounts](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html?launch=owner#reports) or [Health & upgrades](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html?launch=owner#ops) with an owner account. Optional controls start off. None opens checkout.
+
+### Product profit
+
+- Enable product margins, enter the actual cost per pack and the date it took effect. Include packaging. Cost rates do not create journal expenses. Missing costs leave profit blank in Excel.
+- Revenue follows delivered packs, with net product discounts and credits applied. Matched refunds follow their journal date. Replacement costs follow completion. Delivery fees, donations and general overheads are excluded from product margin. Compare the separate business reports for cash and expenses.
+- For a completed freshness refund, verify the actual transfer and invoice. Match the correct existing journal entry or record the completed refund once. This records an accounting adjustment only. Check unmatched refunds separately. Keep original invoices for the audit trail.
+
+### Monitoring and recovery
+
+1. Select the preview for testing. Use **Check now** for a single pass. Results normally arrive within a minute. The nine checks cover six public page responses, the shared client, catalogue code and the release identifier. A green check cannot confirm sign-in or payment processing.
+2. To monitor continuously, enable the website checks. The background scheduler collects pending checks every minute and starts another round about every ten minutes while monitoring is on. Check the last scheduler run. A prolonged database or hosting outage needs independent monitoring and provider assistance.
+3. Two consecutive failed responses open an incident. A good response closes the corresponding probe incident. Monitoring also checks for missing delivery receipts, missing methods while checkout is open and overdue recovery exports when enabled. Enable incident alerts and authorize applicable devices under Alerts & routes. Check the incident log for investigation and resolution.
+4. Optional client reports and error logging accept issue categories and page names only from verified accounts. Per-account rate limits apply. Reload after changing controls. The optional automatic retry covers selected public catalogue reads and local product images once. It never resends orders, transfers or refunds. **Refresh offline files** replaces installed public fallback resources on this device.
+5. If a customer reports a questionable debit or order total, pause ordering using emergency controls. Check the bank record and journal before acting. Do not request a second payment until the first is reconciled.
+
+### Recovery exports and release approval
+
+- Turn on recovery exports only on a trusted device. Save the file to encrypted storage, then select the unchanged file for local verification. Only the file identifier and digest return to the server. The export includes selected operational records, private addresses, accounts and pack cost rates. The 12 MB limit, excluded settings, identities and uploads make a separate provider backup essential. Keep database and object storage backups, and rehearse restoration in isolation before launch. A matching digest checks integrity only.
+- Release approval applies to GitHub Pages. Standard publishing follows main. Enable monitoring and exports, run a healthy preview check and verify a recent export before requiring approval. New builds must pass the main push workflow. Check the build and full backup before selecting a compatible version. Schedule in India time up to six days ahead, within seven days of the verified export. Cancel future releases before their scheduled time.
+- The workflow checks approval twice an hour and supports manual runs. GitHub can delay scheduled jobs. The runner rechecks the current version, approval and compatible build before publication. Check the Actions logs and subsequent health results. A release still unobserved after three hours or unhealthy for forty minutes is flagged for review.
+- Rollback requires an earlier healthy release with the same compatibility contract, a verified recent export and a readable current release identifier. It can proceed when another page is degraded. It changes only the published site code. Never restore older customer or financial rows over newer transactions. During a total outage use the hosting provider and a trusted, tested source revision.
+- Production hosting needs a separate deploy integration. Netlify builds can supply the release identifier using the commit reference. Verify all nine checks on the real domain before switching the monitoring target. Leave preview publishing unmanaged when moving off GitHub Pages.
+
+The regression suite includes `tests/ops-browser.py`, `tests/team-alerts.mjs`, `tests/catalogue-combos.mjs` and `tests/release-gate.cjs`. Run browser tests against the public build with isolated fixtures. Never use real bank transfers for simulated failures.

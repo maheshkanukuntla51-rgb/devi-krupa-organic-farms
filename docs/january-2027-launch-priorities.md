@@ -4,6 +4,8 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Package 5 adds owner product margins, accounting for partial deliveries and matched refunds, nine website checks, incident handling, local file verification and compatible preview release controls. The switches start off. Before launch, verify real unit costs, external outage alerts, a separate full backup, a restoration exercise and production hosting recovery. See the Package 5 guide in README.
+
 - Package 4 uses existing private complaints, invoices, credit and one-time checkout. Isolated tests cover role separation, a weekly box, inventory, duplicate requests, skipped visits, refund approval and recorded fulfilment. Customer care is under Owner Desk. Review the 24-hour example window and 20:00 India cutoff before publishing.
 
 - Package 2 is ready for review under Owner Desk → Homepage. The preview separates the catalogue into sections. Product photos stay unchanged. Lists and in-site refill reminders start paused. The isolated homepage tests cover owner edits, customer privacy, blocked purchases, preserved prepaid deliveries and opt-in reminders.

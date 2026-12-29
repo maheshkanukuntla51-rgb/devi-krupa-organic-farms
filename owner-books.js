@@ -1,7 +1,8 @@
+import {marginReport,marginSheets,drawMargin} from "./product-margin.js?v=20261229p";
 import {lossSummary,movementSheet} from "./farm-planning.js?v=20261229h";
 import {supabase,$,esc,err,todayIndia} from "./farm-core.js";
 import {numberOf,documentURL,paymentLabel,indiaDay,displayDate,paise,rupees} from "./billing.js?v=20261228c";
-import {summarize,categories,periodOf,accountSheets,rates} from "./accounting.js?v=20261228c";
+import {summarize,categories,periodOf,accountSheets,rates} from "./accounting.js?v=20261229p";
 import {workbook} from "./workbook.js?v=20261227j";
 
 let bound=false,busy=false,report=null,demand=[],offset=0;
@@ -103,9 +104,10 @@ async function refresh(){
    all(()=>supabase.from("purchase_receipts").select("cost_id,voided_at").gte("purchased_on",from).lte("purchased_on",to).order("id")),
    all(()=>supabase.from("waste_log").select("event_day,batch_id,reason,quantity,estimated_loss,voided_at,batch,note,void_reason,stock_before,stock_taken,stock_restored,expiry_batches(item,unit)").gte("event_day",from).lte("event_day",to).order("event_day").order("id"))
   ]);
+  const margin=await marginReport(records,from,to);
   demand=await selection(regs);
   report=summarize(records,entries,regs,from,to,unit,donations);
-  report.waste=waste;
+  report.waste=waste;report.margin=margin;drawMargin($("#marginPanel"),margin,refresh);
   report.purchaseCosts=new Set(links.filter(r=>r.cost_id&&!r.voided_at).map(r=>r.cost_id));
   draw();state.textContent=displayDate(from)+" – "+displayDate(to)+" · "+(unit==="week"?"Weeks start Monday · ":"")+"INR";
  }catch(e){reset();state.textContent=err(e)+" Check the period and refresh.";}
@@ -159,7 +161,7 @@ function bind(){
  $("#booksExcel").onclick=()=>{
   if(!report||busy)return;
   try{
-   const a=document.createElement("a"),url=URL.createObjectURL(workbook([...accountSheets(report,demand),...(report.waste.length?[["Wastage",movementSheet(report.waste,report.waste.map(w=>({id:w.batch_id,...w.expiry_batches})))]]:[])]));
+   const a=document.createElement("a"),url=URL.createObjectURL(workbook([...accountSheets(report,demand),...marginSheets(report.margin),...(report.waste.length?[["Wastage",movementSheet(report.waste,report.waste.map(w=>({id:w.batch_id,...w.expiry_batches})))]]:[])]));
    a.download="Devi-Krupa-Accounts-"+report.from+"-to-"+report.to+".xlsx";a.href=url;a.click();
    setTimeout(()=>URL.revokeObjectURL(url),30000);
   }catch(e){$("#bookState").textContent=err(e);}

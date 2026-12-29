@@ -13,9 +13,9 @@ import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewar
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
 import {initControls,refreshControls} from "./owner-controls.js?v=20261229h";
-import {startDesk} from "./team-desk.js?v=20261229k";
+import {startDesk} from "./team-desk.js?v=20261229p";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
-import {reports} from "./owner-books.js?v=20261229h";
+import {reports} from "./owner-books.js?v=20261229p";
 import {orderLinks} from "./billing.js?v=20261228c";
 import {cashDue} from "./dispatch.js?v=20261227k";
 import {refreshDispatch} from "./owner-dispatch.js?v=20261227k";
@@ -811,6 +811,8 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  void startSupport(user.id,true);
  startCare(user.id,true,openCareTicket);
+ import("./owner-ops.js?v=20261229p").then(m=>m.startOps(user.id)).catch(()=>{S("tab-ops").textContent="Health controls unavailable. Refresh this page to try again.";});
+ if(location.hash==="#ops")document.querySelector('[data-tab="ops"]').click();
  S("reviewFreshness").onclick=()=>document.querySelector('[data-tab="care"]').click();
  if(location.hash==="#care")document.querySelector('[data-tab="care"]').click();
  if(["#whatsapp","#settings","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();

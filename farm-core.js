@@ -1,5 +1,7 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.0";
-export const supabase=createClient("https://vtvephfhepofkqvvsjwz.supabase.co","sb_publishable_GtL74j1CsJ-emUoriwEvsQ_LsDP75Gn",{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+let healthFetch=(input,init)=>fetch(input,init);
+export const supabase=createClient("https://vtvephfhepofkqvvsjwz.supabase.co","sb_publishable_GtL74j1CsJ-emUoriwEvsQ_LsDP75Gn",{global:{fetch:(input,init)=>healthFetch(input,init)},auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+import("./health-client.js?v=20261229p").then(m=>{healthFetch=m.safeRead;m.startHealth(supabase);}).catch(()=>{});
 export const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export const $=s=>document.querySelector(s);
 export function message(text,type="success"){const box=$("#message");if(!box)return;box.className=type;box.textContent=text;box.classList.remove("hide");box.scrollIntoView({behavior:"smooth",block:"nearest"});}

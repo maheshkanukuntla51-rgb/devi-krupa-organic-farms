@@ -433,4 +433,5 @@ await q("update orders set status='accepted' where id=$1",[later]);
 console.log('PASS emergency milk approval, totals, daily limits, disabled switch, unchanged standard orders, stale price, stock, rejection and retries');
 const {careChecks}=await import("./fixtures/care-checks.mjs");
 await careChecks({db,admin,run,q,uuid,who,sql,day,monthBox,quarterBox,a,b,getStock});
+await (await import("./fixtures/margin-checks.mjs")).margins({admin,q,who,sql,day,monthBox,quarterBox,a,b});
 await db.close();

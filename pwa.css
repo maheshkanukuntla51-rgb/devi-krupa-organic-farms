@@ -13,3 +13,8 @@
 .dko-install details details{border-top:1px solid #dce6d6;padding:12px 0}
 .dko-install summary::-webkit-details-marker{display:none}
 #dashboard .dko-install,#authorized .dko-install{width:100%;margin:0 0 12px}
+.dko-issue{margin:20px auto 90px;padding:12px 16px;max-width:min(640px,94%);box-sizing:border-box;background:#f5f7ef;color:#26462d;border:1px solid #d5e0d7;border-radius:12px;line-height:1.55}
+.dko-issue summary{cursor:pointer;font-weight:650;padding:8px 0}
+.dko-issue select,.dko-issue button{font:inherit;min-height:44px;max-width:100%;margin:4px 0;border-radius:8px;padding:8px 12px}
+.dko-issue button{background:#1a4b33;color:#fff}
+.dko-issue [role=status]:empty{display:none}

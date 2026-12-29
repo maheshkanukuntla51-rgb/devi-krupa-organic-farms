@@ -110,5 +110,6 @@ assert.equal((await q('select * from app_private.live_routes')).length,0);
 assert.equal((await q('select * from app_private.team_devices')).length,0);
 await who(3);await assert.rejects(geo('begin',{session,consent:true}));assert.equal((await feed()).due.length,1);
 await who(4);assert.equal((await feed()).due.length,2);
+await (await import("./fixtures/ops-checks.mjs")).opsChecks({admin,run,q,one,who,id,dir,rpc});
 await db.close();
 console.log("Passed 30-stop alerts, owner resolution, reassignment, roles, GPS, ETA, duty, retries, single-use tickets and logout.");

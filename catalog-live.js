@@ -12,8 +12,8 @@ const localText=(en,te,hi)=>language==="te"?te:language==="hi"?hi:en;
 import {deliveryCharge,morningWindow,upcomingSlots,shiftDate,orderExtras} from "./plan-billing.js?v=20261228c";
 import {supabase,esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
-import {villagePhoto} from "./village-photos.js?v=20261228g";
-import {getMenuGroups,menuLabel,matchesMenu as oldMatch,matchesSearch} from "./farm-menu.js?v=20261228n";
+import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {getMenuGroups,menuLabel,matchesMenu as oldMatch,matchesSearch} from "./farm-menu.js?v=20261230a";
 
 import {storeIsOpen} from "./store-host.js";
 let BASKET_KEY="dko_interest_v1",shopSettings=null;

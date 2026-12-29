@@ -1,5 +1,5 @@
 import {supabase,err,esc,todayIndia,readableDate,setBusy} from "./farm-core.js";
-import {documentBucket,documentKinds,documentStatus,canPublish,publicCertificate,inspectDocument,saveDocumentBlob} from "./document-rules.js?v=20261229a";
+import {documentBucket,documentKinds,documentStatus,canPublish,publicCertificate,inspectDocument,saveDocumentBlob} from "./document-rules.js?v=20261230a";
 const el=id=>document.getElementById(id);
 const val=id=>el(id).value.trim();
 const fmt=d=>d?readableDate(d):"Not recorded";

@@ -15,6 +15,7 @@ export function documentStatus(doc,today){
  if(days<0)return {label:"Expired "+Math.abs(days)+" day"+(days===-1?"":"s")+" ago",tone:"danger"};
  if(days===0)return {label:"Expires today",tone:"danger"};
  if(days<=7)return {label:"Expires in "+days+" day"+(days===1?"":"s"),tone:"danger"};
+ if(days<=30)return {label:"Renew within 30 days · "+days+" days left",tone:"warn"};
  if(days<=60)return {label:"Renewal due in "+days+" days",tone:"warn"};
  return {label:"Expiry recorded · "+days+" days remaining",tone:"good"};
 }

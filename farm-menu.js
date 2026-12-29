@@ -153,7 +153,11 @@ export const FARM_MENU_GROUPS = Object.freeze([
       "Tomato Pickle",
       "Mango Pickle",
       "Lemon Pickle",
-      "Chicken Pickle"
+      "Chicken Pickle",
+      "Chinthakaya Pachadi",
+      "Gongura Pachadi",
+      "Pandu Mirchi Pachadi",
+      "Usirikaya Pachadi"
     ]
   },
   {

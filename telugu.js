@@ -1,5 +1,10 @@
 // Fixed customer interface copy only. Keep transaction values and customer text separate.
 window.farmTelugu=Object.freeze({
+ "Raw green tamarind pickle.":"పచ్చి చింతకాయతో చేసిన పచ్చడి.",
+ "Tangy red sorrel leaf pickle.":"పుల్లని గోంగూర ఆకులతో చేసిన పచ్చడి.",
+ "Fiery ripe red chilli pickle.":"కారంగా ఉండే పండుమిర్చి పచ్చడి.",
+ "Indian gooseberry (amla) pickle.":"ఉసిరికాయలతో చేసిన పచ్చడి.",
+ "GST collection is off. No GST is charged.":"ప్రస్తుతం జీఎస్టీ వసూలు చేయడం లేదు.",
  "Customer Account · DEVI KRUPA ORGANIC FARMS": "కస్టమర్ ఖాతా · దేవి కృప ఆర్గానిక్ ఫార్మ్స్",
  "🌱 DEVI KRUPA ORGANIC FARMS": "🌱 దేవి కృప ఆర్గానిక్ ఫార్మ్స్",
  "← Farm Website": "← ఫార్మ్ వెబ్‌సైట్",

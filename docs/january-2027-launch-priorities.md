@@ -135,3 +135,7 @@ Prioritize dependencies and parallelizable checks; never bypass security or paym
 - Package 7: printable product label generator for milk bottles and pickle jars, original brand, configurable dimensions, applicable ingredients/allergens, net quantity, MRP, batch, packing/use-by dates, storage, business details, FSSAI and other required declarations as applicable. Owner preview/approval and compliance review before printing; no invented certification.
 - Package 7: optional customer satisfaction surveys with owner-editable questions, ratings and feedback, private results, opt-in participation and duplicate prevention. Reuse existing feedback infrastructure where appropriate.
 - Six additional grouped requirements, pending implementation/testing/deployment. Independent optional controls where applicable; preserve existing records and photographs; no automatic launch.
+
+## December 30 implementation update
+
+See the [26 release checkpoints and operating guide](packages-6-8.md) for the current implementation, limitations and acceptance work. This update supersedes the earlier pending implementation notes. The approved requirements remain in scope. Publishing a prelaunch build never opens payments, GST collection or orders.

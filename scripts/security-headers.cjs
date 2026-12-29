@@ -15,7 +15,7 @@ function headers(out,pages){
   "default-src 'none'","base-uri 'self'","object-src 'none'","frame-ancestors 'none'","form-action 'none'",
   "script-src 'self' https://esm.sh "+[...hashes].join(' '),"script-src-attr 'none'",
   "style-src 'self' 'unsafe-inline'","font-src 'self' data:","img-src 'self' data: blob: https:",
-  "media-src 'self' https: blob:","manifest-src 'self'","worker-src 'self'",
+  "media-src 'self' https: blob:","manifest-src 'self' blob:","worker-src 'self'",
   "frame-src https://www.youtube-nocookie.com",
   "connect-src 'self' https://"+project+" wss://"+project+" https://api.github.com https://tile.openstreetmap.org",
   "upgrade-insecure-requests"

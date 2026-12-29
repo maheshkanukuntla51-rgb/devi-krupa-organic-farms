@@ -110,6 +110,10 @@ async function load(){
  if(result.error)throw result.error;
  const list=await all(()=>supabase.from("dispatch_stops").select("id,user_id,driver_id,plan_day,extra_milk_units,delivery_address,area,pin_code,maps_url,delivery_date,delivery_slot,notes,total_amount,payment_method,payment_status,status,vehicle_id,delivery_proof_path,delivered_at,delivery_failure_reason,delivery_updated_at").eq("driver_id",currentUser.id).order("delivery_date").order("delivery_slot").order("id"));
  const [ps,vs,ls,gs]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("packing_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id)),related("reward_awards","id,label,fulfillment_order,fulfilled_at","fulfillment_order",list.map(o=>o.id)).then(rows=>({rows,failed:false})).catch(()=>({rows:[],failed:true}))]);
+ try{
+  const {data}=await supabase.rpc("farm_service",{action:"stops",payload:{}});
+  for(const stop of list){const pref=data?.[stop.id];if(pref)stop.notes=[pref.mode,pref.note,stop.notes].filter(Boolean).join(" · ");}
+ }catch{/* Existing stops remain available during a service upgrade. */}
  duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();giftItems=new Map();giftsUnavailable=gs.failed;for(const gift of gs.rows){if(!giftItems.has(gift.fulfillment_order))giftItems.set(gift.fulfillment_order,[]);giftItems.get(gift.fulfillment_order).push(gift);}for(const line of ls){if(line.quantity===0)continue;if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
  }catch(e){duty=null;dutyDay="";stale=true;orders=[];areas();customers.clear();vehicles.clear();items.clear();giftItems.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
  updateDesk?.(orders);

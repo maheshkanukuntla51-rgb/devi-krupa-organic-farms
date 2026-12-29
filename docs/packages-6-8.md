@@ -1,0 +1,56 @@
+# Packages 6–8 · prelaunch handover
+
+30 December 2026 · Mancherial · India time
+
+Keep the storefront in registration mode. Publishing this release does not approve commerce. The 26 checkpoints below group the current requirements in the January priority list. “Implemented” describes code with isolated checks. Live customer transactions, legal approval, and physical device tests are separate.
+
+## Package 6
+
+| Checkpoint | In this release | Before launch |
+|---|---|---|
+| 1. End-to-end tests | Isolated accounts, plans, visits, cash, transfers, credit, invoices and remedies | Test confirmation and recovery emails on the approved host. Reconcile real bank details privately. |
+| 2. Security | Private service tables, authenticated functions, role boundaries, restrictive production headers | Enable leaked password protection where supported. Review advisory findings and test staff devices. |
+| 3. Load and recovery | 12 local clients, 240 reads, disposable six-table recovery test | Verify full provider backup and restore in a separate project. Measure production capacity separately. |
+| 4. Netlify | Allowlisted production build with security headers | Verify deployment and portal URLs in the release report. |
+| 5. Domain, HTTPS and redirects | Store links follow the production build origin | Purchase and connect the chosen domain when ready. Add the exact account callback URL in Supabase for each authorized host. |
+| 6. Owner launch | Independent launch checks and compliance guards | Requires explicit owner approval. Prices, stock, delivery fee, area, driver and vehicle need real data. |
+| 7. Compliance | Private register links applicability to existing document uploads, replacements and history. Review windows at 60, 30 and 7 days. | Check evidence with the appropriate authorities. Alerts are in the dashboard. |
+| 8. GST configuration | Private GSTIN format and document matching, HSN, rate and fee controls | Obtain current legal status and CA review. A document match alone cannot prove registration. |
+| 9. GST accounting | Server-side simulations, line rounding, interstate split, prepaid quantities, discounts and Excel register of actual non-GST bills | Taxable checkout, tax invoices and item-specific GST credit notes for refunds and cancellations remain locked and incomplete. Refund estimates are for review only. |
+| 10. App identity | Original farm logo and owner replacement, reset, PNG and maskable versions | Verify installed shortcuts and custom logo changes on physical devices. Existing icons may require reinstall. |
+| 11. Pickles | Four bilingual listings and 24 editable unpriced packs, with separate illustrative glass-bottle images | Review actual recipe, labels, prices and inventory. |
+| 12. Delivery preferences | Customer edits, capture at assignment, assigned driver access for active stops | Enable before assignment. Verify with a staff device. |
+| 13. Monthly statements | Private IST periods, purchase and settlement dates, credits used, refunds, savings, closing dues and print | Reconcile opening data before use. |
+| 14. Daily summary | Delivered sales, invoices, posted expenses, collections, cash held, pending stops and outstanding balances | Pending counts use current delivery status through the selected day. |
+
+## Package 7
+
+| Checkpoint | In this release | Limit |
+|---|---|---|
+| 15. Seasonal prebooking | Dated, capacity-limited requests including tomorrow's harvest | No inventory deduction or automatic checkout. |
+| 16. Apartment savings | Household target and proposed saving per intake | Verify eligibility and final pricing before a sale. No automatic discount posting. |
+| 17. Wholesale | Minimum packs, price estimate and owner decisions | Enquiries only. Conversion to paid bulk orders remains pending. |
+| 18. WhatsApp Status | Private captions, product graphics, daily prompt, draft history and manual share or PNG | Review current prices, consent and claims. No automatic posting. |
+| 19. Registration QR | Local SVG and PNG encoding the registration page without customer details | All preview codes are for testing. Generate again on the verified permanent host and scan on a second phone before printing. |
+| 20. Labels | Configurable bottle and pickle proof with quantity, pricing, ingredients, dates, business details and document check | Have required marks, nutrition, type size and package-specific legal declarations reviewed before commercial printing. |
+| 21. Survey | Optional private questions, feedback and one answer per account per version | Republishing starts a new survey. |
+
+## Package 8
+
+| Checkpoint | In this release | Limit |
+|---|---|---|
+| 22. Know your farm | Owner-published English and Telugu story | Supply approved text. |
+| 23. Farm visits | Dated capacity, requests, cancellation and approval | Inform visitors of confirmed arrangements. |
+| 24. Attendance | One daily record per delivery staff member and monthly export | Verify recorded hours. |
+| 25. Salary | Monthly hours times rate plus adjustment | Private calculation only. No disbursement or statutory deductions. |
+| 26. Vehicles and fuel | Distance, litres, maintenance and fuel cost with monthly Excel export | Post actual expenses once in Accounts. |
+
+## Operating guide
+
+1. Use the private Owner Desk → Farm services. Every new optional feature starts off. Review the individual setting before enabling it. The customer app uses the farm logo by default.
+2. Add actual licences in Documents. In Farm services → Compliance register link the evidence and record applicability. Resolve pending checks with your adviser. The owner review records an attestation only. It cannot open payments or orders. GST-registered taxable trading is blocked in this version.
+3. Publish a single intake per request type. Existing requests keep their references when paused. Resolve requests before opening the next intake. Recheck available stock and eligibility across all intakes. The request list has no financial effects.
+4. Confirm the current month before entering staff salary. The dashboard shows the 600 most recent register entries and 500 tax documents. Export and reconcile against source records for longer periods. Keep exports private.
+5. For a release use the source revision and the existing Netlify project. Run the tests and build through netlify.toml. Publish only dist. Never publish a project backup or database dump to a public folder.
+6. Keep authenticated portal pages out of the customer navigation. Configure Supabase Authentication URL settings with the exact HTTPS account.html path. Test confirmation, password reset, sign-out and the three app shortcuts on the final host.
+7. To pause commerce use the existing Owner Desk controls. Retain current orders and reconcile any outstanding payments. A static site rollback cannot restore Supabase data. Take a separate encrypted database and Storage backup through authorized provider access and test recovery before launch.

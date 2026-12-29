@@ -118,4 +118,4 @@ existing={...existing,...row,id,plan_preference:inputValue("#planPreference")};$
 }catch(e){message("Registration not completed: "+err(e),"error")}finally{setBusy(btn,false);}});
 $("#saveResponse").addEventListener("click",async()=>{if(!existing)return;const response=$("#response").value||null;const {error}=await supabase.from("registrations").update({response,updated_at:new Date().toISOString()}).eq("id",existing.id);if(error)message(err(error),"error");else message("Response saved. No order or payment was created.");});
 init();
-</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261228n"></script><script src="./language.js?v=20261228n"></script></body></html>
+</script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js"></script><script src="./telugu.js?v=20261230a"></script><script src="./language.js?v=20261228n"></script><script type="module" src="./farm-brand.js?v=20261230a"></script></body></html>

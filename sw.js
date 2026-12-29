@@ -1,7 +1,7 @@
 // Public offline fallback only. No customer, staff, owner, payment or API caching.
 const scope=new URL(self.registration.scope);
 const PREFIX="dko-offline:"+scope.pathname+":";
-const CACHE=PREFIX+"20261228l";
+const CACHE=PREFIX+"20261230a";
 const offline=new URL("offline.html",scope).href;
 const icons=["assets/install/icon-192.png","assets/install/icon-512.png","assets/install/icon-maskable-512.png"].map(p=>new URL(p,scope).href);
 const allowed=new Set([offline,...icons]);

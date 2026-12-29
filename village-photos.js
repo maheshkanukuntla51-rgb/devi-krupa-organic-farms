@@ -1,6 +1,10 @@
 // Standalone illustrative village-themed WebP photographs.
 // Original owner-uploaded photos take precedence in the live storefront.
 const FILES=Object.freeze({
+  "usirikaya pachadi": "usirikaya-pachadi.webp",
+  "pandu mirchi pachadi": "pandu-mirchi-pachadi.webp",
+  "gongura pachadi": "gongura-pachadi.webp",
+  "chinthakaya pachadi": "chinthakaya-pachadi.webp",
   "cow milk": "cow-milk.webp",
   "buffalo milk": "buffalo-milk.webp",
   "ghee": "ghee.webp",

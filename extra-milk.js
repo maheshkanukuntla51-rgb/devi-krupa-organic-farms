@@ -1,4 +1,4 @@
-import {villagePhoto} from "./village-photos.js?v=20261228g";
+import {villagePhoto} from "./village-photos.js?v=20261230a";
 import {supabase,money,todayIndia} from "./farm-core.js";
 import {extraMilkSlots,shiftDate} from "./plan-billing.js?v=20261229e";
 import {storeIsOpen} from "./store-host.js";

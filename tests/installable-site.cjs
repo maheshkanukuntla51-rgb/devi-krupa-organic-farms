@@ -31,7 +31,7 @@ for(const page of ["index","account","checkout","payment","invoice","register","
   const handlers={},cache=new Map(),deleted=[],network=[],foreign="some-other-app";
   const ownPrefix="dko-offline:"+new URL(scope).pathname+":";
   const caches={
-   keys:async()=>[foreign,ownPrefix+"old",ownPrefix+"20261228a",ownPrefix+"20261228l"],
+   keys:async()=>[foreign,ownPrefix+"old",ownPrefix+"20261228a",ownPrefix+"20261230a"],
    delete:async key=>deleted.push(key),
    open:async()=>({addAll:async requests=>{for(const req of requests){assert.equal(req.credentials,"omit");cache.set(req.url,new Response(req.url));}},match:async key=>cache.get(key)?.clone()})
   };

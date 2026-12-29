@@ -35,5 +35,12 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Advanced maintenance centre: bug reports, sanitized error logging, health monitoring, alerts, incident status, diagnostics, backup verification, safe recovery and release history.
 - Website upgrade management: owner-approved tested releases, optional scheduling, preflight checks, backup, deployment health checks and compatible rollback. Never expose deployment credentials to browser clients or automatically restore stale business data.
 
+## Competitive feature additions
+
+- Prelaunch: include private delivery-agent reminders for each overdue assigned stop, configurable repeat interval and owner escalation until delivered or formally resolved; include freshness complaint replacement/refund request workflow with owner approval and published policy. Do not promise automatic refunds.
+- Extend existing subscription controls with next-delivery quantity changes and extras before an owner-defined cutoff, subject to stock, price/credit confirmation and preservation of paid terms.
+- Extend existing QR/batch, apartment group orders and seasonal prebooking tasks with product origin and expiry, neighbourhood savings and tomorrow's harvest reservations respectively.
+- Advanced optional upgrades: smart grocery lists, opt-in refill reminders, live delivery ETA/GPS (agent consent and duty-only location), route optimization and demand forecasting. Validate provider costs and accuracy before enabling. Keep optional features independently owner-controlled and disabled until configured. Preserve existing product images. Prioritize launch blockers; defer optional work beyond January 4 if needed.
+
 ## Release rules
 Prioritize dependencies and parallelizable checks; never bypass security or payment verification to meet a date. Preserve paid orders and existing customer records. Record evidence for each completed task. January 2–4 is the target window for unfinished optional upgrades, not a guarantee. Essential recovery and security checks remain prelaunch blockers. No automatic activation of live payments.

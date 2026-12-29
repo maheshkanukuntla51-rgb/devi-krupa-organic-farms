@@ -3,6 +3,7 @@ import {shiftDate} from "./plan-billing.js?v=20261229e";
 
 // All private records are held only for the current owner session.
 const get=id=>document.getElementById(id);
+let purchaseBills=new Set();
 let config=null,contacts=[],catalog=[],bills=[],entries=[],selected="",filter="all",search="",busy=false,generation=0;
 let te=false;
 try{te=(localStorage.getItem("dko_supplier_lang")||localStorage.getItem("dko_language"))==="te";}catch{}
@@ -22,7 +23,7 @@ function announce(msg,error=false){
  const node=get("sdStatus");if(!node)return;
  node.textContent=msg;node.className=error?"error":"sd-status";
 }
-async function allRows(query){
+export async function allRows(query){
  const out=[];
  for(let i=0;;i+=200){
   const r=await query().range(i,i+199);
@@ -32,6 +33,7 @@ async function allRows(query){
  }
 }
 function clean(){
+ purchaseBills.clear();
  ++generation;busy=false;config=null;contacts=[];catalog=[];bills=[];entries=[];selected=search="";filter="all";
  get("sdDialog")?.close();get("tab-suppliers").replaceChildren();
 }
@@ -108,8 +110,8 @@ function detail(){
  <details id="sdHistory"><summary>${t("Bill and payment history","బిల్లులు, చెల్లింపుల చరిత్ర")} (${log.length})</summary>
  ${log.map(e=>{
   const parent=log.find(b=>b.id===e.bill_id);
-  const canVoid=on&&!e.voided_at&&!log.some(p=>p.bill_id===e.id&&!p.voided_at);
-  const info=[e.reference,methods()[e.method],parent?parent.reference||labels().opening:"",e.memo].filter(Boolean).map(esc).join(" · ");
+  const canVoid=on&&!purchaseBills.has(e.id)&&!e.voided_at&&!log.some(p=>p.bill_id===e.id&&!p.voided_at);
+  const info=[e.reference,purchaseBills.has(e.id)?t("Linked purchase","కొనుగోలు బిల్లు"):"",methods()[e.method],parent?parent.reference||labels().opening:"",e.memo].filter(Boolean).map(esc).join(" · ");
   return `<div class="sd-line"><div><b>${labels()[e.kind]} · ${money(e.amount)}</b>
    <small>${esc(dateText(e.entry_date))} · ${info}</small>
    ${e.voided_at?'<p class="sd-late">'+t("Voided","రద్దు")+' · '+esc(e.void_reason)+'</p>':""}</div>
@@ -237,12 +239,14 @@ export async function refreshSuppliers(saved=false){
   const settings=await supabase.from("supplier_settings").select("*").eq("id",1).maybeSingle();
   if(settings.error||!settings.data)throw Error();
   const people=await allRows(()=>supabase.from("suppliers").select("*").order("name").order("id"));
-  const [products,moneyDue,history]=await Promise.all([
+  const [products,moneyDue,links,history]=await Promise.all([
    allRows(()=>supabase.from("products").select("id,name_en,name_te").order("name_en").order("id")),
    allRows(()=>supabase.from("supplier_payables").select("*").order("due_date").order("id")),
+   allRows(()=>supabase.from("purchase_receipts").select("bill_id,voided_at").order("id")),
    allRows(()=>supabase.from("supplier_entries").select("id,supplier_id,kind,bill_id,amount,entry_date,reference,method,memo,voided_at,void_reason").order("entry_date",{ascending:false}).order("recorded_at",{ascending:false}).order("id"))
   ]);
   if(stamp!==generation)return;
+  purchaseBills=new Set(links.filter(r=>!r.voided_at).map(r=>r.bill_id));
   config=settings.data;contacts=people;catalog=products;bills=moneyDue;entries=history;
   draw();if(saved)announce(t("Saved. Balances updated.","సేవ్ అయింది. బకాయిలు నవీకరించబడ్డాయి."));
  }catch{
@@ -251,6 +255,11 @@ export async function refreshSuppliers(saved=false){
   announce(saved?t("Saved. Refresh to reload balances.","సేవ్ అయింది. బకాయిల కోసం రిఫ్రెష్ చేయండి."):
    t("Could not load the register. Check your owner session and refresh.","వివరాలు అందలేదు. లాగిన్ తనిఖీ చేసి రిఫ్రెష్ చేయండి."),true);
  }finally{if(stamp===generation)busy=false;}
+}
+export function openSupplier(id){
+ selected=id;filter="all";search="";
+ document.querySelector('[data-tab="suppliers"]').click();
+ get("tab-suppliers").scrollIntoView({block:"start"});
 }
 export function initSuppliers(){
  const root=get("tab-suppliers");

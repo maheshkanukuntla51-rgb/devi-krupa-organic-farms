@@ -4,6 +4,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Purchase Management is ready for owner review. Check supplier bills, pack tracking and cost treatment before enabling it. Verify opening balances and real stock separately.
 - Supplier Management is ready for owner review. Changes start paused. Verify real supplier terms, start dates and opening dues before recording payments.
 - Emergency extra milk has a separate one-time checkout with per-customer limits, notice periods and owner approval. Leave it off until milk rates, stock, dispatch times and payment methods are configured.
 
@@ -20,7 +21,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Keep ordering closed until owner approval and all critical checks pass.
 
 ## P1 — finish early where safe
-- Purchase management, expiry tracking and wastage management. Reuse the supplier register and avoid counting bills twice.
+- Expiry tracking and wastage management. Purchase lines capture optional batches and expiry dates. Reconcile those with physical stock before automating any stock deductions.
 - Keep incomplete optional features disabled.
 
 ## P2 — remaining upgrades, no scope removed

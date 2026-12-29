@@ -59,7 +59,7 @@ function draw(){
  table("demand",["Product","Pack","Requested units"],demand.map(p=>[esc(p.name),esc(p.size),p.qty]));
  table("bookJournal",["Date","Category","Description","Invoice","Amount","Status"],r.journal.map(e=>[
   esc(e.booked_on),esc(categories[e.category]),esc(e.note),r.accounts.has(e.invoice_order)?link(r.accounts.get(e.invoice_order)):"—",
-  rupees(paise(e.amount)),e.voided_at?"Voided":'<button class="button secondary" data-void="'+esc(e.id)+'">Void</button>']));
+  rupees(paise(e.amount)),e.voided_at?"Voided":r.purchaseCosts.has(e.id)?"Linked purchase":'<button class="button secondary" data-void="'+esc(e.id)+'">Void</button>']));
  table("bookDonationJournal",["Date","Type","Invoice","Description","Amount"],r.donationJournal.map(e=>[esc(e.booked_on),e.kind==="distribution"?"Aid distributed":"Contribution refunded",r.accounts.has(e.invoice_order)?link(r.accounts.get(e.invoice_order)):"—",esc(e.note),rupees(paise(e.amount))]));
  offset=0;docs();
  const paid=[...r.accounts.values()].filter(d=>d.settled_at&&indiaDay(d.settled_at)<=r.to&&paise(d.amount)-paise(d.donation_amount)>paise(d.refunded));
@@ -91,14 +91,16 @@ async function refresh(){
   if(!from||!to||from>to||to>todayIndia())throw Error("Choose a valid period ending today or earlier.");
   state.textContent="Checking invoices, payments and deliveries…";
   const end=to+"T23:59:59.999999+05:30";
-  const [records,entries,regs,donations]=await Promise.all([
+  const [records,entries,regs,donations,links]=await Promise.all([
    all(()=>supabase.from("billing_documents").select("serial_no,kind,order_id,invoice_order,customer,area,issued_at,settled_at,cash_collected_at,payment_method,plan,visit,visits,lines,gross,fee,discount,coupon,reward,credit,amount,refunded,handling_fee,surge_fee,donation_amount,donation_refunded").lte("issued_at",end).order("serial_no",{ascending:false})),
    all(()=>supabase.from("business_entries").select("id,booked_on,amount,category,note,invoice_order,voided_at").gte("booked_on",from).lte("booked_on",to).order("booked_on",{ascending:false}).order("id")),
    all(()=>supabase.from("registrations").select("id,registered_at,area,pin_code,response").gte("registered_at",from+"T00:00:00+05:30").lte("registered_at",end).order("id")),
-   all(()=>supabase.from("donation_entries").select("id,booked_on,kind,amount,note,invoice_order").lte("booked_on",to).order("booked_on").order("id"))
+   all(()=>supabase.from("donation_entries").select("id,booked_on,kind,amount,note,invoice_order").lte("booked_on",to).order("booked_on").order("id")),
+   all(()=>supabase.from("purchase_receipts").select("cost_id,voided_at").gte("purchased_on",from).lte("purchased_on",to).order("id"))
   ]);
   demand=await selection(regs);
   report=summarize(records,entries,regs,from,to,unit,donations);
+  report.purchaseCosts=new Set(links.filter(r=>r.cost_id&&!r.voided_at).map(r=>r.cost_id));
   draw();state.textContent=displayDate(from)+" – "+displayDate(to)+" · "+(unit==="week"?"Weeks start Monday · ":"")+"INR";
  }catch(e){reset();state.textContent=err(e)+" Check the period and refresh.";}
  finally{lock(false);}

@@ -27,6 +27,9 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - First: Expiry tracking and wastage management. Purchase lines capture optional batches and expiry dates. Reconcile those with physical stock before automating any stock deductions.
 - Keep incomplete optional features disabled.
 
+- Preserve all existing product photographs during layout changes; cover image is separate.
+- Owner Master Controls prelaunch requirement: private new-order alerts, registration, payment submission, subscription, emergency milk, cancellation, complaint, stock/expiry and delayed delivery alerts; independent sound and device push preferences, permission handling, secure owner-only subscriptions, deduplication, mobile and laptop testing including supported installed iPhone web apps. Keep customer alerts separate. No push delivery claims until tested.
+
 ## P2 — remaining upgrades, no scope removed
 - Product profit, production planning, QR/batch tracking, packaging inventory, seasonal prebooking, apartment orders, wholesale, know your farm, farm visits, staff attendance/payroll, vehicle/fuel reports.
 - Advanced maintenance centre: bug reports, sanitized error logging, health monitoring, alerts, incident status, diagnostics, backup verification, safe recovery and release history.

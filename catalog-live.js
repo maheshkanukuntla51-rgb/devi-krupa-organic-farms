@@ -1,4 +1,4 @@
-import {sectionsFor,visibleCatalog,readLayout,publishedCover} from "./shop-layout.js?v=20261229i";
+import {groupedSections,visibleCatalog,readLayout,publishedCover} from "./shop-layout.js?v=20261229j";
 import {startGroceries,bindGroceryCards,refreshGroceryLanguage} from "./groceries.js?v=20261229i";
 import {milkLink} from "./extra-milk.js?v=20261229e";
 import {showFamilies} from "./family.js?v=20261228q";
@@ -227,7 +227,7 @@ window.addEventListener("pageshow",e=>{if(e.persisted)void checkLayout();});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)void checkLayout();});
 function matchesMenu(p,key){
  const shelf=shelves.find(s=>s.key===key);
- return shelf?shelf.id===p.category_id:oldMatch(p,key);
+ return shelf?shelf.ids.includes(p.category_id):oldMatch(p,key);
 }
 function render(){
  renderTools();
@@ -236,10 +236,8 @@ function render(){
  reviewPurchases.textContent=localText("Review a purchase","మీ కొనుగోలుపై సమీక్ష రాయండి","खरीद की समीक्षा लिखें");
  const legacy=getMenuGroups(catalog.products);
  const groups=(shelves.length||layout.hidden_ids?.length)?[legacy[0],...shelves.map(s=>({id:s.key,label:s.en,te:s.te,hi:s.hi}))]:legacy;
- if(shelves.length&&["milk","dairy","meat"].includes(selected)){
-  const first=catalog.products.find(p=>oldMatch(p,selected));
-  selected=shelves.find(s=>s.id===first?.category_id)?.key||"all";
- }
+ const alias=shelves.find(s=>s.aliases.includes(selected)||(selected==="milk"&&s.key==="dairy"));
+ if(alias)selected=alias.key;
  if(offers.length&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"combos",label:"Combos",te:"కాంబోలు",hi:"कॉम्बो"});
  if(harvestIds.size&&harvestDate===todayIndia()&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"harvest",label:"Today's Fresh Harvest",te:"ఈ రోజు తాజా పంట",hi:"आज की ताज़ा उपज"});
  const wasTab=catRoot.contains(document.activeElement);
@@ -288,7 +286,7 @@ function render(){
   const dateChooser=p.requires_preferred_date?'<label class="field preferred-date-label">Preferred date<select data-preferred-date="'+esc(p.id)+'" aria-label="'+fieldLabel(localText("Preferred date","కోరుకున్న తేదీ","पसंदीदा तारीख"),p)+'" '+(dates.length?'':'disabled')+'><option value="">'+(dates.length?'Choose a date':'Dates will be announced')+'</option>'+dates.map(d=>'<option value="'+esc(d.available_on)+'">'+esc(catalogueDate(d.available_on))+'</option>').join("")+'</select></label><small class="date-note">'+(dates.length?(orderingOpen?'Select your delivery date':'Owner-published dates · interest only'):'The owner has not published dates yet')+'</small>':'';
   const preorderNote=/\b(mutton|fish)\b/i.test(p.name_en||"")?'<small style="display:block;margin:8px 0;line-height:1.45;color:#375d41"><strong>Pre-order only (planned)</strong> · Default delivery days: Wednesday and Sunday, subject to owner confirmation. Scheduling is not yet open.</small>':'';
   const countryNote=/^country chicken$/i.test((p.name_en||"").trim())?'<small style="display:block;margin:8px 0;line-height:1.45;color:#375d41">Weight &amp; pricing: 1 kg live chicken typically yields around 750 g after cleaning. A full 1 kg of cleaned and cut country chicken costs more than 1 kg live chicken. Actual yield may vary. Cleaned-weight pack prices are confirmed separately.</small>':'';
-  const sizes=catalog.variants.filter(v=>v.product_id===p.id).map(v=>v.size);
+  const sizes=catalog.variants.filter(v=>v.product_id===p.id&&v.available&&v.price>0).map(v=>v.size);
   const planned=sizes.length?'<small class="pack-preview">'+localText("Pack sizes","పరిమాణాలు","पैक के आकार")+'<br>'+esc(sizes.join(" · "))+'</small>':"";
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
   return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+(isHarvest(p)?esc(localText("Harvested today","ఈ రోజు పంట","आज की उपज"))+" · ":"")+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><span class="origin-label" data-no-translate data-origin="'+esc(p.id)+'"></span><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary'+(placeholderNotes.has((p.description||"").trim())?' placeholder-note':'')+'">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+fieldLabel(w("sizes"),p)+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):localText("From ","ప్రారంభ ధర ","से ")+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
@@ -302,7 +300,7 @@ function render(){
    <div class="grid-products shelf-cards" data-size-group="${Math.min(4,items.length)}">${items.map(productCard).join("")}</div></section>`;
  };
  root.innerHTML=shelves.length?shelves.map(entry=>{
-  const items=visible.filter(p=>p.category_id===entry.id);
+  const items=visible.filter(p=>entry.ids.includes(p.category_id));
   if(!items.length)return "";
   if(sort==="default"&&!recentOnly){
    const rank=new Map(entry.items.map((id,i)=>[id,i]));
@@ -310,6 +308,16 @@ function render(){
   }
   return heading(entry,items);
  }).join(""):'<div class="grid-products">'+visible.map(productCard).join("")+'</div>';
+ for(const info of root.querySelectorAll(".product .summary")){
+  if(!info.textContent.trim()||info.classList.contains("placeholder-note"))continue;
+  if(!window.matchMedia("(max-width:760px)").matches||info.textContent.length<36)continue;
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="info-toggle";
+  const change=expanded=>{
+   info.classList.toggle("short",!expanded);toggle.setAttribute("aria-expanded",String(expanded));
+   toggle.textContent=expanded?localText("Less","తక్కువ","Less"):localText("More","మరిన్ని","More");
+  };
+  toggle.onclick=()=>change(info.classList.contains("short"));change(false);info.after(toggle);
+ }
  bindGroceryCards(root,catalog,layout);
  paintOrigin();
  if(!visible.length&&!bundles.length){
@@ -517,7 +525,7 @@ async function init(){
   }),readLayout(supabase).catch(()=>({}))]);
   layout=preferences;
   catalog=visibleCatalog(products,layout);
-  shelves=sectionsFor(catalog,layout).filter(s=>!s.hidden&&s.items.length);
+  shelves=groupedSections(catalog,layout).filter(s=>!s.hidden&&s.items.length);
   const hero=document.getElementById("home");
   const image=publishedCover(supabase,layout.cover);
   if(!image)hero.classList.add("cover-off");

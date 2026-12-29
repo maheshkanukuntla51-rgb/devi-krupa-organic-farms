@@ -8,21 +8,34 @@ window.addEventListener("online",connectivity);window.addEventListener("offline"
 
 const installed=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 let promptEvent=null,installButton=null,guide=null;
-window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;if(installButton)installButton.hidden=false;});
-window.addEventListener("appinstalled",()=>{promptEvent=null;if(guide)guide.hidden=true;});
+const app=document.querySelector('meta[name="apple-mobile-web-app-title"]')?.content;
+const isPortal=!!app&&!!document.querySelector("#dashboard,#authorized");
 const home=new URL("./",import.meta.url);
-if((location.pathname===home.pathname||location.pathname===home.pathname+"index.html")&&!installed()){
- guide=document.createElement("section");guide.className="dko-install";
- guide.innerHTML='<button type="button" hidden>Install website</button><details><summary>Use this website on your mobile or computer</summary><p>Android or desktop Chrome/Edge: open the browser menu and select Install app or Add to Home screen if available.</p><p>iPhone or iPad: open in Safari, tap Share, then Add to Home Screen.</p><p>The installed website uses the same online account and data. No separate download or app-store account is required. Private business links stay separate; bookmark the private link in your browser.</p></details>';
+const shop=[home.pathname,home.pathname+"index.html",home.pathname+"account.html"].includes(location.pathname);
+if((isPortal||shop)&&!installed()){
+ const title=isPortal?"Install "+app:"Install Our App";
+ const steps=[
+  ["ios","iPhone or iPad","Open this page in Safari. Tap Share, then Add to Home Screen. Enable Open as Web App if shown, then tap Add."],
+  ["android","Android","Open this page in Chrome. Tap the three dots, then Add to Home screen or Install app. Confirm Install or Add."],
+  ["windows","Windows","Open this page in Chrome or Edge. In the menu, look for Install app under Cast, save and share or Apps. Select Install."],
+  ["mac","Mac","In Safari on macOS Sonoma or newer, choose File, then Add to Dock and Add. Chrome also offers Install app on supported Macs."]
+ ];
+ const os=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)?"ios":/Android/.test(navigator.userAgent)?"android":/Mac/.test(navigator.platform)?"mac":"windows";
+ guide=document.createElement("section");guide.className="dko-install";guide.dataset.noTranslate="";
+ guide.innerHTML=`<details><summary>${title}</summary><p>${isPortal?"Install from this private page. Check that the shortcut says "+app+". If an older shortcut opens the shop, delete that shortcut and add this page again. Staff sign-in is still required.":"Use the same account on your phone or computer. No app store is required."}</p>
+ <button type="button" hidden>Install now</button>
+ ${steps.sort((a,b)=>Number(b[0]===os)-Number(a[0]===os)).map(([key,label,text])=>`<details ${key===os?"open":""}><summary>${label}</summary><p>${text}</p></details>`).join("")}
+ <small>Internet access is required for current data. If installation is unavailable, bookmark this page.</small></details>`;
  installButton=guide.querySelector("button");
- installButton.hidden=!promptEvent;
- if(promptEvent)guide.querySelector("details").open=false;
- installButton.addEventListener("click",async()=>{
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;installButton.hidden=false;});
+ window.addEventListener("appinstalled",()=>{promptEvent=null;guide.hidden=true;});
+ installButton.onclick=async()=>{
   const event=promptEvent;if(!event)return;
   promptEvent=null;installButton.hidden=true;
   try{await event.prompt();await event.userChoice;}catch{guide.querySelector("details").open=true;}
- });
- document.body.append(guide);
+ };
+ const where=isPortal?document.querySelector("#dashboard,#authorized"):document.querySelector("#home")||document.querySelector("main");
+ if(isPortal)where.prepend(guide);else if(where?.id==="home")where.after(guide);else where?.prepend(guide);
 }
 if("serviceWorker" in navigator&&window.isSecureContext){
  navigator.serviceWorker.register(new URL("sw.js",import.meta.url),{scope:home.pathname,updateViaCache:"none"}).then(reg=>{

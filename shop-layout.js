@@ -50,3 +50,32 @@ export async function readLayout(client){
 export function changePosition(rows,i,delta){
  if(i>=0&&i<rows.length&&i+delta>=0&&i+delta<rows.length)rows.splice(i+delta,0,rows.splice(i,1)[0]);
 }
+
+const families=[
+ {key:"dairy",en:"Milk & Dairy Products",te:"పాలు & పాల ఉత్పత్తులు",members:["cow-milk","buffalo-milk","ghee","paneer","curd"]},
+ {key:"meat",en:"Chicken, Meat & Fish",te:"చికెన్, మాంసం & చేపలు",members:["eggs","fish","chicken","mutton"]}
+];
+// Keep the underlying catalogue IDs and the owner’s per-product order.
+export function groupedSections(catalog,prefs={}){
+ const rows=sectionsFor(catalog,prefs),result=[];
+ for(const row of rows){
+  const rule=families.find(x=>x.members.includes(row.key));
+  if(!rule){result.push({...row,ids:[row.id],aliases:[row.key]});continue;}
+  if(result.some(s=>s.key===rule.key))continue;
+  const parts=rows.filter(x=>rule.members.includes(x.key)),ids=parts.map(x=>x.id);
+  const saved=prefs.sections?.filter(s=>ids.includes(s.id)&&s.positions)||[];
+  const rank=new Map(saved.flatMap(s=>s.items.map((p,i)=>[p,s.positions[i]])));
+  const items=parts.flatMap(s=>s.items).sort((a,b)=>(rank.get(a)??Infinity)-(rank.get(b)??Infinity));
+  const en=saved[0]?.en||rule.en;
+  result.push({key:rule.key,id:ids[0],ids,aliases:rule.members,en,te:saved[0]?.te||rule.te,hi:en,
+   items,hidden:parts.every(s=>s.hidden),hiddenParts:parts.filter(s=>s.hidden).map(s=>s.id)});
+ }
+ return result;
+}
+export function expandGroups(groups,catalog){
+ const category=new Map(catalog.products.map(p=>[p.id,p.category_id]));
+ return groups.flatMap(s=>s.ids.map(id=>{
+  const items=s.items.filter(p=>category.get(p)===id);
+  return {id,en:s.en,te:s.te,items,hidden:s.hidden||!!s.hiddenParts?.includes(id),positions:items.map(pid=>s.items.indexOf(pid))};
+ }));
+}

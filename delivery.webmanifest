@@ -1,0 +1,26 @@
+{
+  "id": "./delivery.html",
+  "name": "Devi Krupa – Delivery Desk",
+  "short_name": "Delivery Desk",
+  "description": "Assigned deliveries and proof. Delivery staff sign-in required.",
+  "start_url": "./delivery.html?launch=delivery",
+  "scope": "./delivery.html",
+  "display": "standalone",
+  "background_color": "#faf8f0",
+  "theme_color": "#18422e",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "assets/install/delivery-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/install/delivery-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

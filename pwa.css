@@ -4,3 +4,12 @@
 .dko-install button{font:inherit;font-weight:700;background:#18422e;color:white;border:0;border-radius:8px;padding:10px 15px;cursor:pointer}
 .dko-install button:focus-visible,.dko-install summary:focus-visible{outline:3px solid #a7814a;outline-offset:3px}
 .dko-install summary{cursor:pointer;font-weight:600}.dko-install p{margin:10px 0}.dko-install [hidden]{display:none!important}
+
+.dko-install[hidden]{display:none!important}
+.dko-install{padding:10px 16px;margin:12px auto}
+.dko-install>details>summary{display:flex;align-items:center;justify-content:space-between;min-height:37px}
+.dko-install>details>summary::after{content:"＋";font-size:19px}
+.dko-install>details[open]>summary::after{content:"−"}
+.dko-install details details{border-top:1px solid #dce6d6;padding:12px 0}
+.dko-install summary::-webkit-details-marker{display:none}
+#dashboard .dko-install,#authorized .dko-install{width:100%;margin:0 0 12px}

@@ -1,4 +1,4 @@
-import {openHomeEditor} from "./owner-home.js?v=20261229i";
+import {openHomeEditor} from "./owner-home.js?v=20261229j";
 import {initFarm,startFarm,refreshFarm} from "./owner-farm.js?v=20261229h";
 import {initPurchases,refreshPurchases} from "./owner-purchases.js?v=20261229h";
 import {initSuppliers,refreshSuppliers} from "./owner-suppliers.js?v=20261229g";

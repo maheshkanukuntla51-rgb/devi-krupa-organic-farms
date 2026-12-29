@@ -44,6 +44,15 @@ with sync_playwright() as pw:
   assert 'Restricted access' in page.locator('#loading').inner_text()
   assert not page.locator('#productGrid').count()
   assert page.locator('link[rel="apple-touch-icon"]').get_attribute('href').endswith('owner-192.png')
+  assert page.locator('.dko-install').is_hidden()
+  page.goto(root+'delivery.html')
+  page.locator('#loading form').wait_for()
+  path=page.evaluate("""async()=>{const url=document.querySelector('link[rel="manifest"]').href;return new URL((await (await fetch(url)).json()).start_url,url).href}""")
+  assert path==root+'delivery.html?launch=delivery'
+  page.goto(path);page.locator('#loading form').wait_for()
+  assert page.locator('#authorized').is_hidden() and page.locator('.dko-install').is_hidden()
+  assert page.locator('link[rel="apple-touch-icon"]').get_attribute('href').endswith('delivery-192.png')
+  page.goto(launch);page.locator('#loading form').wait_for()
   Handler.offline=True
   context.set_offline(True)
   page.locator('.dko-connectivity').first.wait_for()

@@ -87,17 +87,17 @@ with sync_playwright() as pw:
    page.screenshot(path='/tmp/hm-'+name+'.png')
  try:
   go('index.html');visit();fits()
-  assert shelves()==['shelf-cow-milk','shelf-ghee','shelf-honey','shelf-vegetables','shelf-spices','shelf-mutton','shelf-section-16']
+  assert shelves()==['shelf-dairy','shelf-honey','shelf-vegetables','shelf-spices','shelf-meat','shelf-section-16']
   assert q('#productGrid h3').count()==8
   assert q('#groceries').is_hidden()
-  shot('mobile','#shelf-cow-milk')
+  shot('mobile','#shelf-dairy')
   shot('cover','#home')
   old=q('[data-photo-product="Cow Milk"]').get_attribute("src")
   role('customer');go('owner.html#homepage');has('#loading','Restricted access');assert not q('#homeEn').count()
   owner();fits();shot('owner','#homeDraft h2')
   q('#homeUpload').set_input_files(str(ROOT/'assets/village-cover.webp'))
   wait('#homeBanner img[src^="blob:"]')
-  q('[data-position=category][data-index="2"]').select_option(index=1)
+  q('[data-position=category][data-index="1"]').select_option(index=0)
   click('[data-home=edit][data-id="8"]')
   q('#homeEn').fill('Vegetable basket')
   q('#homeTe').fill('కూరగాయల బుట్ట')
@@ -108,7 +108,7 @@ with sync_playwright() as pw:
   home('language');has('#homePreview','కూరగాయల బుట్ట');fits()
   publish()
   role('guest');visit()
-  assert shelves()[1]=='shelf-honey' and 'shelf-mutton' not in shelves(),shelves()
+  assert shelves()[0]=='shelf-honey' and 'shelf-meat' not in shelves(),shelves()
   assert not q('[data-filter=mutton]').count()
   assert q('#shelf-vegetables h3').first.inner_text()=='Brinjal'
   assert q('[data-photo-product="Cow Milk"]').get_attribute("src")==old
@@ -132,12 +132,12 @@ with sync_playwright() as pw:
   shop('basket')
   page.wait_for_function("JSON.parse(localStorage.dko_interest_v1||'[]')[0]?.quantity===3")
   assert not page.evaluate("localStorage.dko_order_basket_v1")
-  shot('desktop','#shelf-cow-milk')
+  shot('desktop','#shelf-dairy')
   page.evaluate('window.exitFixture()');assert not q('#groceryPack').count()
   owner();home('none');publish()
   role('guest');visit();wait('#home.cover-off')
   owner();home('reset');q('#homeLists').uncheck();q('#homeReminders').uncheck();publish()
-  role('guest');visit();assert 'shelf-mutton' in shelves() and shelves()[1]=='shelf-ghee'
+  role('guest');visit();assert 'shelf-meat' in shelves() and shelves()[1]=='shelf-honey'
   assert not q('#home.cover-off').count()
   assert not errors,errors
   print('PASS homepage categories, ordering, hiding, cover upload/removal/reset, grocery list, due/refill controls, bilingual mobile and desktop')

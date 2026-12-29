@@ -19,9 +19,9 @@ for(const icon of ownerManifest.icons){
  assert.equal(data.readUInt32BE(16),size);assert.equal(data.readUInt32BE(20),size);
  assert(!manifest.icons.some(x=>x.src===icon.src));
 }
-for(const page of ["index","account","delivery","checkout","payment","invoice","register","area"]){
+for(const page of ["index","account","checkout","payment","invoice","register","area"]){
  assert.match(read(page+".html"),/rel="manifest" href="\.\/manifest\.webmanifest"/);
- assert.match(read(page+".html"),/src="\.\/pwa.js"/);
+ assert.match(read(page+".html"),/src="\.\/pwa.js(?:\?v=\w+)?"/);
 }
 (async()=>{
  for(const scope of ["https://farm.example/","https://farm.example/preview/"]){
@@ -54,3 +54,16 @@ for(const page of ["index","account","delivery","checkout","payment","invoice","
  }
  console.log("PASS installable website: root and subpath, PNG dimensions, scoped caches, offline fallback, no private/API caching, no queued writes");
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const delivery=JSON.parse(read("delivery.webmanifest"));
+assert.equal(delivery.id,"./delivery.html");
+assert.equal(delivery.scope,"./delivery.html");
+assert.equal(delivery.start_url,"./delivery.html?launch=delivery");
+assert.equal(delivery.display,"standalone");
+assert(read("delivery.html").includes('rel="manifest" href="./delivery.webmanifest?'));
+assert(read("delivery.html").includes('src="./pwa.js?'));
+for(const icon of delivery.icons){
+ const size=Number(icon.sizes.split('x')[0]),img=fs.readFileSync(path.join(root,icon.src));
+ assert.equal(img.readUInt32BE(16),size);assert.equal(img.readUInt32BE(20),size);
+ assert(![...manifest.icons,...ownerManifest.icons].some(i=>i.src===icon.src));
+}

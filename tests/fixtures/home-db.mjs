@@ -69,6 +69,7 @@ for(const t of ['products','categories','product_available_dates','combo_offers'
 await run(sql('_homepage_category_controls'));
 await run("create function public.catalogue_stock() returns jsonb language sql as $$select app_private.catalogue_stock()$$;");
 await run(sql('_personal_grocery_lists'));
+await run(sql('_grouped_home_positions'));
 export const save=(r,d)=>one("select save_home($1,$2) rev",[r,JSON.stringify(d)]);
 export const change=(v,r,a,n=null)=>one("select grocery_update($1,$2,$3,$4) ok",[v,r,a,n]);
 export const layout=async()=>(await one("select shop_layout() info")).info;

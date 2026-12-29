@@ -1,5 +1,5 @@
 import {supabase,esc,fetchCatalog,validUpload} from "./farm-core.js";
-import {sectionsFor,changePosition,publishedCover} from "./shop-layout.js?v=20261229i";
+import {groupedSections,expandGroups,changePosition,publishedCover} from "./shop-layout.js?v=20261229j";
 import {villagePhoto} from "./village-photos.js?v=20261228g";
 import {villageArt} from "./farm-art.js";
 
@@ -31,7 +31,7 @@ function moveControls(i,n,scope,title){
 }
 function orderEditor(){
  el("homeOrder").innerHTML=sections.map((s,i)=>`<div class="hm-row ${s.hidden?"hm-off":""}">
-  <button type="button" class="hm-category" data-home="edit" data-id="${s.id}" aria-pressed="${s.id===selected}">${esc(s.en)} <small>${s.items.length} · ${s.hidden?"Hidden":"Shown"}</small></button>
+  <button type="button" class="hm-category" data-home="edit" data-id="${s.id}" aria-pressed="${s.id===selected}">${esc(s.en)} <small>${s.items.length} · ${s.hidden?"Hidden":s.hiddenParts?.length?"Partly hidden":"Shown"}</small></button>
   ${moveControls(i,sections.length,"category",s.en)}
   <label class="hm-tick"><input type="checkbox" data-visible="${s.id}" ${s.hidden?"":"checked"}> Show</label>
  </div>`).join("");
@@ -61,7 +61,7 @@ function preview(){
  area.innerHTML=`<div class="hm-row"><h3>Homepage preview</h3>${button("language",language==="en"?"తెలుగు":"English")}${button("close","Close")}</div>
  <div class="hm-preview-cover">${src?`<img src="${esc(src)}" alt="">`:""}<b>Devi Krupa Organic Farms</b></div>
  <div class="hm-strip">${shown.map(s=>`<span>${label(s)}</span>`).join("")}</div>
- ${shown.map(s=>`<h3>${label(s)}</h3><div class="hm-strip">${s.items.map(product).filter(p=>p.active)
+ ${shown.map(s=>`<h3>${label(s)}</h3><div class="hm-strip">${s.items.map(product).filter(p=>p.active&&!s.hiddenParts?.includes(p.category_id))
   .map(p=>`<figure>${thumb(p)}<figcaption>${esc(names(p))}</figcaption></figure>`).join("")}</div>`).join("")||"<p>All categories will be hidden.</p>"}`;
  area.scrollIntoView({block:"start"});
 }
@@ -100,7 +100,7 @@ async function publish(){
    if(u.error)throw Error("Cover upload failed. Check your connection and try again.");
   }
   if(stamp!==version)return;
-  const body={sections,cover:next,lists_enabled:el("homeLists").checked,reminders_enabled:el("homeReminders").checked};
+  const body={sections:expandGroups(sections,catalog),cover:next,lists_enabled:el("homeLists").checked,reminders_enabled:el("homeReminders").checked};
   const {data,error}=await supabase.rpc("save_home",{p_revision:stored.revision,p_data:body});
   if(stamp!==version)return;
   if(error||!data){
@@ -108,7 +108,7 @@ async function publish(){
    throw Error("Unable to confirm changes. Reload saved settings before retrying.");
   }
   const old=stored.cover;
-  clearFile();cover=next;stored={...body,revision:data,hidden_ids:sections.filter(s=>s.hidden).map(s=>s.id)};
+  clearFile();cover=next;stored={...body,revision:data,hidden_ids:body.sections.filter(s=>s.hidden).map(s=>s.id)};
   dirty=false;coverEditor();el("homeSave").disabled=true;note("Homepage saved. Refresh the shop to see your changes.");
   if(old!==next&&/^[a-f0-9-]{36}[.](webp|jpg|png)$/.test(old)){
    try{const r=await supabase.storage.from("homepage-covers").remove([old]);if(r.error)throw r.error;}
@@ -149,7 +149,7 @@ export async function openHomeEditor(force=false){
   const [c,h]=await Promise.all([fetchCatalog(),supabase.from("home_controls").select("*").eq("id",1).single()]);
   if(stamp!==version)return;
   if(h.error||!h.data)throw Error();
-  stored=h.data;catalog=c;sections=sectionsFor(c,stored);cover=stored.cover;selected=sections[0]?.id;paint();
+  stored=h.data;catalog=c;sections=groupedSections(c,stored);cover=stored.cover;selected=sections[0]?.id;paint();
  }catch{if(stamp===version)root.innerHTML=`<p role="alert">Could not load the homepage settings.</p>${button("reload","Retry")}`;}
 }
 root.addEventListener("click",e=>{
@@ -165,7 +165,7 @@ root.addEventListener("click",e=>{
  if(cmd==="language"){language=language==="en"?"te":"en";preview();}
  if(cmd==="publish")void publish();
  if(cmd==="reset"&&confirm("Restore the original order, names, visibility and village cover in this draft? Customer switches are unchanged.")){
-  clearFile();cover="default";sections=sectionsFor(catalog);orderEditor();detailEditor();coverEditor();mark();
+  clearFile();cover="default";sections=groupedSections(catalog);orderEditor();detailEditor();coverEditor();mark();
  }
 });
 root.addEventListener("input",e=>{
@@ -178,7 +178,7 @@ root.addEventListener("change",e=>{
  if(b.id==="homeUpload")void selectFile(b);
  if(b.dataset.position)move(b.dataset.position,Number(b.dataset.index),Number(b.value)-1-Number(b.dataset.index));
  if(b.dataset.visible){
-  sections.find(s=>s.id===Number(b.dataset.visible)).hidden=!b.checked;
+  const group=sections.find(s=>s.id===Number(b.dataset.visible));group.hidden=!b.checked;group.hiddenParts=[];
   mark();orderEditor();
  }
  if(["homeLists","homeReminders"].includes(b.id))mark();

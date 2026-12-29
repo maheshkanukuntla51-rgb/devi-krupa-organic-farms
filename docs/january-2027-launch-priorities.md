@@ -20,11 +20,11 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Configure Netlify, owner-purchased domain devikrupaorganicfarm.in, HTTPS and authentication redirects.
 - Keep ordering closed until owner approval and all critical checks pass.
 
-## P1 — finish early where safe
+## P1 — prelaunch implementation sequence
 
-- Homepage product realignment and owner-controlled category management: separate scrolling sections for milk, dairy, ghee, honey and other categories; spices before meat. Owner-only category and product ordering, bilingual category names, whole-category visibility, cover image upload/replacement/removal, preview and reset. Hidden categories must disappear from public browsing and new purchase paths while preserving existing orders and paid subscriptions. Verify mobile layout, permissions and checkout enforcement before launch.
+- Second: Homepage product realignment and owner-controlled category management: independent, consistently styled scrolling sections for every category, including future categories; spices before meat. Owner-only category and product ordering, bilingual category names, whole-category visibility, cover image upload/replacement/removal, preview and reset. Hidden categories must disappear from public browsing and new purchase paths while preserving existing orders and paid subscriptions. Verify mobile layout, permissions and checkout enforcement before launch.
 
-- Expiry tracking and wastage management. Purchase lines capture optional batches and expiry dates. Reconcile those with physical stock before automating any stock deductions.
+- First: Expiry tracking and wastage management. Purchase lines capture optional batches and expiry dates. Reconcile those with physical stock before automating any stock deductions.
 - Keep incomplete optional features disabled.
 
 ## P2 — remaining upgrades, no scope removed
@@ -33,4 +33,4 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Website upgrade management: owner-approved tested releases, optional scheduling, preflight checks, backup, deployment health checks and compatible rollback. Never expose deployment credentials to browser clients or automatically restore stale business data.
 
 ## Release rules
-Prioritize dependencies and parallelizable checks; never bypass security or payment verification to meet a date. Preserve paid orders and existing customer records. Record evidence for each completed task. January 2–7 is a provisional window for unfinished optional upgrades, not a guarantee. No automatic activation of live payments.
+Prioritize dependencies and parallelizable checks; never bypass security or payment verification to meet a date. Preserve paid orders and existing customer records. Record evidence for each completed task. January 2–4 is the target window for unfinished optional upgrades, not a guarantee. Essential recovery and security checks remain prelaunch blockers. No automatic activation of live payments.

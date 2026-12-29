@@ -1,9 +1,11 @@
+import {startDesk} from "./team-desk.js?v=20261229k";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {cashDue,routeClock,stopOrder,lateStop,dutyTotals,dutyReport} from "./dispatch.js?v=20261227k";
 import {bindPhoto,proofFor} from "./delivery-photo.js?v=20261227h";
 import {mountAreaDesk} from "./area-desk.js?v=20261227g";
 import {supabase,$,esc,requireRole,message,err,registerLogout,validUpload,setBusy,downloadPrivate,money,readableDate,todayIndia} from "./farm-core.js";
 
+let updateDesk;
 let currentUser=null,orders=[],customers=new Map(),vehicles=new Map(),items=new Map(),giftItems=new Map(),giftsUnavailable=false,busy=false;
 const active=o=>["assigned","out_for_delivery"].includes(o.status);
 const label=s=>String(s||"").replaceAll("_"," ");
@@ -33,7 +35,7 @@ function showDuty(){
  if(handover.length)reminders.push("Cash awaiting handover confirmation · "+money(handover.reduce((sum,o)=>sum+Math.round(Number(o.total_amount)*100),0)/100)+" across "+handover.length+" deliveries.");
  if(stale||clock.day!==dutyDay)reminders.push("Your route may have changed. Refresh deliveries before finishing duty.");
  if(summary.late)reminders.push(summary.late+" open "+(summary.late===1?"stop is":"stops are")+" past the delivery window.");
- if(live.missed)reminders.push(live.missed+" missed "+(live.missed===1?"stop needs":"stops need")+" owner review.");
+ if(live.missed)reminders.push(live.missed+" missed "+(live.missed===1?"attempt":"attempts")+" recorded in duty history.");
  const text=reminders.join(" "),alert=$("#dutyAlert");
  if(alert.textContent!==text)alert.textContent=text;
  alert.classList.toggle("hide",!text);
@@ -69,7 +71,7 @@ async function checkReminders(){
   if(seq!==revision||busy)return;
   stale=signature(next)!==signature(orders.filter(dueToday))||gifts!==null&&(giftsUnavailable||giftSignature(gifts)!==giftSignature([...giftItems.values()].flat()));
  }catch{if(seq===revision)stale=true;}
- finally{checking=false;if(!busy)showDuty();}
+ finally{checking=false;if(!busy){showDuty();if(stale)updateDesk?.([]);}}
 }
 
 function metrics(){const m=[["Assigned",orders.filter(o=>o.status==="assigned").length],["Out for delivery",orders.filter(o=>o.status==="out_for_delivery").length],["Delivered",orders.filter(o=>o.status==="delivered").length],["Not delivered",orders.filter(o=>o.status==="not_delivered").length]];$("#deliveryMetrics").innerHTML=m.map(([title,n])=>'<div class="stat"><span>'+esc(title)+'</span><b>'+n+'</b></div>').join("");}
@@ -110,6 +112,7 @@ async function load(){
  const [ps,vs,ls,gs]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("order_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id)),related("reward_awards","id,label,fulfillment_order,fulfilled_at","fulfillment_order",list.map(o=>o.id)).then(rows=>({rows,failed:false})).catch(()=>({rows:[],failed:true}))]);
  duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();giftItems=new Map();giftsUnavailable=gs.failed;for(const gift of gs.rows){if(!giftItems.has(gift.fulfillment_order))giftItems.set(gift.fulfillment_order,[]);giftItems.get(gift.fulfillment_order).push(gift);}for(const line of ls){if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
  }catch(e){duty=null;dutyDay="";stale=true;orders=[];areas();customers.clear();vehicles.clear();items.clear();giftItems.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
+ updateDesk?.(orders);
 }
 async function reload(){if(busy)return;lock(true);try{await load();}finally{lock(false);}}
 async function save(e){
@@ -127,7 +130,22 @@ async function save(e){
   message("Delivery status saved.");await load();
  }catch(e){message(err(e)+" If the connection failed after saving, refresh before retrying.","error");}finally{setBusy(btn,false);lock(false);}
 }
-async function init(){try{currentUser=await requireRole("delivery");if(!currentUser){await mountStaffAccess("delivery");return;}$("#loading").classList.add("hide");$("#authorized").classList.remove("hide");watchPortalSession(currentUser,"delivery",$("#authorized"));await reload();}catch(e){message(err(e),"error");}}
+async function init(){try{currentUser=await requireRole("delivery");if(!currentUser){await mountStaffAccess("delivery");return;}$("#loading").classList.add("hide");$("#authorized").classList.remove("hide");watchPortalSession(currentUser,"delivery",$("#authorized"));
+ updateDesk=startDesk(currentUser,false,async id=>{
+  if(busy)return;
+  const target=[...document.querySelectorAll("[data-late]")].find(el=>el.dataset.late===id);
+  const draft=[...document.querySelectorAll("form[data-delivery]")].some(f=>
+   f.elements.photo?.files?.length||f.elements.reason?.value.trim()||f.elements.cash?.value||f.elements.status.selectedIndex>0);
+  if(draft){
+   if(target&&!stale){target.closest("article")?.scrollIntoView({block:"start"});return;}
+   message("Finish your current delivery update before switching stops.","error");return;
+  }
+  if(stale||!orders.some(o=>o.id===id))await reload();
+  if(stale||!orders.some(o=>o.id===id)){message("This stop is no longer on the current list. Refresh your deliveries.","error");return;}
+  $("#deliveryFilter").value="all";$("#deliveryArea").value="";$("#deliveryDate").value="";$("#deliverySearch").value=id;
+  render();$("#assigned").scrollIntoView({block:"start"});
+ });
+ await reload();}catch(e){message(err(e),"error");}}
 $("#refresh").addEventListener("click",reload);
 $("#clearFilters").addEventListener("click",()=>{if(busy)return;$("#deliveryFilter").value="all";$("#deliveryArea").value="";$("#deliveryDate").value="";$("#deliverySearch").value="";render();});
 for(const id of ["deliveryDate","deliveryFilter","deliveryArea","deliverySearch"])$("#"+id).addEventListener(id==="deliverySearch"?"input":"change",()=>{if(!busy)render();});

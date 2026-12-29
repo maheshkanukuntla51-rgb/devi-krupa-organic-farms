@@ -26,7 +26,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 - Second: Homepage product realignment and owner-controlled category management: independent, consistently styled scrolling sections for every category, including future categories; spices before meat. Owner-only category and product ordering, bilingual category names, whole-category visibility, cover image upload/replacement/removal, preview and reset. Hidden categories must disappear from public browsing and new purchase paths while preserving existing orders and paid subscriptions. Verify mobile layout, permissions and checkout enforcement before launch.
 
-- Verify batch dates and reconcile quantities against physical stock before enabling any deductions. Expiry alerts appear in Owner Desk. Device notifications remain in Package 3.
+- Verify batch dates and reconcile quantities against physical stock before enabling any deductions. Expiry alerts appear in Owner Desk. Device notifications in Package 3 are paused pending physical checks.
 - Keep incomplete optional features disabled.
 
 - Preserve all existing product photographs during layout changes; cover image is separate.
@@ -51,8 +51,8 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 | Package | Scope (original task IDs) | Status |
 |---|---|---|
 | 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | Ready for owner review · five switches off |
-| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Corrections pending · lists and reminders paused |
-| 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Initial inspection started |
+| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Grouped shelves and install guides ready for review · physical shortcuts to verify |
+| 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Ready for supervised device tests · alerts, routes, GPS and ETA off |
 | 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Queued |
 | 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Essential recovery before launch |
 | 6 Testing and final launch | Testing/security, Netlify/domain/SSL, owner approval (6,7,8) | Critical gate |
@@ -68,7 +68,7 @@ Maintain separate modules and independently controlled optional features. Use sm
 Core launch target January 1 (subject to readiness):
 1. Expiry and wastage management — ready for owner review.
 2. Homepage realignment and category management — ready for owner review.
-3. Owner master controls, private order/agent alerts and business configuration.
+3. Owner master controls and private order and driver alerts are ready for review. Configure business settings before launch.
 4. Freshness complaints, replacement and refund requests.
 5. Modify tomorrow's delivery, with stock and paid-term safeguards.
 6. End-to-end testing, security, load and essential recovery checks.
@@ -90,7 +90,7 @@ Upgrade target January 4, defer unfinished optional work safely:
 20. Advanced monitoring, bug management and recovery.
 21. Website upgrade management.
 22. Smart grocery lists and opt-in refill reminders — ready for owner review.
-23. Live GPS/ETA and route optimization.
+23. Live GPS, ETA and route suggestions are paused for field testing.
 24. Demand forecasting — ready for owner review.
 
 All optional features require independent owner controls, tested permissions and preservation of existing photos, records and paid obligations. This is a planning queue, not evidence of completion.
@@ -103,4 +103,4 @@ Prioritize dependencies and parallelizable checks; never bypass security or paym
 - Package 2 correction before further rollout: group cow milk, buffalo milk, ghee, paneer and curd under Milk & Dairy Products; group chicken, eggs, mutton and fish under Chicken, Meat & Fish. Keep spices above meat. Preserve existing product IDs, photos, prices, stock, paid subscriptions and order history. Retain owner-controlled group visibility and ordering, with server-side purchase enforcement. Use compact mobile cards and category icons, targeting three columns on standard phones and two on narrow phones, subject to readable text and usable touch targets.
 - Package 2: add clear device-specific Install Our App instructions for customers, and separate private instructions for owner and delivery staff. Android Chrome, iPhone Safari (Add to Home Screen), Windows Chrome/Edge and supported macOS Safari (Add to Dock). Verify role-specific manifests, icons, start URLs and installed launch behavior; never expose private portal links on customer pages. No app-store download required. Test on actual supported devices before claiming full compatibility.
 - Package 3: repeat per-stop overdue reminders at owner-configurable intervals, escalate to owner, stop only on delivery or authorized resolution/reassignment, preserve proof and exception history. Device push requires permission and tested delivery; GPS sharing must be consent-based and duty-only.
-- These are acceptance additions to existing packages, not new packages. Implementation and deployment remain pending.
+- Package 2 and 3 changes are in the preview release. Chromium layout checks, simulated roles, 30-stop follow-up, consent, ETA isolation and notification worker tests passed. Push setup returned HTTP 204 and the scheduled check succeeded with no registered devices. Physical device installation, lock-screen notifications and route accuracy still need supervised testing before activation.

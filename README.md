@@ -53,7 +53,7 @@ The staff lookup requires the `verified_delivery_staff` migration. Only an owner
 
 On the production storefront, open [Dispatch by area](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#dispatch) with an owner account. The catalogue preview is read-only for assignments. Choose a date and filter by area or PIN. Today includes unfinished earlier stops. The owner can select up to 200 prepaid or approved cash stops for one date, area and PIN, then choose a registered driver and active vehicle. Select retries individually after reading the reason. If any selected stop changes, refresh and review the whole selection. Use Orders, Payments & Delivery to change an existing individual assignment.
 
-The [Delivery dashboard](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/delivery.html) shows each driver their own stops. Morning subscriptions come first within each date. Scheduled slots use India time. While the page is open, it checks the current route every minute and when the driver returns. Past-slot reminders are in the dashboard. No external messages are sent. Refresh to pick up new assignments.
+The [Delivery dashboard](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/delivery.html) shows each driver their own stops. Morning subscriptions come first within each date. Scheduled slots use India time. While the page is open, it checks the current route every minute and when the driver returns. The duty summary includes all past attempts. Private reminders can be enabled separately. Refresh to pick up new assignments.
 
 Start the delivery before recording a handover. Photograph only the parcel and check the preview. The browser creates a smaller JPEG without camera metadata before uploading it to the private proof bucket. Record an unsuccessful attempt with **Not delivered** and a reason visible to the owner and customer. The owner can retry that stop.
 
@@ -232,7 +232,7 @@ For repeatable local checks run `node tests/farm-operations.mjs` and then `node 
 
 ## Homepage and customer grocery tools
 
-Open **Owner Desk → Homepage** or use **Homepage & categories** in the Control Centre. Each visible category with active products has a matching tab and a separate section. The default order places spices directly before eggs, fish and meat. New categories and products follow the saved items until you change their position.
+Open **Owner Desk → Homepage** or use **Homepage & categories** in the Control Centre. Each visible category with active products has a matching tab and a separate section. Milk & Dairy Products brings both milks, ghee, paneer and curd together. Spices appear immediately before Chicken, Meat & Fish, which includes eggs. Group controls apply to all underlying categories. Individual products retain their original photos and identifiers. New categories and products follow the saved items until you change their position.
 
 1. Choose a category to edit its English and Telugu names. Use the position number or arrows to move a category or reorder its products. Clear **Show** to hide the whole category. This preserves the active status and images of each product. Related combos and family bundles disappear from new selections. Existing orders and verified subscription deliveries remain intact.
 2. Choose a cover image up to 5 MB in JPEG, PNG or WebP. Use **Remove cover** for a plain background or **Village cover** for the built-in illustrative landscape. Cover uploads use their own public bucket. Choose a photo that is safe to publish.
@@ -241,3 +241,30 @@ Open **Owner Desk → Homepage** or use **Homepage & categories** in the Control
 5. Adding available quantities keeps any higher quantities already selected. Packs requiring preferred dates must be selected from the catalogue. Customers still review the basket or prelaunch interest list before submission. These tools never create an order, payment, email or device push notification.
 
 Use `node tests/homepage.mjs` and, after a preview build, `python tests/homepage-browser.py` for the isolated permission, layout, purchase and refill checks.
+
+
+## Install from your browser
+
+Use **Install Our App** on the homepage or in the customer account. For a staff shortcut, open the right private desk in your browser and sign in there first. Open the installation guide on that page. Each desk has its own icon and launch URL. An old shortcut that opens the shop must be removed and added again from the correct page.
+
+- On iPhone or iPad, open Safari, tap **Share → Add to Home Screen** and enable **Open as Web App** if shown.
+- On Android, open Chrome and choose **Install app** or **Add to Home screen** from the menu.
+- On Windows, choose the installation option in Chrome or Edge. On a supported Mac, use **File → Add to Dock** in Safari.
+
+Test the icon by closing the app and reopening it. Private features still require sign-in and internet access. A new production domain requires new shortcuts and notification permissions.
+
+## Private alerts and routes
+
+In [Owner Desk](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html?launch=owner#alerts), open **Alerts & routes**. All new switches start off. Keep them off until staff, test devices and delivery operations are ready. The existing business, inventory and payment settings stay separate.
+
+1. Choose owner topics. Order requests, extra milk, payment submissions, registrations, new subscriptions, cancellations and complaints generate private activity from that point forward. Read status is per owner. The latest 100 unread entries are shown at a time for up to 30 days. Stock and expiry use current inventory checks.
+2. Choose **Repeat reminders for each overdue stop**. This also selects owner escalation. Set the repeat and escalation minutes, then save. Slot times use India time. For a run with 30 assigned and 27 completed stops, each of the three overdue stops stays listed, regardless of dashboard filters. Delivery, reassignment and an owner's recorded resolution end reminders for that attempt. A reassignment follows the new driver. Missed attempts alert the owner immediately. Resolution requires a reason and leaves the order, proof and payment history intact.
+3. Under **Sound & device alerts**, opt in to sound for the current open tab. After owner approval, enable push separately on each signed-in staff device. Allow browser notifications. On iPhone, open the Home Screen app on iOS 16.4 or later. A device receives a generic alert for outstanding changes. Open it to see the individual stops. Browser policies, connection and power saving can delay delivery. Signing out invalidates that session's subscription.
+4. In [Delivery Desk](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/delivery.html?launch=delivery#reminders), review the suggested route by date and time slot. The nearest known pin comes next within a slot. Check missing pins manually. Starting location sharing requires consent and an open stop. Sharing pauses when leaving the visible desk, including when opening another maps app. Only the latest point is kept. It becomes unavailable after two minutes without updates and is removed at the next scheduled cleanup. End duty or stop sharing to clear it.
+5. When routes, GPS and estimates are enabled, customers see only approximate minutes for their own out-for-delivery orders. The estimate assumes 18 km/h and four minutes at each stop, using straight-line distances without traffic. It stops at missing pins and unstarted legs.
+
+### Verification before use
+
+Run `node scripts/build-store.cjs`, `node tests/team-alerts.mjs`, `node tests/team-notifications.cjs` and `python tests/team-browser.py` with PGlite and Playwright Chromium available. Tests use private fixtures, simulated location and a mock push provider. Device delivery still needs a supervised test on phones and a laptop. Test permission denial, a locked screen, a repeated reminder, opening the correct desk and signing out before relying on it.
+
+The service uses the `dko-private-alerts` job once a minute, Supabase Vault, pg_net and the `team-push` Edge Function. The function authenticates with single-use database tickets. The browser has no worker grant. The signing key stays in Vault. If moving to another Supabase project, update the job's function host before use. Check Cron history and Edge Function responses if devices do not receive alerts. Staff can continue checking the desk manually. Never put database credentials or private signing keys into the website.

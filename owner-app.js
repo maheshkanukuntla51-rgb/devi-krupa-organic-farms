@@ -12,6 +12,7 @@ import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewar
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
 import {initControls,refreshControls} from "./owner-controls.js?v=20261229h";
+import {startDesk} from "./team-desk.js?v=20261229k";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261229h";
 import {orderLinks} from "./billing.js?v=20261228c";
@@ -802,6 +803,11 @@ function renderOrders(){
 }
 async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
  startFarm();void refreshDocumentAlert();
+ startDesk(user,true,id=>{
+  S("milkOrdersOnly").checked=false;S("orderDate").value="";S("orderStatus").selectedIndex=0;
+  S("orderSearch").value=id;S("orderSearch").dispatchEvent(new Event("input"));
+ });
+ if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  void startSupport(user.id,true);
  if(["#whatsapp","#settings","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();

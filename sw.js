@@ -28,3 +28,21 @@ self.addEventListener("fetch",event=>{
  }
  // All other requests bypass this worker including Supabase auth, data and uploads.
 });
+
+// Never put order, payment, staff or location data on a lock screen.
+self.addEventListener("push",event=>{
+ let role;
+ try{role=event.data.json().role;}catch{return;}
+ if(!["owner","delivery"].includes(role))return;
+ event.waitUntil(self.registration.showNotification("Devi Krupa · "+(role==="owner"?"Owner Desk":"Delivery Desk"),{
+  body:"Open your desk to review updates.",tag:"dko-"+role,renotify:true,
+  icon:new URL("assets/install/"+role+"-192.png",scope).href,data:{role}
+ }));
+});
+self.addEventListener("notificationclick",event=>{
+ event.notification.close();
+ const role=event.notification.data?.role;
+ if(!["owner","delivery"].includes(role))return;
+ const page=role==="owner"?"owner.html?launch=owner#alerts":"delivery.html?launch=delivery#reminders";
+ event.waitUntil(self.clients.openWindow(new URL(page,scope).href));
+});

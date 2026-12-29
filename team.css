@@ -1,0 +1,27 @@
+.team, .team * {box-sizing:border-box}
+.team [hidden],.team[hidden],#teamBanner[hidden]{display:none!important}
+.team{overflow-wrap:anywhere;scroll-margin-top:6rem}
+.team h2,.team h3{margin:.4rem 0}
+.team .team-head{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.team :is(p,small){color:#405b4b;line-height:1.5}
+.team .team-note:not(:empty){font-weight:650;background:#f1f7ec;padding:12px;border-radius:10px;position:sticky;bottom:8px}
+.team fieldset,.team-devices,.team-route{min-width:0;border:1px solid #cadbc7;border-radius:14px;margin:14px 0;padding:14px}
+.team legend,.team summary{font-weight:700;color:#235437}
+.team summary{cursor:pointer;padding:5px}
+.team .team-options,.team .team-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:6px 15px}
+.team label{display:flex;align-items:center;gap:10px;padding:8px 0;min-height:44px;cursor:pointer}
+.team label input[type=checkbox]{flex:0 0 21px;width:21px;height:21px;min-height:0;accent-color:#21673d;cursor:pointer}
+.team .team-numbers label{display:grid;gap:5px}
+.team .team-numbers input{width:100%;min-width:0}
+.team li{padding:10px 4px;border-bottom:1px solid #dae5d3;line-height:1.6}
+.team li span{display:block}
+.team :is(ul,ol){padding-inline-start:23px;margin:0}
+.team li::marker{color:#497858;font-weight:700}
+.team :is(button:not(.button),.team-plan a){min-height:42px;background:#edf5e9;color:#155332;border-radius:10px;border:1px solid #d2e3cd;font:inherit;font-weight:650;display:inline-flex;align-items:center;padding:7px 11px;cursor:pointer;margin:4px}
+.team :is(.button,button),#teamBanner{white-space:normal;max-width:100%}
+.team button:disabled{opacity:.6;cursor:default}
+.team :is(a,button,input):focus-visible{outline:3px solid #a4650d;outline-offset:3px}
+.team-feed:has(li){max-height:min(70vh,640px);overflow:auto}
+#teamBanner{background:#fff0ce;color:#653a0f;border:1px solid #e9c278;margin:8px 0}
+#tab-alerts,#reminders{scroll-margin-top:80px}
+@media(max-width:500px){.team.card{padding:14px}.team fieldset,.team-route,.team-devices{padding:10px}.team li{font-size:15px}.team h2{font-size:21px}}

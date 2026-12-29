@@ -51,8 +51,8 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 | Package | Scope (original task IDs) | Status |
 |---|---|---|
 | 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | Ready for owner review · five switches off |
-| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Ready for owner review · lists and reminders paused |
-| 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Queued |
+| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Corrections pending · lists and reminders paused |
+| 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Initial inspection started |
 | 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Queued |
 | 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Essential recovery before launch |
 | 6 Testing and final launch | Testing/security, Netlify/domain/SSL, owner approval (6,7,8) | Critical gate |
@@ -97,3 +97,10 @@ All optional features require independent owner controls, tested permissions and
 
 ## Release rules
 Prioritize dependencies and parallelizable checks; never bypass security or payment verification to meet a date. Preserve paid orders and existing customer records. Record evidence for each completed task. January 2–4 is the target window for unfinished optional upgrades, not a guarantee. Essential recovery and security checks remain prelaunch blockers. No automatic activation of live payments.
+
+## December 29 additional acceptance requirements
+
+- Package 2 correction before further rollout: group cow milk, buffalo milk, ghee, paneer and curd under Milk & Dairy Products; group chicken, eggs, mutton and fish under Chicken, Meat & Fish. Keep spices above meat. Preserve existing product IDs, photos, prices, stock, paid subscriptions and order history. Retain owner-controlled group visibility and ordering, with server-side purchase enforcement. Use compact mobile cards and category icons, targeting three columns on standard phones and two on narrow phones, subject to readable text and usable touch targets.
+- Package 2: add clear device-specific Install Our App instructions for customers, and separate private instructions for owner and delivery staff. Android Chrome, iPhone Safari (Add to Home Screen), Windows Chrome/Edge and supported macOS Safari (Add to Dock). Verify role-specific manifests, icons, start URLs and installed launch behavior; never expose private portal links on customer pages. No app-store download required. Test on actual supported devices before claiming full compatibility.
+- Package 3: repeat per-stop overdue reminders at owner-configurable intervals, escalate to owner, stop only on delivery or authorized resolution/reassignment, preserve proof and exception history. Device push requires permission and tested delivery; GPS sharing must be consent-based and duty-only.
+- These are acceptance additions to existing packages, not new packages. Implementation and deployment remain pending.

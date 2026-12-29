@@ -4,6 +4,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Supplier Management is ready for owner review. Changes start paused. Verify real supplier terms, start dates and opening dues before recording payments.
 - Emergency extra milk has a separate one-time checkout with per-customer limits, notice periods and owner approval. Leave it off until milk rates, stock, dispatch times and payment methods are configured.
 
 - The GitHub Pages preview includes Family Essentials, product disclosures and labels, bottle deposits and Fresh Harvest. Database tests used isolated customer and payment fixtures. No real deposits or orders were created.
@@ -19,7 +20,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Keep ordering closed until owner approval and all critical checks pass.
 
 ## P1 — finish early where safe
-- Suppliers, purchases and expiry and wastage management.
+- Purchase management, expiry tracking and wastage management. Reuse the supplier register and avoid counting bills twice.
 - Keep incomplete optional features disabled.
 
 ## P2 — remaining upgrades, no scope removed

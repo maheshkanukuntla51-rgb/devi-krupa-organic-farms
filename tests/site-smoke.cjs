@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['extra-milk.js','bottles.js','owner-bottles.js','family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['owner-suppliers.js','extra-milk.js','bottles.js','owner-bottles.js','family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -19,6 +19,14 @@ function checkModule(name,code) {
   });
   assert.equal(p.status,0, name+': '+p.stderr);
 }
+test('Supplier register loads only on the private Owner Desk',()=>{
+  assert.match(read('owner.html'),/data-tab="suppliers"/);
+  assert.match(read('owner-app.js'),/requireRole\("owner"\)/);
+  assert.match(read('owner-app.js'),/b.dataset.tab==="suppliers"\)await refreshSuppliers/);
+  for(const page of pages.filter(p=>p!=='owner.html')){
+    assert.doesNotMatch(read(page),/owner-suppliers|data-tab="suppliers"|supplier_payables|supplier_entries|manage_supplier/);
+  }
+});
 for(const p of pages){
   test(p+' exists and is responsive',()=>{
     const html=read(p);

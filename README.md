@@ -191,3 +191,16 @@ In [Owner Desk settings](https://maheshkanukuntla51-rgb.github.io/devi-krupa-org
 Customers choose **Need extra milk?** in the farm menu or My Account. They select one pack size, quantity and delivery day, then review available slots, usual charges, any separate bottle deposit and the total. Only the rest of today and tomorrow in India are eligible. The slot must start later than the notice period. Extra milk never modifies the regular basket, family plan or prepaid subscription.
 
 Use **Orders → Extra milk only** to check pending requests. Approve a request before its slot starts. If fulfilment is impossible, reject it to release reserved stock and the extra milk allowance. The customer still needs approval before any payment. The normal delivery and payment workflows apply. A request does not guarantee same-day delivery.
+
+## Supplier Management
+
+Open **Owner Desk → Suppliers** or choose **Suppliers** in the Control Centre. The register starts in read-only mode. Choose **Enable suppliers** to allow changes. **Pause changes** keeps existing information visible to owners. Only an owner can read the register or save changes.
+
+- Add the name, optional contact details, GSTIN, address, notes and payment terms. Set the number of days from the bill date to the due date. Zero means payment is due that day.
+- Use **Add item** to choose a catalogue product or enter a custom item, such as cartons. Record the unit or pack and the agreed buying price in rupees. Leave unknown prices blank.
+- Enter old unpaid amounts either as separate bills or as one opening balance. Avoid recording the same debt both ways. New bills need a reference. Review the due date before saving.
+- Choose **Record payment** on a bill after paying the supplier. Enter a partial or full amount, payment date, method and any transaction reference. This records a payment you made outside the website. It never transfers money. Amounts due today become overdue the next day in India.
+- In **Bill and payment history**, void an incorrect entry with a reason and re-enter it. Void any linked payments before voiding the bill. Pausing one supplier blocks new bills and still allows settlement.
+- If a save cannot be confirmed, refresh and check the history before entering it again. The server rejects stale changes and overpayments. No supplier prices or bills change retail prices, stock or customer orders. This register is separate from sales reports and future purchase inventory tracking.
+
+Run the supplier SQL tests with PGlite and the phone and desktop fixtures with Python Playwright after building the store. Both use isolated data.

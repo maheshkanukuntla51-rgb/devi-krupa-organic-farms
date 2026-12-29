@@ -21,6 +21,9 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Keep ordering closed until owner approval and all critical checks pass.
 
 ## P1 — finish early where safe
+
+- Homepage product realignment and owner-controlled category management: separate scrolling sections for milk, dairy, ghee, honey and other categories; spices before meat. Owner-only category and product ordering, bilingual category names, whole-category visibility, cover image upload/replacement/removal, preview and reset. Hidden categories must disappear from public browsing and new purchase paths while preserving existing orders and paid subscriptions. Verify mobile layout, permissions and checkout enforcement before launch.
+
 - Expiry tracking and wastage management. Purchase lines capture optional batches and expiry dates. Reconcile those with physical stock before automating any stock deductions.
 - Keep incomplete optional features disabled.
 

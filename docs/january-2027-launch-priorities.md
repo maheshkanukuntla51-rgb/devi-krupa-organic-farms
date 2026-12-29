@@ -143,3 +143,9 @@ See the [26 release checkpoints and operating guide](packages-6-8.md) for the cu
 ### Package 6 follow-up · GST documents
 
 [Private invoice and credit drafts](packages-6-8.md#practice-invoices-and-gst-adjustments) now use saved line amounts for partial returns and cancellations. Simulated payment methods and spreadsheet exports are tested with disposable data. Actual GST collection, statutory invoices and tax credit notes at checkout stay blocked.
+
+
+## December 30 — customer FAQs (Package 6 follow-up)
+
+- Add a public mobile-friendly FAQ section linked from homepage and footer, with expandable questions, search and English/Telugu content. Cover registration, launch status, milk quality, organic certification disclosure, products, trial/subscriptions, delivery areas/times/fees, skips, payments, GST, cancellations/refunds, packaging and support. Reflect actual published settings and approved policies; do not promise unavailable services or unsupported certification.
+- Owner Desk FAQ management: add/edit/delete, reorder, categorize, preview, publish/unpublish and master visibility switch; private drafts, owner-only writes, public published reads, safe text rendering. Test roles, mobile layout, translations and disabled commerce states. Preserve existing data and photographs. Implementation and deployment pending.

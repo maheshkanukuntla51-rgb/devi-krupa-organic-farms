@@ -42,5 +42,37 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Extend existing QR/batch, apartment group orders and seasonal prebooking tasks with product origin and expiry, neighbourhood savings and tomorrow's harvest reservations respectively.
 - Advanced optional upgrades: smart grocery lists, opt-in refill reminders, live delivery ETA/GPS (agent consent and duty-only location), route optimization and demand forecasting. Validate provider costs and accuracy before enabling. Keep optional features independently owner-controlled and disabled until configured. Preserve existing product images. Prioritize launch blockers; defer optional work beyond January 4 if needed.
 
+## Ordered 24-work-item queue
+
+Core launch target January 1 (subject to readiness):
+1. Expiry and wastage management — current, not deployed.
+2. Homepage realignment and category management.
+3. Owner master controls, private order/agent alerts and business configuration.
+4. Freshness complaints, replacement and refund requests.
+5. Modify tomorrow's delivery, with stock and paid-term safeguards.
+6. End-to-end testing, security, load and essential recovery checks.
+7. Netlify, domain, SSL and authentication redirects.
+8. Owner-approved launch.
+
+Upgrade target January 4, defer unfinished optional work safely:
+9. Product-wise profit.
+10. Daily production planning.
+11. QR and batch traceability.
+12. Packaging inventory.
+13. Seasonal prebooking.
+14. Apartment group savings.
+15. Wholesale and bulk orders.
+16. Know your farm.
+17. Farm visits.
+18. Staff attendance and salary.
+19. Vehicle and fuel reports.
+20. Advanced monitoring, bug management and recovery.
+21. Website upgrade management.
+22. Smart grocery lists and opt-in refill reminders.
+23. Live GPS/ETA and route optimization.
+24. Demand forecasting.
+
+All optional features require independent owner controls, tested permissions and preservation of existing photos, records and paid obligations. This is a planning queue, not evidence of completion.
+
 ## Release rules
 Prioritize dependencies and parallelizable checks; never bypass security or payment verification to meet a date. Preserve paid orders and existing customer records. Record evidence for each completed task. January 2–4 is the target window for unfinished optional upgrades, not a guarantee. Essential recovery and security checks remain prelaunch blockers. No automatic activation of live payments.

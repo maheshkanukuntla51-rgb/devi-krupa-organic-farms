@@ -125,3 +125,13 @@ Prioritize dependencies and parallelizable checks; never bypass security or paym
 - Both additions are approved requirements; implementation and deployment pending. Preserve existing product images and keep commerce closed until owner approval.
 
 - Package 6 catalogue addition: ensure Pickles includes చింతకాయ పచ్చడి (Chinthakaya Pachadi — raw green tamarind pickle), గోంగూర పచ్చడి (Gongura Pachadi — tangy roselle leaf pickle), పండుమిర్చి పచ్చడి (Pandu Mirchi Pachadi — ripe red chilli pickle), and ఉసిరికాయ పచ్చడి (Usirikaya Pachadi — Indian gooseberry/amla pickle). Check existing catalogue for duplicates first. Add individual realistic village-style glass-jar photos for new items, bilingual names/descriptions, editable 50/100/200/250/500/1000 g packs, price, stock and availability; hide unpriced packs, no unsupported organic claims. Preserve all existing product images and records. Pending implementation and verification.
+
+## December 30 — selected customer and business improvements
+
+- Package 6: customer delivery preferences (doorstep, ring bell, call before delivery, optional instructions); customer edits, assigned staff access only, snapshot instructions for dispatch, protect personal data.
+- Package 6: private monthly customer statement with purchases, verified payments, credits, refunds, savings and outstanding balance, printable/downloadable, reconcile against existing accounting without double counting.
+- Package 6: owner-only daily business summary in IST, sales, expenses, verified collections, cash held by staff, pending deliveries and outstanding balances, distinguish actual from expected receipts.
+- Package 7: permanent customer registration QR code for pamphlets, flex and packaging; preview URL for testing, final verified HTTPS domain URL before printing, downloadable PNG/SVG, no personal data in code. QR registration is one feature, not two.
+- Package 7: printable product label generator for milk bottles and pickle jars, original brand, configurable dimensions, applicable ingredients/allergens, net quantity, MRP, batch, packing/use-by dates, storage, business details, FSSAI and other required declarations as applicable. Owner preview/approval and compliance review before printing; no invented certification.
+- Package 7: optional customer satisfaction surveys with owner-editable questions, ratings and feedback, private results, opt-in participation and duplicate prevention. Reuse existing feedback infrastructure where appropriate.
+- Six additional grouped requirements, pending implementation/testing/deployment. Independent optional controls where applicable; preserve existing records and photographs; no automatic launch.

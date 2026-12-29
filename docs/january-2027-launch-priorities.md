@@ -42,7 +42,26 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 - Extend existing QR/batch, apartment group orders and seasonal prebooking tasks with product origin and expiry, neighbourhood savings and tomorrow's harvest reservations respectively.
 - Advanced optional upgrades: smart grocery lists, opt-in refill reminders, live delivery ETA/GPS (agent consent and duty-only location), route optimization and demand forecasting. Validate provider costs and accuracy before enabling. Keep optional features independently owner-controlled and disabled until configured. Preserve existing product images. Prioritize launch blockers; defer optional work beyond January 4 if needed.
 
-## Ordered 24-work-item queue
+## Active eight-package development queue
+
+This supersedes the separate execution order below; retain all 24 numbered requirements as acceptance checkpoints. Package numbering is priority order for starting work, not a requirement to finish optional upgrades before launch.
+
+| Package | Scope (original task IDs) | Status |
+|---|---|---|
+| 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | First: design and reconciliation |
+| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Queued |
+| 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Queued |
+| 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Queued |
+| 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Essential recovery before launch |
+| 6 Testing and final launch | Testing/security, Netlify/domain/SSL, owner approval (6,7,8) | Critical gate |
+| 7 Sales expansion | Seasonal prebooking, apartment savings, wholesale (13,14,15) | Upgrade |
+| 8 Farm and staff management | Farm information/visits, attendance/payroll, vehicles/fuel (16,17,18,19) | Upgrade |
+
+Package 1 initial implementation specification: purchase-line batch and expiry metadata is not proof of remaining batch stock. Show review alerts with owner-configurable lead days; do not automatically deduct purchase quantities. Require physical reconciliation and explicit reason, quantity, variant and revision for wastage; atomically adjust only available unreserved stock with owner authorization, idempotency and audit history. Record sold/used batches without a second deduction. Test duplicate requests, insufficient stock, stale revisions, permissions and preservation of paid orders. Keep feature disabled until configured.
+
+Maintain separate modules and independently controlled optional features. Use small tested releases within packages. Preserve existing product photos and records. January 1 core launch and January 4 upgrade targets remain conditional; defer optional components rather than block a safe launch.
+
+## Ordered 24-work-item queue (retained acceptance checklist)
 
 Core launch target January 1 (subject to readiness):
 1. Expiry and wastage management — current, not deployed.

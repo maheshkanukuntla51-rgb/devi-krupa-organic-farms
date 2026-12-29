@@ -16,7 +16,7 @@ Keep the storefront in registration mode. Publishing this release does not appro
 | 6. Owner launch | Independent launch checks and compliance guards | Requires explicit owner approval. Prices, stock, delivery fee, area, driver and vehicle need real data. |
 | 7. Compliance | Private register links applicability to existing document uploads, replacements and history. Review windows at 60, 30 and 7 days. | Check evidence with the appropriate authorities. Alerts are in the dashboard. |
 | 8. GST configuration | Private GSTIN format and document matching, HSN, rate and fee controls | Obtain current legal status and CA review. A document match alone cannot prove registration. |
-| 9. GST accounting | Server-side simulations, line rounding, interstate split, prepaid quantities, discounts and Excel register of actual non-GST bills | Taxable checkout, tax invoices and item-specific GST credit notes for refunds and cancellations remain locked and incomplete. Refund estimates are for review only. |
+| 9. GST accounting | Server-calculated invoice drafts, exact line credits, cancellation balances and private history. Excel keeps practice documents apart from posted sales, contribution refunds and reversals. | Taxable checkout, official GST invoices and posted tax credit notes remain unavailable pending verified registration, CA review and integration. |
 | 10. App identity | Original farm logo and owner replacement, reset, PNG and maskable versions | Verify installed shortcuts and custom logo changes on physical devices. Existing icons may require reinstall. |
 | 11. Pickles | Four bilingual listings and 24 editable unpriced packs, with separate illustrative glass-bottle images | Review actual recipe, labels, prices and inventory. |
 | 12. Delivery preferences | Customer edits, capture at assignment, assigned driver access for active stops | Enable before assignment. Verify with a staff device. |
@@ -54,3 +54,13 @@ Keep the storefront in registration mode. Publishing this release does not appro
 5. For a release use the source revision and the existing Netlify project. Run the tests and build through netlify.toml. Publish only dist. Never publish a project backup or database dump to a public folder.
 6. Keep authenticated portal pages out of the customer navigation. Configure Supabase Authentication URL settings with the exact HTTPS account.html path. Test confirmation, password reset, sign-out and the three app shortcuts on the final host.
 7. To pause commerce use the existing Owner Desk controls. Retain current orders and reconcile any outstanding payments. A static site rollback cannot restore Supabase data. Take a separate encrypted database and Storage backup through authorized provider access and test recovery before launch.
+
+## Practice invoices and GST adjustments
+
+Open Owner Desk → Payment Settings → GST settings and reports. Review stays off until the owner has a valid registration number and supplies the state and fee treatment. Never enter a made-up GSTIN. Saving the review configuration enables simulations only.
+
+1. Classify products by HSN and tax treatment. Each pack needs a catalogue price. Use the same prices and fee policy the accountant will review.
+2. Open New invoice draft. Choose a payment method and the place of supply. Cash on delivery is for single deliveries. A plan repeats the product quantities only. Enter charges, discounts and credits once per invoice.
+3. Save the draft and check the item rows. Use Print or save PDF or the Excel draft to share a marked simulation with your adviser. The saved draft retains original prices, rates and GST components even if product settings change.
+4. Open Saved drafts and choose an invoice. Under Return items or cancel the remaining balance, select the line and number of packs to credit. A cancellation credits the remaining units and fees. The simulation reduces the payment first, then restores any applied credit. Rounding differences are absorbed over the full quantity. Check the final treatment with the accountant.
+5. The GST ledger export separates actual billing records from a second sheet of posted refunds and reversals. It excludes practice documents. The simulation never changes a real order or transfers money.

@@ -18,13 +18,22 @@ export const createClient=()=>{
  const rules=Object.fromEntries("daily statement preferences compliance tax branding status qr labels survey season bulk group story visit attendance salary vehicle".split(" ").map(x=>[x,{on:x!=="branding",rev:1,data:{}}]));
  return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({settings:[settings],user_roles:[{user_id:user.id,role}],products:[{id:"p",category_id:11,name_en:"Gongura Pachadi",active:true}]})[table]||[];
+  const data=({settings:[settings],user_roles:[{user_id:user.id,role}],variants:[{id:"v1",product_id:"p",price:60,size:"250 g"}],products:[{id:"p",category_id:11,name_en:"Gongura Pachadi",active:true}]})[table]||[];
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(name,a){
+  if(name==="gst_documents"){
+   const act=a.action;
+   const doc={serial:1,kind:'invoice',created:'2026-12-30T00:01:00Z',snapshot:{method:'manual_upi',place:'36',state:'36',visits:1,lines:[{line:1,units:2,unit:6000,item:'Gongura Pachadi',hsn:'0000',rate:5,base:12000,cgst:300,sgst:300,igst:0,amount:12600,discount:0}],total:12600,due:12600,credit:0,gst:600}};
+   if(act==='history')return {data:[{...doc,total:12600}]};
+   if(act==='ledger')return {data:[]};
+   if(act==='invoice')window.invoiceInput=a.payload.input;
+   if(act==='return'||act==='cancel'){doc.kind=act;doc.parent=1;doc.serial=2;doc.snapshot.reason=a.payload.input.reason;}
+   return {data:doc};
+  }
   if(name==="farm_service"){
-   if(a.action==="desk")return {data:{rules,logs:[],documents:[],staff:[],vehicles:[],tax:[]}};
+   if(a.action==="desk")return {data:{rules,logs:[{feature:'hsn',detail:{product:'p',hsn:'0000',mode:'exclusive',rate:5}}],documents:[],staff:[],vehicles:[],tax:[]}};
    if(a.action==="account")return {data:{features:{statement:{},preferences:{},survey:{questions:["Quality?"],rev:1}},requests:[]}};
    if(a.action==="summary")return {data:{verified:127.5,pending:3,rows:[]}};
    window.last=a;return {data:true};
@@ -70,6 +79,36 @@ with sync_playwright() as pw:
  click('[data-do=icon] button');q('[data-action=upload]').wait_for()
  p.set_viewport_size({"width":1280,"height":800})
  click('[data-tab=payments]');click('#openTaxReview');has('#tab-services','Collection locked');fits()
+ p.set_viewport_size({"width":360,"height":780})
+ q("#tab-services summary").filter(has_text="New invoice draft").click()
+ q('[data-do=quote] select[name=method]').select_option('manual_upi')
+ q('[data-do=quote] input[name=place]').fill('36')
+ q('[data-do=quote] select[name=pack0]').select_option('v1')
+ q('[data-do=quote] input[name=qty0]').fill('2')
+ click('[data-do=quote] button')
+ has('.gst-proof','SIM-I-000001');fits()
+ assert p.evaluate("invoiceInput.lines[0].qty===2 && invoiceInput.method==='manual_upi'")
+ with p.expect_download() as download:click('[data-action=gst-sheet]')
+ import zipfile
+ with zipfile.ZipFile(download.value.path()) as file:
+  assert b'Gongura Pachadi' in file.read('xl/worksheets/sheet2.xml')
+ q('#tab-services summary').filter(has_text="Return items").click()
+ q('[data-do=return] select[name=line]').select_option('1')
+ q('[data-do=return] input[name=reason]').fill('Return one jar')
+ click('[data-do=return] button')
+ has('.gst-proof','SIM-C-000002');has('.gst-proof','Return one jar')
+ click('[data-action=original]');has('.gst-proof','SIM-I-000001')
+ click('[data-action=history]');q('[data-do=read] select').select_option("1")
+ click('[data-do=read] button');has('.gst-proof','SIM-I-000001')
+ q('#tab-services summary').filter(has_text="Return items").click()
+ q('[data-do=cancel] input[name=reason]').fill('Cancel balance')
+ click('[data-do=cancel] button')
+ has('.gst-proof','Cancellation credit draft')
+ with p.expect_download() as download:click('[data-action=tax-export]')
+ with zipfile.ZipFile(download.value.path()) as file:
+  assert b'Recorded refunds' in file.read('xl/workbook.xml')
+ p.set_viewport_size({"width":1280,"height":800})
+ print('PASS practice invoice, Excel lines, credit, history, cancellation and separate ledger')
  go('account.html')
  click('#myServices details summary')
  click('#myServices [data-do=statement] button')

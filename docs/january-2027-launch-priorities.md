@@ -139,3 +139,7 @@ Prioritize dependencies and parallelizable checks; never bypass security or paym
 ## December 30 implementation update
 
 See the [26 release checkpoints and operating guide](packages-6-8.md) for the current implementation, limitations and acceptance work. This update supersedes the earlier pending implementation notes. The approved requirements remain in scope. Publishing a prelaunch build never opens payments, GST collection or orders.
+
+### Package 6 follow-up · GST documents
+
+[Private invoice and credit drafts](packages-6-8.md#practice-invoices-and-gst-adjustments) now use saved line amounts for partial returns and cancellations. Simulated payment methods and spreadsheet exports are tested with disposable data. Actual GST collection, statutory invoices and tax credit notes at checkout stay blocked.

@@ -14,3 +14,16 @@
 #farmPrint{display:none}
 @media(max-width:760px){.services .svc-grid{grid-template-columns:minmax(0,1fr);gap:10px}.services .svc-nav{display:flex;overflow:auto;scroll-snap-type:x proximity}.svc-nav b{display:none}.svc-nav button{flex:none;border:1px solid #cedccc;scroll-snap-align:start}.services input,.services select{font-size:16px}.services .svc-table table{min-width:420px}}
 @media print{body.farm-print>*:not(#farmPrint){display:none!important}body.farm-print #farmPrint{display:block!important;margin:0;padding:0;max-width:none}#farmPrint table{min-width:0;width:100%;font-size:10pt}#farmPrint .svc-table{overflow:visible}#farmPrint .svc-figures{grid-template-columns:repeat(3,1fr)}#farmPrint.svc-label{display:block;break-inside:avoid}}
+.services .gst-proof{border:1px solid #cad7c4;border-radius:14px;padding:16px;margin-top:14px;background:#fff}
+.services .gst-proof>strong{font-size:12px;letter-spacing:.5px;color:#874711}
+.services .gst-proof .svc-table table{min-width:690px}
+.services .gst-proof :is(td,th){min-width:46px;padding:8px 5px;font-size:13px;font-variant-numeric:tabular-nums}
+.services .gst-proof :is(td,th):first-child{min-width:130px}
+.services .gst-proof :is(td,th):not(:first-child){text-align:right}
+@media print{
+ body.farm-print #farmPrint.gst-proof{border:0;width:100%;font-size:10pt}
+ #farmPrint.gst-proof .svc-table table{min-width:0;width:100%;table-layout:fixed}
+ #farmPrint.gst-proof .svc-table :is(td,th){min-width:0;padding:4px 2px;font-size:8pt;overflow-wrap:anywhere}
+ #farmPrint.gst-proof .svc-table :is(td,th):first-child{width:19%}
+ #farmPrint.gst-proof :is(tr,.svc-figures){break-inside:avoid}
+}

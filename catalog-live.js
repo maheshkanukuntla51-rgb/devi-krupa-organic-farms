@@ -1,3 +1,5 @@
+import {sectionsFor,visibleCatalog,readLayout,publishedCover} from "./shop-layout.js?v=20261229i";
+import {startGroceries,bindGroceryCards,refreshGroceryLanguage} from "./groceries.js?v=20261229i";
 import {milkLink} from "./extra-milk.js?v=20261229e";
 import {showFamilies} from "./family.js?v=20261228q";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
@@ -11,7 +13,7 @@ import {deliveryCharge,morningWindow,upcomingSlots,shiftDate,orderExtras} from "
 import {supabase,esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
 import {villagePhoto} from "./village-photos.js?v=20261228g";
-import {getMenuGroups,menuLabel,matchesMenu,matchesSearch} from "./farm-menu.js?v=20261228n";
+import {getMenuGroups,menuLabel,matchesMenu as oldMatch,matchesSearch} from "./farm-menu.js?v=20261228n";
 
 import {storeIsOpen} from "./store-host.js";
 let BASKET_KEY="dko_interest_v1",shopSettings=null;
@@ -212,12 +214,32 @@ function renderTools(){
  sortLabel.firstChild.textContent=labels[0]+": ";sortControl.setAttribute("aria-label",labels[0]);Array.from(sortControl.options).forEach((o,i)=>o.textContent=labels[i+1]);clearRecent.textContent=labels[7];
  updateRecentLabel();
 }
+let layout={},shelves=[];
+// Re-read on return to the storefront. A stale open page cannot bypass the database guard.
+async function checkLayout(){
+ if(!loaded||!layout.revision||document.hidden)return;
+ try{
+  const current=await readLayout(supabase);
+  if(current.revision&&current.revision!==layout.revision)location.reload();
+ }catch{/* Existing selections stay available during a temporary interruption. */}
+}
+window.addEventListener("pageshow",e=>{if(e.persisted)void checkLayout();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void checkLayout();});
+function matchesMenu(p,key){
+ const shelf=shelves.find(s=>s.key===key);
+ return shelf?shelf.id===p.category_id:oldMatch(p,key);
+}
 function render(){
  renderTools();
  if(!root||!catRoot||!loaded)return;
  reviewPurchases.hidden=!shopSettings.reviews_enabled;
  reviewPurchases.textContent=localText("Review a purchase","మీ కొనుగోలుపై సమీక్ష రాయండి","खरीद की समीक्षा लिखें");
- const groups=getMenuGroups(catalog.products);
+ const legacy=getMenuGroups(catalog.products);
+ const groups=(shelves.length||layout.hidden_ids?.length)?[legacy[0],...shelves.map(s=>({id:s.key,label:s.en,te:s.te,hi:s.hi}))]:legacy;
+ if(shelves.length&&["milk","dairy","meat"].includes(selected)){
+  const first=catalog.products.find(p=>oldMatch(p,selected));
+  selected=shelves.find(s=>s.id===first?.category_id)?.key||"all";
+ }
  if(offers.length&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"combos",label:"Combos",te:"కాంబోలు",hi:"कॉम्बो"});
  if(harvestIds.size&&harvestDate===todayIndia()&&!wishlistOnly&&!recentOnly)groups.splice(1,0,{id:"harvest",label:"Today's Fresh Harvest",te:"ఈ రోజు తాజా పంట",hi:"आज की ताज़ा उपज"});
  const wasTab=catRoot.contains(document.activeElement);
@@ -244,7 +266,7 @@ function render(){
  if(sort==="priceDesc")visible.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return x===y?0:x===Infinity?1:y===Infinity?-1:y-x;});
  if(sort==="price")visible.sort((a,b)=>{const x=minPrice(a),y=minPrice(b);return x===y?0:x-y;});
  const readyProducts=new Set(catalog.variants.filter(v=>packReady(v,catalog.products.find(p=>p.id===v.product_id))).map(v=>v.product_id));
- if(orderingOpen&&sort==="default"&&!recentOnly)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
+ if(!shelves.length&&orderingOpen&&sort==="default"&&!recentOnly)visible.sort((a,b)=>Number(readyProducts.has(b.id))-Number(readyProducts.has(a.id)));
  if(recentOnly&&sort==="default")visible.sort((a,b)=>recent.indexOf(String(a.id))-recent.indexOf(String(b.id)));
  const count=document.querySelector("#productCount");
  const search=searchQuery.trim().toLowerCase();
@@ -256,7 +278,7 @@ function render(){
  comboCards(comboGrid,catalog,bundles,orderingOpen&&shopSettings.one_time_requests_enabled!==false,language,addCombo);
  if(count)count.textContent=visible.length+" "+localText(visible.length===1?"product":"products",visible.length===1?"ఉత్పత్తి":"ఉత్పత్తులు","उत्पाद")+
   (bundles.length?" · "+bundles.length+" "+localText(bundles.length===1?"combo":"combos",bundles.length===1?"కాంబో":"కాంబోలు","कॉम्बो"):"");
- root.innerHTML=visible.map(p=>{
+ const productCard=p=>{
   const category=catalog.categories.find(c=>c.id===p.category_id);
   const vs=catalog.variants.filter(v=>v.product_id===p.id&&packReady(v,p));
   const priced=vs.filter(v=>v.price!==null&&v.price!==undefined);
@@ -270,7 +292,25 @@ function render(){
   const planned=sizes.length?'<small class="pack-preview">'+localText("Pack sizes","పరిమాణాలు","पैक के आकार")+'<br>'+esc(sizes.join(" · "))+'</small>':"";
   const possible=p.availability&&vs.some(v=>v.available&&v.price!==null);
   return '<article class="product" data-recent-id="'+esc(p.id)+'"><div class="visual">'+imageBlock(p,category)+'</div><div class="body"><span class="pill">'+(isHarvest(p)?esc(localText("Harvested today","ఈ రోజు పంట","आज की उपज"))+" · ":"")+esc(possible?w("availability"):w("unavailable"))+'</span><h3>'+esc(productName(p))+'</h3><span class="origin-label" data-no-translate data-origin="'+esc(p.id)+'"></span><button type="button" class="button outline small" data-wish="'+esc(p.id)+'" aria-pressed="'+wishlist.has(String(p.id))+'">'+esc(wishLabels()[wishlist.has(String(p.id))?1:0])+'</button><p class="te-name">'+esc(language==="te"?p.name_en:(p.name_te||""))+'</p><p class="summary'+(placeholderNotes.has((p.description||"").trim())?' placeholder-note':'')+'">'+esc(productDescription(p))+'</p>'+countryNote+preorderNote+(vs.length?dateChooser+'<label style="font-size:12px;color:#375d41">'+esc(w("sizes"))+'<select data-size="'+esc(p.id)+'" aria-label="'+fieldLabel(w("sizes"),p)+'" '+(!vs.length?"disabled":"")+'>'+ choices+'</select></label><div class="product-bottom"><span class="price">'+esc(lowest===null?w("pending"):localText("From ","ప్రారంభ ధర ","से ")+money(lowest))+'</span><button type="button" class="button small" data-add="'+esc(p.id)+'" '+(!vs.length||(p.requires_preferred_date&&!dates.length)?"disabled":"")+'>+ '+esc(w("add"))+'</button></div>':planned)+(shopSettings.stock_alerts_enabled?alertBlock(catalog,p,watches,language):"")+'</div></article>';
- }).join("");
+ };
+ const heading=(entry,items)=>{
+  const title=esc(menuLabel({label:entry.en,te:entry.te,hi:entry.hi},language));
+  return `<section class="menu-shelf" id="shelf-${esc(entry.key)}" aria-labelledby="heading-${esc(entry.key)}">
+   <div class="shelf-caption"><h2 data-no-translate id="heading-${esc(entry.key)}">${title}</h2>
+   <span>${items.length} ${esc(localText(items.length===1?"item":"items","రకాలు","वस्तुएँ"))}</span>
+   <a href="#products" aria-label="${esc(localText("Back to categories","వర్గాలకు తిరిగి","श्रेणियाँ"))}">↑</a></div>
+   <div class="grid-products shelf-cards" data-size-group="${Math.min(4,items.length)}">${items.map(productCard).join("")}</div></section>`;
+ };
+ root.innerHTML=shelves.length?shelves.map(entry=>{
+  const items=visible.filter(p=>p.category_id===entry.id);
+  if(!items.length)return "";
+  if(sort==="default"&&!recentOnly){
+   const rank=new Map(entry.items.map((id,i)=>[id,i]));
+   items.sort((a,b)=>rank.get(a.id)-rank.get(b.id));
+  }
+  return heading(entry,items);
+ }).join(""):'<div class="grid-products">'+visible.map(productCard).join("")+'</div>';
+ bindGroceryCards(root,catalog,layout);
  paintOrigin();
  if(!visible.length&&!bundles.length){
   const message=wishlistOnly&&!wishlist.size?localText("Your wishlist is empty.","మీ ఇష్టాల జాబితా ఖాళీగా ఉంది.","आपकी पसंद की सूची खाली है।"):
@@ -310,6 +350,19 @@ function render(){
   else basket.push({variant_id:id,quantity:1,preferred_date:preferredDate});
   persist();renderBasket();flash(w("added"));
  }));
+}
+function addGroceryPacks(lines){
+ const next=basket.map(r=>({...r}));
+ for(const line of lines){
+  const v=catalog.variants.find(x=>x.id===line.variant_id),p=catalog.products.find(x=>x.id===v?.product_id);
+  if(!packReady(v,p)||p.requires_preferred_date)throw Error();
+  const found=next.find(x=>x.variant_id===line.variant_id);
+  if(found)found.quantity=Math.max(found.quantity,line.quantity);
+  else next.push({variant_id:line.variant_id,quantity:line.quantity,preferred_date:null});
+ }
+ if(next.length>100)throw Error();
+ if(orderingOpen)saleItems(comboBasket,next);
+ localStorage.setItem(BASKET_KEY,JSON.stringify(next));basket=next;renderBasket();
 }
 function addOneBox(packs){
  if(!orderingOpen||shopSettings.one_time_requests_enabled===false)throw Error("One-time orders are paused.");
@@ -458,13 +511,26 @@ async function init(){
  renderTools();
 
  try{
-  const [products,settings]=await Promise.all([fetchCatalog(),readSettings().then(s=>{
+  const [products,settings,preferences]=await Promise.all([fetchCatalog(),readSettings().then(s=>{
    mountWhatsApp(document.querySelector("#farmChat"),s,readSettings);
    return s;
-  })]);
-  catalog=products;shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
+  }),readLayout(supabase).catch(()=>({}))]);
+  layout=preferences;
+  catalog=visibleCatalog(products,layout);
+  shelves=sectionsFor(catalog,layout).filter(s=>!s.hidden&&s.items.length);
+  const hero=document.getElementById("home");
+  const image=publishedCover(supabase,layout.cover);
+  if(!image)hero.classList.add("cover-off");
+  else if(layout.cover&&layout.cover!=="default"){
+   const probe=new Image();
+   probe.onload=()=>hero.style.setProperty("--farm-cover","url("+JSON.stringify(image)+")");
+   probe.src=image;
+  }
+  if(layout.hidden_ids?.some(id=>id===1||id===2)&&!catalog.products.some(p=>[1,2].includes(p.category_id)))settings.extra_milk_enabled=false;
+  shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
   [offers,watches]=await Promise.all([loadSaleData(catalog,settings),
     settings.stock_alerts_enabled?watchList().catch(()=>new Set()):new Set()]);
+  if(layout.hidden_ids?.length)offers=offers.filter(o=>o.components.every(c=>catalog.variants.some(v=>v.id===c.variant_id)));
   if(orderingOpen)try{comboBasket=readCombos();}catch{flash("Saved combos could not be read. Clear damaged selections in the basket.");comboBasket=[{invalid:true}];}
   const pack=catalog.variants.find(v=>v.id===query.get("pack"));
   const target=catalog.products.find(p=>p.active&&p.id===pack?.product_id);
@@ -472,6 +538,7 @@ async function init(){
   loaded=true;
   BASKET_KEY=orderingOpen?"dko_order_basket_v1":"dko_interest_v1";basket=readBasket();
   render();renderBasket();
+  void startGroceries(catalog,layout,orderingOpen,addGroceryPacks);
   void loadOrigin();void syncHarvest();
   void showFamilies(catalog,settings,orderingOpen,addOneBox).catch(()=>{});
   // The rating summary must never delay shopping or reset a selected pack.
@@ -494,7 +561,7 @@ async function init(){
 window.addEventListener("farm:language",event=>{
   language=["en","te","hi"].includes(event.detail?.lang)?event.detail.lang:"en";
   if(!loaded){renderTools();return;}
-  redrawCatalogue();
+  redrawCatalogue();refreshGroceryLanguage();
 });
 function redrawCatalogue(){
   const controls=()=>root.querySelectorAll("[data-size],[data-preferred-date],.stock-watch select");

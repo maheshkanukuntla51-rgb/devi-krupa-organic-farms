@@ -4,6 +4,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Package 2 is ready for review under Owner Desk → Homepage. The preview separates the catalogue into sections. Product photos stay unchanged. Lists and in-site refill reminders start paused. The isolated homepage tests cover owner edits, customer privacy, blocked purchases, preserved prepaid deliveries and opt-in reminders.
 - Package 1 is ready for owner review under Farm operations. All five features start paused. The two farm operations tests cover roles, reconciliation, purchase reversals, skipped deliveries, planning, material balances, QR publication and withdrawal, exports and Telugu. Test data stays isolated. Verify physical quantities and the final QR host before use.
 - Purchase Management is ready for owner review. Check supplier bills, pack tracking and cost treatment before enabling it. Verify opening balances and real stock separately.
 - Supplier Management is ready for owner review. Changes start paused. Verify real supplier terms, start dates and opening dues before recording payments.
@@ -50,7 +51,7 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 | Package | Scope (original task IDs) | Status |
 |---|---|---|
 | 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | Ready for owner review · five switches off |
-| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Queued |
+| 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Ready for owner review · lists and reminders paused |
 | 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Queued |
 | 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Queued |
 | 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Essential recovery before launch |
@@ -66,7 +67,7 @@ Maintain separate modules and independently controlled optional features. Use sm
 
 Core launch target January 1 (subject to readiness):
 1. Expiry and wastage management — ready for owner review.
-2. Homepage realignment and category management.
+2. Homepage realignment and category management — ready for owner review.
 3. Owner master controls, private order/agent alerts and business configuration.
 4. Freshness complaints, replacement and refund requests.
 5. Modify tomorrow's delivery, with stock and paid-term safeguards.
@@ -88,7 +89,7 @@ Upgrade target January 4, defer unfinished optional work safely:
 19. Vehicle and fuel reports.
 20. Advanced monitoring, bug management and recovery.
 21. Website upgrade management.
-22. Smart grocery lists and opt-in refill reminders.
+22. Smart grocery lists and opt-in refill reminders — ready for owner review.
 23. Live GPS/ETA and route optimization.
 24. Demand forecasting — ready for owner review.
 

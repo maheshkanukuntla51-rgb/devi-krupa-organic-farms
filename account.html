@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"><link rel="stylesheet" href="home-menu.css?v=20261229i"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -9,6 +9,7 @@
 </div></section>
 <section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
 <section id="signedIn" class="hide">
+<details class="card" id="groceries" data-no-translate hidden></details>
 <details class="card inbox" id="updates">
  <summary>My updates <span class="tag" id="inboxBadge" aria-live="polite">Checking…</span></summary>
  <div class="inbox-line"><span class="muted sm">Updates appear here in My Account. All times use India time.</span>
@@ -87,6 +88,7 @@ import {loadOccasions,clearOccasions} from "./occasion-gifts.js?v=20261228l";
 import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./customer-rewards.js?v=20261228j";
 import {billHistory} from "./bill-history.js?v=20261228c";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261228c";
+import {accountGroceries,clearGroceries} from "./groceries.js?v=20261229i";
 import {startInbox} from "./customer-inbox.js?v=20261228p";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 let closeChat;
@@ -347,12 +349,13 @@ async function myWatches(uid,enabled){
  }catch{if(token===watchVersion){root.classList.remove("hide");items.textContent="Alerts could not load. Please refresh.";}}
 }
 async function show(returnKind=""){
+ clearGroceries();
 clearBottles();milkPrefs=null;$("#extraMilkLink").hidden=true;$("#extraMilkLink").classList.add("hide");
  clearSupport();clearReviews();clearOccasions();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
 if(!user){stopCustomerRewards();return;}
-void customerBottles(user.id);void loadOccasions(user.id);
+void accountGroceries(user.id);void customerBottles(user.id);void loadOccasions(user.id);
 void startCustomerRewards(user.id,async()=>{try{const [settings,balance]=await Promise.all([readSettings(),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);await showOffers(settings,balance);}catch{}});
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -383,6 +386,7 @@ const items=await supabase.from("order_items").select("variant_id,quantity,combo
 const rows=items.data||[];
 if(rows.some(x=>x.combo_id))throw Error("Re-select combos in the catalogue to confirm the current price and contents.");
 const current=await fetchCatalog();
+if(rows.some(x=>!current.variants.some(v=>v.id===x.variant_id&&v.available&&current.products.some(p=>p.id===v.product_id&&p.active&&p.availability))))throw Error("An item is unavailable. Choose current products from the catalogue.");
 if(rows.some(x=>current.products.find(p=>p.id===current.variants.find(v=>v.id===x.variant_id)?.product_id)?.requires_preferred_date))throw Error("Choose a new date for these products in the catalogue.");
 if(!rows.length||rows.length>100||rows.some(x=>!(/^[0-9a-f-]{36}$/i.test(x.variant_id||""))||!Number.isInteger(Number(x.quantity))||Number(x.quantity)<1||Number(x.quantity)>1000)||new Set(rows.map(x=>x.variant_id)).size!==rows.length)throw Error("This order cannot be repeated automatically.");
 if(!confirm("Replace your current basket with these previous selections? Current prices and availability will be checked at checkout."))return;

@@ -1,7 +1,7 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2.57.0";
 let healthFetch=(input,init)=>fetch(input,init);
 export const supabase=createClient("https://vtvephfhepofkqvvsjwz.supabase.co","sb_publishable_GtL74j1CsJ-emUoriwEvsQ_LsDP75Gn",{global:{fetch:(input,init)=>healthFetch(input,init)},auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
-import("./health-client.js?v=20261229p").then(m=>{healthFetch=m.safeRead;m.startHealth(supabase);}).catch(()=>{});
+import("./health-client.js?v=20261229q").then(m=>{healthFetch=m.safeRead;m.startHealth(supabase);}).catch(()=>{});
 export const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 export const $=s=>document.querySelector(s);
 export function message(text,type="success"){const box=$("#message");if(!box)return;box.className=type;box.textContent=text;box.classList.remove("hide");box.scrollIntoView({behavior:"smooth",block:"nearest"});}
@@ -25,7 +25,7 @@ export async function fetchCatalog(){const [a,b,c,d]=await Promise.all([
 supabase.from("categories").select("id,slug,name_en,name_te,icon,sort_order").order("sort_order"),
 supabase.from("products").select("id,category_id,name_en,name_te,description,image_url,active,availability,requires_preferred_date,display_order").order("display_order",{ascending:true}).order("name_en"),
 supabase.from("variants").select("id,product_id,size,price,available").order("size"),
-supabase.from("product_available_dates").select("id,product_id,available_on").order("available_on",{ascending:true})
+supabase.from("store_delivery_dates").select("id,product_id,available_on").order("available_on",{ascending:true})
 ]);for(const z of [a,b,c,d])if(z.error)throw z.error;
 const amount=s=>Number(String(s||"").match(/^[0-9]+/)?.[0]||99999);
 const variants=(c.data||[]).sort((x,y)=>amount(x.size)-amount(y.size)||x.size.localeCompare(y.size));

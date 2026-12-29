@@ -217,7 +217,7 @@ test('size selection and preferred dates are available across customer and owner
  const core=read('farm-core.js'),home=read('catalog-live.js'),register=read('register.html');
  const owner=read('owner-app.js'),dashboard=read('owner.html');
  assert.match(core,/requires_preferred_date,display_order/);
- assert.match(core,/from\("product_available_dates"\)\.select/);
+ assert.match(core,/from\("store_delivery_dates"\)\.select/);
  assert.match(core,/todayIndia/);
  assert.match(home,/function offeredDates\(p\)/);
  assert.match(home,/data-preferred-date/);

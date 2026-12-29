@@ -150,6 +150,11 @@ function show(r) {
   const ready=rows.filter(x=>x[0]).length;
   updateStoreStatus(r.open);
   $("#launchSummary").textContent=(r.open ? "Open" : "Closed")+" · "+ready+" of "+rows.length+" checks ready";
+  $("#launchReview").hidden=false;
+  $("#launchStock").textContent=Number.isInteger(r.priced)
+    ? r.priced+" priced packs · "+r.packs+" orderable · "+r.unavailable+" hidden or unavailable. Check category visibility, product status and remaining stock."
+    : "Check stock, category visibility and delivery dates.";
+  $("#launchLicence").textContent=r.fssai?"FSSAI document on file and within its dates. Verify the licence and business details.":"No current dated FSSAI document on file. Verify the licence and add the document before launch.";
   $("#launchChecks").innerHTML=rows.map(([ok,title,details,tab,field])=>
     '<div class="launch-line"><strong class="'+(ok?'done':'todo')+'">'+(ok?"Ready":"Set up")+'</strong><div><b>'+esc(title)+'</b><p>'+esc(details)+'</p></div><button type="button" class="button secondary" data-setup="'+tab+'" data-field="'+(field||"")+'" aria-label="Edit '+esc(title)+'">Edit</button></div>'
   ).join("");
@@ -166,7 +171,7 @@ export async function refreshLaunch() {
   if(busy)return;
   busy=true;state=null;updateAction();
   $("#launchSummary").textContent="Checking saved settings…";
-  $("#launchChecks").replaceChildren();
+  $("#launchChecks").replaceChildren();$("#launchReview").hidden=true;
   $("#stockReview").classList.add("hide");
   $("#quickFeeForm").classList.add("hide");
   setupResult("");

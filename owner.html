@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229p"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229p"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -300,13 +300,20 @@
   <h3>Launch checks</h3>
   <p>Only you can open ordering. Saving settings or reaching a registration target keeps checkout in its current state.</p>
   <div id="launchChecks"></div>
+  <section id="launchReview" class="ops" hidden aria-labelledby="launchReviewTitle">
+   <h3 id="launchReviewTitle">Final launch review</h3>
+   <p id="launchStock"></p>
+   <div class="ops-line"><span id="launchLicence"></span><button type="button" class="button secondary" data-setup="documents">Business documents</button></div>
+   <div class="ops-line"><span>Check the site and review your backup before taking orders.</span><button type="button" class="button secondary" data-setup="ops">Health &amp; upgrades</button></div>
+   <p>Test email verification, password recovery, a private upload and a delivery address on the final HTTPS site. Check your receiving account and backup recovery. Confirm all licences, product claims and prices before opening.</p>
+  </section>
 <form id="launchPlanForm" class="form"><h3>Official launch plan</h3><label class="field">Planned launch date<input type="date" id="plannedLaunchDate"></label><p class="muted sm">Saving a date does not open ordering or enable payments.</p><button type="submit" class="button secondary" id="saveLaunchPlan" disabled>Save launch date</button><p id="launchPlanStatus" role="status"></p></form>
   <div id="launchDates" class="actions hide"><span id="launchDatesText"></span><button type="button" class="button secondary" data-setup="dates">Preferred Dates</button></div>
   <div class="launch-action">
     <strong id="launchHost"></strong>
     <p id="launchAuth" class="sm muted"></p>
     <p class="muted hide" id="pauseHint">Pausing stops new requests and approvals. Previously approved orders can still be paid, reviewed and delivered.</p>
-    <label class="field payment-check hide" id="confirmRow"><input type="checkbox" id="launchConfirm">I checked receiving details, delivery coverage, sign-in and file uploads. I understand opening orders does not automatically approve subscriptions or authorize payment collection.</label>
+    <label class="field payment-check hide" id="confirmRow"><input type="checkbox" id="launchConfirm">I checked receiving details, delivery coverage, licences, sign-in, file uploads and recovery on the production site. I understand opening orders does not automatically approve subscriptions or authorize payment collection.</label>
     <button type="button" id="storeAction" class="button" disabled>Open ordering</button>
   </div>
  </section>
@@ -320,7 +327,7 @@
   <div class="columns">
     <div class="card">
       <h2>Preferred Dates</h2>
-      <p class="muted">Publish the dates when Mutton, Fish and Live Chicken can be requested. Customers will only be able to choose these dates. You can add or remove a date whenever plans change. Nothing here activates orders or payments.</p>
+      <p class="muted">Set recurring delivery weekdays below. Use the calendar for products with individual dates. Customers will only be able to choose these dates. You can add or remove a date whenever plans change. Nothing here activates orders or payments.</p>
       <form id="preferredDateForm" class="form">
         <label class="field">Product<select id="dateProduct" required></select></label>
         <label class="field">Date for customer interest<input type="date" id="newPreferredDate" required></label>
@@ -680,4 +687,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261229p"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261229q"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

@@ -8,13 +8,15 @@ Sign in to [Owner Desk](https://maheshkanukuntla51-rgb.github.io/devi-krupa-orga
 
 Customers can add one box to their basket at regular pack prices or request a separate prepaid plan. A box arrives every seven days, starting on the selected morning. The 30-day term includes five deliveries and the 90-day term includes 13. Existing term discounts apply. The checkout checks prices and stock for the whole term. Renewal requires a new request. Pausing or editing a box leaves existing invoices and delivery schedules intact.
 
+See [Package 6 launch checks](docs/launch-checks.md) for the current business setup, security checks and remaining steps.
+
 ## Deploy from GitHub
 
 1. Import the existing repository `maheshkanukuntla51-rgb/devi-krupa-organic-farms` into Netlify. Select `main` and the repository root. The build and publish settings are in `netlify.toml`. No API secrets or environment files are required.
 2. Run the production build on Netlify. The build uses Netlify's production `URL` and `CONTEXT` to configure the canonical store address. Deploy previews keep ordering disabled. A new build is required after a site rename or domain change.
 3. In [Supabase Authentication URL Configuration](https://supabase.com/dashboard/project/vtvephfhepofkqvvsjwz/auth/url-configuration), set the Site URL to the canonical HTTPS address. Allow its exact `/account.html` callback for signup, resend and password reset. Avoid broad wildcard redirects. Check the URL shown on the owner's Launch tab. Keep existing trusted callbacks only as needed during migration.
 4. Test a signup, confirmation, sign-in, recovery and private file upload from the new address. Confirm real receiving and delivery information before opening. Publishing a build does not open orders.
-5. After registering `devi-krupa-organic-farms.in`, add it in Netlify Domain management, follow the DNS instructions for the actual site and confirm HTTPS. Repeat the redirect and build checks when changing the primary domain.
+5. After registering `devikrupaorganicfarm.in`, add it in Netlify Domain management, follow the DNS instructions for the actual site and confirm HTTPS. Repeat the redirect and build checks when changing the primary domain.
 
 ## Open or pause orders
 

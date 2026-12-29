@@ -47,6 +47,19 @@ export async function opsChecks({admin,run,q,one,who,id,dir,rpc}){
  const file=await desk("snapshot",{confirmed:true});
  assert.equal(JSON.parse(file.text).records.orders.length,count);
  assert(!file.text.includes("privateKey"));
+ // Exercise restore into empty isolated copies only. Compare complete row multisets.
+ const doc=JSON.parse(file.text);
+ await admin("select 1");
+ for(const name of ["products","variants","pack_inventory","orders","order_items","billing_documents"]){
+  const copy="probe_"+name;
+  await run("create temp table "+copy+" (like public."+name+")");
+  await q("insert into "+copy+" select * from jsonb_populate_recordset(null::public."+name+",$1)",[JSON.stringify(doc.records[name])]);
+  const diff=await one("select exists((select * from "+copy+" except all select * from public."+name+") union all (select * from public."+name+" except all select * from "+copy+")) as different");
+  assert.equal(diff.different,false,name);
+ }
+ assert.equal((await one("select count(*) n from probe_order_items i left join probe_orders o on o.id=i.order_id where o.id is null")).n,0);
+ await who(1);
+ console.log("PASS isolated export restoration and comparison of six operational tables");
  const sha=s=>createHash('sha256').update(s).digest('hex');
  await assert.rejects(desk("verify",{id:file.id,digest:sha(file.text+" ")}));
  await desk("verify",{id:file.id,digest:sha(file.text)});

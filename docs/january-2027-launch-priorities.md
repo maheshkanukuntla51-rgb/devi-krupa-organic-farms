@@ -4,6 +4,8 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- [Package 6 launch checks](launch-checks.md) cover hosting, owner setup, checkout eligibility and recovery. Keep registration separate from approval to take orders.
+
 - Package 5 adds owner product margins, accounting for partial deliveries and matched refunds, nine website checks, incident handling, local file verification and compatible preview release controls. The switches start off. Before launch, verify real unit costs, external outage alerts, a separate full backup, a restoration exercise and production hosting recovery. See the Package 5 guide in README.
 
 - Package 4 uses existing private complaints, invoices, credit and one-time checkout. Isolated tests cover role separation, a weekly box, inventory, duplicate requests, skipped visits, refund approval and recorded fulfilment. Customer care is under Owner Desk. Review the 24-hour example window and 20:00 India cutoff before publishing.
@@ -58,8 +60,8 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 | 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Grouped shelves and install guides ready for review · physical shortcuts to verify |
 | 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Ready for supervised device tests · alerts, routes, GPS and ETA off |
 | 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Ready for owner review · policy unpublished and switches off |
-| 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Essential recovery before launch |
-| 6 Testing and final launch | Testing/security, Netlify/domain/SSL, owner approval (6,7,8) | Critical gate |
+| 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Preview tested · owner activation pending |
+| 6 Testing and final launch | Testing/security, Netlify/domain/SSL, owner approval (6,7,8) | Local checks and security update · awaiting production verification and owner approval |
 | 7 Sales expansion | Seasonal prebooking, apartment savings, wholesale (13,14,15) | Upgrade |
 | 8 Farm and staff management | Farm information/visits, attendance/payroll, vehicles/fuel (16,17,18,19) | Upgrade |
 

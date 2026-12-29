@@ -103,7 +103,8 @@ with sync_playwright() as pw:
  q('#siteIssue select').select_option("totals");click('#siteIssue button');has('#siteIssue','Report received')
  assert p.evaluate('window.sent.find(e=>e.code==="totals")')=={'screen':'account','code':'totals'}
  assert p.evaluate("""async()=>{
-  const {safeRead}=await import('./health-client.js?v=20261229p');
+  const moduleUrl=performance.getEntriesByType('resource').find(x=>new URL(x.name).pathname.endsWith('/health-client.js')).name;
+  const {safeRead}=await import(moduleUrl);
   const old=window.fetch;
   try{
    let count=0;

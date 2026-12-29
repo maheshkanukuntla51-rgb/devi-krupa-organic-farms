@@ -12,7 +12,7 @@ import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
-import {initControls,refreshControls} from "./owner-controls.js?v=20261229h";
+import {initControls,refreshControls} from "./owner-controls.js?v=20261229q";
 import {startDesk} from "./team-desk.js?v=20261229p";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261229p";
@@ -26,7 +26,7 @@ import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUp
 import {initTeam,refreshTeam} from "./owner-staff.js?v=20261227d";
 import {villagePhoto} from "./village-photos.js?v=20261228g";
 import {isStoreHost} from "./store-host.js";
-import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261227g";
+import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261229q";
 import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227k";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
@@ -505,10 +505,14 @@ const DATE_PRODUCT_ORDER=["Mutton","Fish","Live Chicken"];
 async function loadDateSchedule(){
  try{
   if(!catalog.products.length)catalog=await fetchCatalog();
-  const [fetched,interests]=await Promise.all([
-   supabase.from("product_available_dates").select("id,product_id,available_on").order("available_on",{ascending:true}),
-   supabase.from("interest_lines").select("registration_id,variant_id,preferred_date")
+  const [fetched,interests,schedules]=await Promise.all([
+   supabase.from("store_delivery_dates").select("id,product_id,available_on").order("available_on",{ascending:true}),
+   supabase.from("interest_lines").select("registration_id,variant_id,preferred_date"),
+   supabase.from("products").select("id,preorder_weekdays,preorder_skips")
   ]);
+  if(schedules.error)throw schedules.error;
+  const rolling=new Map(schedules.data.filter(p=>Array.isArray(p.preorder_weekdays)).map(p=>[p.id,p]));
+
   if(fetched.error)throw fetched.error;
   if(interests.error)throw interests.error;
   catalog.dates=fetched.data||[];
@@ -525,13 +529,24 @@ async function loadDateSchedule(){
    .sort((a,b)=>(DATE_PRODUCT_ORDER.indexOf(a.name_en)<0?99:DATE_PRODUCT_ORDER.indexOf(a.name_en))-
      (DATE_PRODUCT_ORDER.indexOf(b.name_en)<0?99:DATE_PRODUCT_ORDER.indexOf(b.name_en)));
   const field=S("dateProduct"),old=field.value;
-  field.innerHTML=eligible.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name_en)+'</option>').join("");
-  if(eligible.some(p=>p.id===old))field.value=old;
+  const manual=eligible.filter(p=>!rolling.has(p.id));
+  S("preferredDateForm").hidden=!manual.length;
+  S("preferredDateForm").classList.toggle("hide",!manual.length);
+  field.innerHTML=manual.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name_en)+'</option>').join("");
+  if(manual.some(p=>p.id===old))field.value=old;
   S("newPreferredDate").min=todayIndia();
   S("preferredDateList").innerHTML=eligible.length?eligible.map(p=>{
    const dates=catalog.dates.filter(d=>d.product_id===p.id);
-   const batch=/^(mutton|fish)$/i.test(p.name_en)?'<fieldset style="margin:8px 0;padding:12px"><legend>Publish delivery weekdays for '+esc(p.name_en)+'</legend><p class="muted sm">Choose weekdays to add dates for the next 28 days. Existing dates are retained; remove unwanted dates below.</p>'+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"].map((day,i)=>'<label style="display:inline-block;margin:6px"><input type="checkbox" data-weekday="'+i+'" '+([0,3].includes(i)?"checked":"")+'> '+day+'</label>').join("")+'<button type="button" class="button secondary" data-publish-weekdays="'+esc(p.id)+'">Publish selected weekdays</button></fieldset>':"";
-   return '<h3 style="margin:16px 0 8px">'+esc(p.name_en)+'</h3>'+batch+
+   if(rolling.has(p.id)){
+    const rule=rolling.get(p.id),skips=(rule.preorder_skips||[]).filter(date=>date>=todayIndia());
+    const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const entries=dates.map(d=>'<div class="ops-line"><span>'+esc(readableDate(d.available_on))+' · '+affectedCount(d)+' requests</span><button type="button" class="button secondary" data-skip="'+esc(d.available_on)+'">Skip date</button></div>').join("");
+    return '<fieldset class="ops" data-rolling="'+esc(p.id)+'"><legend>'+esc(p.name_en)+' · next 28 days</legend><p>Weekdays repeat automatically. A skipped date affects new requests only.</p><div class="ops-checks">'+
+     weekdays.map((name,i)=>'<label><input type="checkbox" data-day="'+(i+1)+'" '+(rule.preorder_weekdays.includes(i+1)?"checked":"")+'>'+name+'</label>').join("")+
+     '</div><button type="button" data-days class="button">Save weekdays</button>'+entries+
+     skips.map(date=>'<div class="ops-line"><span>Skipped · '+esc(readableDate(date))+'</span><button type="button" class="button secondary" data-restore="'+esc(date)+'">Remove skip</button></div>').join("")+'</fieldset>';
+   }
+   return '<h3 style="margin:16px 0 8px">'+esc(p.name_en)+'</h3>'+
      (dates.length?dates.map(d=>
        '<div class="item" style="flex-wrap:wrap"><span>'+esc(readableDate(d.available_on))+
        (d.available_on<todayIndia()?' · Past':'')+' · '+affectedCount(d)+' customer request(s)</span>'+
@@ -540,16 +555,22 @@ async function loadDateSchedule(){
        '<button type="button" class="button secondary" data-remove-date="'+esc(d.id)+'">Remove</button></div>'
       ).join(""):'<p class="muted">No preferred dates published.</p>');
   }).join(""):'<p class="muted">Mark a product as requiring a preferred date under Products & Prices first.</p>';
-  S("preferredDateList").querySelectorAll("[data-publish-weekdays]").forEach(b=>b.addEventListener("click",async()=>{
-   const days=Array.from(b.closest("fieldset").querySelectorAll("[data-weekday]:checked")).map(x=>Number(x.dataset.weekday));
+  S("preferredDateList").querySelectorAll("[data-rolling] button").forEach(b=>b.addEventListener("click",async()=>{
+   const root=b.closest("[data-rolling]"),rule=rolling.get(root.dataset.rolling);
+   const days="days" in b.dataset ? Array.from(root.querySelectorAll("[data-day]:checked"),x=>Number(x.dataset.day)):rule.preorder_weekdays;
    if(!days.length){message("Select at least one weekday.","error");return;}
-   const existing=new Set(catalog.dates.filter(d=>d.product_id===b.dataset.publishWeekdays).map(d=>d.available_on));
-   const start=new Date(todayIndia()+"T00:00:00Z"), rows=[];
-   for(let i=0;i<28;i++){const d=new Date(start.getTime()+i*86400000),date=d.toISOString().slice(0,10);if(days.includes(d.getUTCDay())&&!existing.has(date))rows.push({product_id:b.dataset.publishWeekdays,available_on:date});}
-   if(!rows.length){message("All selected dates are already published.");return;}
-   if(!confirm("Publish "+rows.length+" additional dates? Existing dates will be retained."))return;
+   const skips=new Set((rule.preorder_skips||[]).filter(date=>date>=todayIndia()));
+   if(b.dataset.skip)skips.add(b.dataset.skip);
+   if(b.dataset.restore)skips.delete(b.dataset.restore);
+   const removed=catalog.dates.filter(row=>row.product_id===rule.id&&(skips.has(row.available_on)||!days.includes(new Date(row.available_on+"T00:00:00Z").getUTCDay()||7)));
+   const affected=removed.reduce((n,row)=>n+affectedCount(row),0);
+   if(!confirm("Update delivery dates for new requests? "+affected+" saved requests use removed dates. Existing orders and registration preferences will stay unchanged."))return;
    setBusy(b,true);
-   try{const result=await supabase.from("product_available_dates").insert(rows);if(result.error)throw result.error;await loadDateSchedule();message("Delivery dates published.");}catch(e){message(err(e),"error");setBusy(b,false);}
+   try{
+    const {error}=await supabase.rpc("set_delivery_weekdays",{p_product:rule.id,p_previous:rule.preorder_weekdays,p_old_skips:rule.preorder_skips,p_days:days,p_skips:[...skips].sort()});
+    if(error)throw error;
+    await loadDateSchedule();message("Customer delivery calendar updated.");
+   }catch(e){message(err(e),"error");setBusy(b,false);}
   }));
   S("preferredDateList").querySelectorAll("[data-change-date]").forEach(b=>b.addEventListener("click",async()=>{
    const field=S("preferredDateList").querySelector('[data-edit-date="'+b.dataset.changeDate+'"]');

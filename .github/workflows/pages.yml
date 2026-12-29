@@ -30,6 +30,7 @@ jobs:
         if: github.event_name == 'push'
         run: |
           node tests/release-gate.cjs
+          node tests/production-build.cjs
           node tests/site-smoke.cjs
           node tests/private-portals.cjs
           node tests/installable-site.cjs

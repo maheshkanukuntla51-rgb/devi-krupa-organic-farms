@@ -13,7 +13,7 @@ export async function safeRead(input,init){
  const method=(init?.method||input?.method||"GET").toUpperCase();
  const url=new URL(input?.url||input,location.href);
  const eligible=flags.recover&&method==="GET"&&url.origin==="https://vtvephfhepofkqvvsjwz.supabase.co"&&
-   /^\/rest\/v1\/(settings|products|categories|variants|product_available_dates)$/.test(url.pathname);
+   /^\/rest\/v1\/(settings|products|categories|variants|store_delivery_dates)$/.test(url.pathname);
  if(!eligible)return fetch(input,init);
  let response;
  try{

@@ -7,7 +7,7 @@ const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['owner-purchases.js','owner-suppliers.js','extra-milk.js','bottles.js','owner-bottles.js','family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['owner-farm.js','farm-planning.js','batch.js','owner-purchases.js','owner-suppliers.js','extra-milk.js','bottles.js','owner-bottles.js','family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -19,6 +19,16 @@ function checkModule(name,code) {
   });
   assert.equal(p.status,0, name+': '+p.stderr);
 }
+test("Owner farm records stay separate from the public batch lookup",()=>{
+ assert.match(read("owner.html"),/data-tab="farm"/);
+ assert.match(read("owner-app.js"),/b.dataset.tab==="farm"\)await refreshFarm/);
+ for(const file of [...pages.filter(n=>n!=="owner.html"),"batch.html","batch.js"]){
+  assert.doesNotMatch(read(file),/owner-farm|farm_change|manage_wastage|waste_log|expiry_overview|packaging_moves/);
+ }
+ assert.match(read("batch.js"),/rpc\("read_farm_label"/);
+ assert.doesNotMatch(read("batch.js"),/innerHTML/);
+ assert.match(read("assets/vendor/qrcode-generator-2.0.4.js"),/export default qrcode/);
+});
 test("Purchase receipts are accessible only in the owner portal",()=>{
   assert.match(read("owner.html"),/data-tab="purchases"/);
   assert.match(read("owner-app.js"),/b.dataset.tab==="purchases"\)await refreshPurchases/);

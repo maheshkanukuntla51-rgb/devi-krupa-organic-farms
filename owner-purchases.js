@@ -270,6 +270,7 @@ function correct(r){
 function explain(error){
  const m=error?.message||"";
  if(error?.code==="23505"||/already linked/.test(m))return t("This purchase or bill already exists. Check Purchases or choose the existing bill.","ఈ బిల్లు ఇప్పటికే ఉంది. కొనుగోళ్లు తనిఖీ చేయండి లేదా పాత బిల్లును ఎంచుకోండి.");
+ if(/linked wastage/.test(m))return t("This receipt has farm movements. Check the wastage log before voiding it.","ఈ బిల్లుకు నిల్వ మార్పులు ఉన్నాయి. నష్టాల నమోదు చూడండి.");
  if(/Reverse its payment/.test(m))return t("This bill has payments. Check them in Suppliers before correcting this purchase.","ఈ బిల్లుకు చెల్లింపులు ఉన్నాయి. ముందు సరఫరాదారుల విభాగం చూడండి.");
  if(/free stock/.test(m))return t("There are too few free packs to reverse this receipt. Check current stock and reservations.","రద్దుకు సరిపడా నిల్వ లేదు. ప్రస్తుత నిల్వ చూడండి.");
  if(/expired|expiry/i.test(m))return t("Check the expiry date. Expired items cannot be added to stock.","గడువు తేదీ చూడండి. గడువు ముగిసిన వస్తువులను నిల్వలో చేర్చవద్దు.");
@@ -297,6 +298,7 @@ async function save(op,data,form){
  }
  busy=false;
  if(form)get("pdDialog").close();
+ if(op!=="toggle")get("tab-purchases").dispatchEvent(new Event("farm-receipt"));
  if(op==="receive")resetFilters();
  await refreshPurchases(true);
 }

@@ -4,6 +4,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Package 1 is ready for owner review under Farm operations. All five features start paused. The two farm operations tests cover roles, reconciliation, purchase reversals, skipped deliveries, planning, material balances, QR publication and withdrawal, exports and Telugu. Test data stays isolated. Verify physical quantities and the final QR host before use.
 - Purchase Management is ready for owner review. Check supplier bills, pack tracking and cost treatment before enabling it. Verify opening balances and real stock separately.
 - Supplier Management is ready for owner review. Changes start paused. Verify real supplier terms, start dates and opening dues before recording payments.
 - Emergency extra milk has a separate one-time checkout with per-customer limits, notice periods and owner approval. Leave it off until milk rates, stock, dispatch times and payment methods are configured.
@@ -24,7 +25,7 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 - Second: Homepage product realignment and owner-controlled category management: independent, consistently styled scrolling sections for every category, including future categories; spices before meat. Owner-only category and product ordering, bilingual category names, whole-category visibility, cover image upload/replacement/removal, preview and reset. Hidden categories must disappear from public browsing and new purchase paths while preserving existing orders and paid subscriptions. Verify mobile layout, permissions and checkout enforcement before launch.
 
-- First: Expiry tracking and wastage management. Purchase lines capture optional batches and expiry dates. Reconcile those with physical stock before automating any stock deductions.
+- Verify batch dates and reconcile quantities against physical stock before enabling any deductions. Expiry alerts appear in Owner Desk. Device notifications remain in Package 3.
 - Keep incomplete optional features disabled.
 
 - Preserve all existing product photographs during layout changes; cover image is separate.
@@ -48,7 +49,7 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 
 | Package | Scope (original task IDs) | Status |
 |---|---|---|
-| 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | First: design and reconciliation |
+| 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | Ready for owner review · five switches off |
 | 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Queued |
 | 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Queued |
 | 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Queued |
@@ -57,14 +58,14 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 | 7 Sales expansion | Seasonal prebooking, apartment savings, wholesale (13,14,15) | Upgrade |
 | 8 Farm and staff management | Farm information/visits, attendance/payroll, vehicles/fuel (16,17,18,19) | Upgrade |
 
-Package 1 initial implementation specification: purchase-line batch and expiry metadata is not proof of remaining batch stock. Show review alerts with owner-configurable lead days; do not automatically deduct purchase quantities. Require physical reconciliation and explicit reason, quantity, variant and revision for wastage; atomically adjust only available unreserved stock with owner authorization, idempotency and audit history. Record sold/used batches without a second deduction. Test duplicate requests, insufficient stock, stale revisions, permissions and preservation of paid orders. Keep feature disabled until configured.
+Package 1 evidence is in `tests/farm-operations.mjs` and `tests/farm-operations-browser.py`. See the Farm operations section in the README for switch behavior, estimate limits and printing checks.
 
 Maintain separate modules and independently controlled optional features. Use small tested releases within packages. Preserve existing product photos and records. January 1 core launch and January 4 upgrade targets remain conditional; defer optional components rather than block a safe launch.
 
 ## Ordered 24-work-item queue (retained acceptance checklist)
 
 Core launch target January 1 (subject to readiness):
-1. Expiry and wastage management — current, not deployed.
+1. Expiry and wastage management — ready for owner review.
 2. Homepage realignment and category management.
 3. Owner master controls, private order/agent alerts and business configuration.
 4. Freshness complaints, replacement and refund requests.
@@ -75,9 +76,9 @@ Core launch target January 1 (subject to readiness):
 
 Upgrade target January 4, defer unfinished optional work safely:
 9. Product-wise profit.
-10. Daily production planning.
-11. QR and batch traceability.
-12. Packaging inventory.
+10. Daily production planning — ready for owner review.
+11. QR and batch traceability — ready for owner review.
+12. Packaging inventory — ready for owner review.
 13. Seasonal prebooking.
 14. Apartment group savings.
 15. Wholesale and bulk orders.
@@ -89,7 +90,7 @@ Upgrade target January 4, defer unfinished optional work safely:
 21. Website upgrade management.
 22. Smart grocery lists and opt-in refill reminders.
 23. Live GPS/ETA and route optimization.
-24. Demand forecasting.
+24. Demand forecasting — ready for owner review.
 
 All optional features require independent owner controls, tested permissions and preservation of existing photos, records and paid obligations. This is a planning queue, not evidence of completion.
 

@@ -5,7 +5,8 @@ import {initSuppliers,refreshSuppliers} from "./owner-suppliers.js?v=20261229g";
 import {initBottles,refreshBottles} from "./owner-bottles.js?v=20261229b";
 import {initFamily,refreshFamily} from "./owner-family.js?v=20261228q";
 import {indianMobile,supportLink} from "./whatsapp.js?v=20261228p";
-import {startSupport,refreshSupport} from "./support.js?v=20261228i";
+import {startCare} from "./care.js?v=20261229m";
+import {startSupport,refreshSupport,openCareTicket} from "./support.js?v=20261229m";
 import {initReviews,refreshReviews} from "./owner-reviews.js?v=20261228h";
 import {initCombos,refreshCombos} from "./owner-combos.js?v=20261228g";
 import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewards.js?v=20261228j";
@@ -718,7 +719,7 @@ async function loadOrders(){
  orderRows(()=>supabase.from("vehicles").select("*").order("plate_number").order("id")),
  orderRows(()=>supabase.from("user_roles").select("user_id,role").eq("role","delivery").order("user_id")),
  orderRows(()=>supabase.from("profiles").select("id,email,first_name,last_name,phone").order("id")),
- orderRows(()=>supabase.from("order_items").select("id,order_id,product_name,size,quantity,unit_price,line_total").order("id")),
+ orderRows(()=>supabase.from("packing_items").select("id,order_id,product_name,size,quantity,billed_quantity,unit_price,line_total").order("id")),
  orderRows(()=>supabase.from("order_payment_instructions").select("order_id,method,account_holder,bank_name,account_number,ifsc,upi_id").order("order_id")),
  orderRows(()=>supabase.from("plan_progress").select("*").order("id")),
  orderRows(()=>supabase.from("reward_awards").select("id,source,label,fulfillment_order,fulfilled_at").eq("kind","gift").order("id")).catch(()=>[])
@@ -786,7 +787,7 @@ function renderOrders(){
  const pay=orderPayments.filter(p=>p.order_id===o.id),pending=pay.find(p=>p.status==="unverified"&&p.proof_path),lines=orderLines.filter(l=>l.order_id===o.id),issued=issuedInstructions.find(i=>i.order_id===o.id);
  const assign=canAssign?'<label class="field">Driver<select data-driver="'+id+'"><option value="">Select driver</option>'+drivers.map(x=>'<option value="'+esc(x.user_id)+'" '+(x.user_id===o.driver_id?"selected":"")+'>'+esc(personName(getUser(x.user_id)))+'</option>').join("")+'</select></label><label class="field">Active vehicle<select data-vehicle="'+id+'"><option value="">Select vehicle</option>'+vehicles.filter(v=>v.active).map(v=>'<option value="'+esc(v.id)+'" '+(o.vehicle_id===v.id?"selected":"")+'>'+esc(v.plate_number)+'</option>').join("")+'</select></label>':'';
  const actions=(o.status==="pending_review"?'<button class="button secondary" data-accept="'+id+'">'+(o.payment_method==="cash"?"Approve cash on delivery":o.payment_method==="plan_credit"?(plan?.reward_used?"Approve fully covered plan":"Approve credit-funded plan"):"Accept & issue payment details")+'</button><button class="button secondary" data-reject-order="'+id+'">Reject order</button>':'')+(o.status==="accepted"&&pending&&!paid?'<button class="button" data-verify="'+esc(pending.id)+'">Verify bank credit</button><button class="button secondary" data-reject-payment="'+esc(pending.id)+'">Reject receipt</button>':'')+(canAssign?'<button class="button" data-assign="'+id+'">'+(o.status==="not_delivered"?"Retry assignment":o.status==="assigned"?"Update assignment":"Assign delivery")+'</button>':'')+(o.delivery_proof_path?'<button class="button secondary" data-order-proof="'+esc(o.delivery_proof_path)+'">View delivery proof</button>':'');
- const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+(included?"":" · "+esc(money(l.line_total)))+'</p>').join("");
+ const orderSummary=lines.map(l=>'<p class="muted sm">'+esc(l.product_name)+' · '+esc(l.size)+' × '+esc(l.quantity)+(l.billed_quantity!=null&&l.quantity!==l.billed_quantity?' · pack now · prepaid × '+esc(l.billed_quantity):'')+(included?"":" · "+esc(money(l.line_total)))+'</p>').join("");
  const receipts=pay.map(x=>'<div class="payment-receipt-entry"><p><b>'+esc(money(x.amount))+'</b> · '+esc(x.status==="unverified"?"Awaiting review":deliveryStatus(x.status))+'</p><p class="muted sm">'+(x.method==="cash"?"Cash on delivery":"Ref: "+esc(x.reference||"Not supplied"))+'</p>'+(x.review_note?'<p class="muted sm">'+esc(x.review_note)+'</p>':"")+(x.proof_path?'<button class="button secondary" data-payment-proof="'+esc(x.proof_path)+'">View receipt</button>':"")+'</div>').join("");
  const receiving=issued?'<p class="muted sm">Issued to: '+esc(issued.account_holder)+' · '+esc(issued.method==="manual_upi"?issued.upi_id:(issued.bank_name||"")+" ••••"+String(issued.account_number||"").slice(-4))+'</p>':"";
  return '<tr><td>'+(o.extra_milk_units>0?'<p class="tag">Extra milk × '+esc(o.extra_milk_units)+'</p>':'')+'<strong>'+id.slice(0,8)+'</strong><div class="actions">'+orderLinks(o)+'</div><p class="tag">'+esc(creditedVisit(o)?"Skipped or missed · credited":deliveryStatus(o.status))+'</p>'+(o.delivery_failure_reason?'<p class="notice">'+esc(o.delivery_failure_reason)+'</p>':'')+(o.delivered_at?'<p class="muted sm">'+esc(new Date(o.delivered_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}))+'</p>':'')+'</td><td><strong>'+esc(personName(p))+'</strong><p>'+esc(p?.phone||"")+'</p><p>'+esc([o.delivery_address,o.area,o.pin_code].filter(Boolean).join(", "))+'</p><p>'+esc(readableDate(o.delivery_date))+' · '+esc(o.delivery_slot)+'</p>'+term+orderSummary+orderGifts.filter(g=>g.fulfillment_order===o.id).map(g=>'<p class="notice">Free gift: '+esc(g.label)+(g.fulfilled_at?" · handed over":" · reserved")+'</p>').join("")+(Number(o.combo_discount)>0?'<p>Combo savings · −'+esc(money(o.combo_discount))+'</p>':'')+(o.coupon_code?'<p>Coupon '+esc(o.coupon_code)+' · −'+esc(money(o.coupon_discount))+'</p>':'')+'<p class="muted sm">'+(included?"Included in plan":(plan?"Full term delivery fees: ":"Delivery fee: ")+esc(money(o.delivery_fee)))+'</p>'+[['Handling',o.handling_fee],['Surge',o.surge_fee],['Voluntary contribution',o.donation_amount]].filter(([,v])=>Number(v)>0).map(([label,v])=>'<p class="muted sm">'+label+': '+esc(money(v))+'</p>').join('')+'</td><td><strong>'+(included?"Prepaid":esc(money(o.total_amount)))+'</strong><p>'+esc(cashDue(o)&&o.status==="delivered"?"Cash with driver":deliveryStatus(o.payment_status))+'</p>'+'<p>'+esc(o.payment_method==="manual_upi"?"UPI":o.payment_method==="bank_transfer"?"Bank transfer":o.payment_method==="plan_credit"?"Credit or rewards":o.payment_method)+'</p>'+receiving+receipts+'</td><td><p>'+esc(o.driver_id?personName(d):"Not assigned")+'<br>'+esc(v?.plate_number||"No vehicle")+'</p>'+assign+'</td><td><div class="actions">'+(actions||'<span class="muted">No available actions</span>')+'</div></td></tr>';
@@ -809,6 +810,9 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  });
  if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  void startSupport(user.id,true);
+ startCare(user.id,true,openCareTicket);
+ S("reviewFreshness").onclick=()=>document.querySelector('[data-tab="care"]').click();
+ if(location.hash==="#care")document.querySelector('[data-tab="care"]').click();
  if(["#whatsapp","#settings","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();
  if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();

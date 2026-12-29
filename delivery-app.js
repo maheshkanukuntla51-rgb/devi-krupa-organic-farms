@@ -109,8 +109,8 @@ async function load(){
  try{const result=await supabase.from("delivery_duties").select("finished_at,delivered_count,missed_count").eq("driver_id",currentUser.id).eq("duty_date",current).maybeSingle();
  if(result.error)throw result.error;
  const list=await all(()=>supabase.from("dispatch_stops").select("id,user_id,driver_id,plan_day,extra_milk_units,delivery_address,area,pin_code,maps_url,delivery_date,delivery_slot,notes,total_amount,payment_method,payment_status,status,vehicle_id,delivery_proof_path,delivered_at,delivery_failure_reason,delivery_updated_at").eq("driver_id",currentUser.id).order("delivery_date").order("delivery_slot").order("id"));
- const [ps,vs,ls,gs]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("order_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id)),related("reward_awards","id,label,fulfillment_order,fulfilled_at","fulfillment_order",list.map(o=>o.id)).then(rows=>({rows,failed:false})).catch(()=>({rows:[],failed:true}))]);
- duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();giftItems=new Map();giftsUnavailable=gs.failed;for(const gift of gs.rows){if(!giftItems.has(gift.fulfillment_order))giftItems.set(gift.fulfillment_order,[]);giftItems.get(gift.fulfillment_order).push(gift);}for(const line of ls){if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
+ const [ps,vs,ls,gs]=await Promise.all([related("profiles","id,first_name,last_name,phone","id",list.map(o=>o.user_id)),related("vehicles","id,plate_number,description","id",list.map(o=>o.vehicle_id)),related("packing_items","id,order_id,product_name,size,quantity","order_id",list.map(o=>o.id)),related("reward_awards","id,label,fulfillment_order,fulfilled_at","fulfillment_order",list.map(o=>o.id)).then(rows=>({rows,failed:false})).catch(()=>({rows:[],failed:true}))]);
+ duty=result.data;dutyDay=current;stale=false;orders=list;areas();customers=new Map(ps.map(p=>[p.id,p]));vehicles=new Map(vs.map(v=>[v.id,v]));items=new Map();giftItems=new Map();giftsUnavailable=gs.failed;for(const gift of gs.rows){if(!giftItems.has(gift.fulfillment_order))giftItems.set(gift.fulfillment_order,[]);giftItems.get(gift.fulfillment_order).push(gift);}for(const line of ls){if(line.quantity===0)continue;if(!items.has(line.order_id))items.set(line.order_id,[]);items.get(line.order_id).push(line);}metrics();render();
  }catch(e){duty=null;dutyDay="";stale=true;orders=[];areas();customers.clear();vehicles.clear();items.clear();giftItems.clear();metrics();$("#assigned").textContent="Could not load deliveries. Please refresh.";message(err(e),"error");}
  updateDesk?.(orders);
 }
@@ -124,7 +124,16 @@ async function save(e){
  if(next==="delivered"){if(!photo){message("Wait for a valid parcel photo preview before saving.","error");return;}try{validUpload(photo,["image/jpeg","image/png","image/webp"]);}catch(e){message(err(e),"error");return;}}
  if(!confirm(cash?"Confirm you collected "+money(o.total_amount)+" in cash and delivered this parcel?":"Save status as "+label(next)+" for this order?"))return;
  lock(true);setBusy(btn,true);
- try{let proof=null;if(next==="delivered"){const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[photo.type];proof=o.id+"/"+crypto.randomUUID()+"."+ext;const u=await supabase.storage.from("delivery-proofs").upload(proof,photo,{contentType:photo.type,upsert:false});if(u.error)throw u.error;}
+ try{
+  if(o.plan_day){
+   // A tomorrow edit can arrive while this desk is open overnight.
+   const current=await related("packing_items","id,order_id,quantity","order_id",[o.id]);
+   const signature=rows=>rows.filter(x=>x.quantity>0).map(x=>x.id+"|"+x.quantity).sort().join(",");
+   if(!current.length||signature(current)!==signature(items.get(o.id)||[])){
+    stale=true;throw Error("Packing changed. Refresh your deliveries and check the quantities before handing over the parcel.");
+   }
+  }
+  let proof=null;if(next==="delivered"){const ext={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"}[photo.type];proof=o.id+"/"+crypto.randomUUID()+"."+ext;const u=await supabase.storage.from("delivery-proofs").upload(proof,photo,{contentType:photo.type,upsert:false});if(u.error)throw u.error;}
   const r=cash?await supabase.rpc("complete_cash_delivery",{p_order:o.id,p_expected_updated_at:o.delivery_updated_at,p_amount:amount,p_proof:proof}):
     await supabase.rpc("update_assigned_delivery",{p_order:o.id,p_expected_status:o.status,p_expected_updated_at:o.delivery_updated_at,p_status:next,p_proof:proof,p_reason:next==="not_delivered"?reason:null});if(r.error)throw r.error;
   message("Delivery status saved.");await load();

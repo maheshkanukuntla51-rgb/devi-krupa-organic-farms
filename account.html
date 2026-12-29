@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229j"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"><link rel="stylesheet" href="home-menu.css?v=20261229j"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Customer Account · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./assets/install/icon-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229j"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261228e"}}</script><link rel="stylesheet" href="./language.css?v=20261228l"><link rel="stylesheet" href="./whatsapp.css?v=20261228p"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="care.css?v=20261229m"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA ORGANIC FARMS</strong><nav class="actions"><a href="./">← Farm Website</a><a href="area.html">Delivery area &amp; waiting list</a><a href="register.html">Pre-launch Registration</a></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Secure customer portal</span><h1>My Account</h1><p>Manage your delivery profile, product selections, orders and payment status.</p></div>
 <div id="message" class="hide" role="status"></div>
@@ -31,6 +31,7 @@
   <button type="button" class="button secondary hide" id="inboxOlder">Older</button>
  </div></div>
 </details>
+<details id="care" class="card care" data-no-translate hidden></details>
 <details class="card hide" id="support"><summary>Complaints &amp; feedback</summary><div id="supportPanel"></div></details>
 <details class="card hide" id="reviews"></details>
 <details class="card hide" id="myWatches">
@@ -89,6 +90,7 @@ import {initCustomerRewards,startCustomerRewards,stopCustomerRewards} from "./cu
 import {billHistory} from "./bill-history.js?v=20261228c";
 import {billLink,orderLinks,cashText} from "./billing.js?v=20261228c";
 import {accountGroceries,clearGroceries} from "./groceries.js?v=20261229i";
+import {startCare,clearCare} from "./care.js?v=20261229m";
 import {startEta} from "./customer-eta.js?v=20261229k";
 import {startInbox} from "./customer-inbox.js?v=20261228p";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
@@ -350,13 +352,13 @@ async function myWatches(uid,enabled){
  }catch{if(token===watchVersion){root.classList.remove("hide");items.textContent="Alerts could not load. Please refresh.";}}
 }
 async function show(returnKind=""){
- clearGroceries();
+ clearCare();clearGroceries();
 clearBottles();milkPrefs=null;$("#extraMilkLink").hidden=true;$("#extraMilkLink").classList.add("hide");
  clearSupport();clearReviews();clearOccasions();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
 const user=await session();$("#anonymous").classList.toggle("hide",!!user);$("#signedIn").classList.toggle("hide",!user);
 if(returnKind)explainReturn(returnKind,user);
 if(!user){stopCustomerRewards();return;}
-void accountGroceries(user.id);void customerBottles(user.id);void loadOccasions(user.id);
+startCare(user.id);void accountGroceries(user.id);void customerBottles(user.id);void loadOccasions(user.id);
 void startCustomerRewards(user.id,async()=>{try{const [settings,balance]=await Promise.all([readSettings(),supabase.from("plan_balances").select("available_credit,available_reward").eq("user_id",user.id).maybeSingle()]);await showOffers(settings,balance);}catch{}});
 $("#userEmail").textContent=user.email||"Signed in";
 const {data,error}=await supabase.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -506,8 +508,8 @@ window.addEventListener("hashchange",()=>{
  }
 });
 supabase.auth.onAuthStateChange((event,currentSession)=>{
- if(event==="SIGNED_IN"){supportSessionChanged(currentSession?.user?.id);clearOccasions(currentSession?.user?.id);}
- if(event==="SIGNED_OUT"){clearBottles();currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);startEta(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+ if(event==="SIGNED_IN"){clearCare(currentSession?.user?.id);supportSessionChanged(currentSession?.user?.id);clearOccasions(currentSession?.user?.id);}
+ if(event==="SIGNED_OUT"){clearCare();clearBottles();currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);startEta(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   recoveringPassword=true;
   $("#resetPassword").classList.remove("hide");

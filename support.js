@@ -12,6 +12,9 @@ export function clearSupport(){
 export function supportSessionChanged(id){
  if(active&&active.uid!==id)clearSupport();
 }
+export function openCareTicket(ticket){
+ if(active?.owner&&!active.busy)active.navigate(ticket);
+}
 export function refreshSupport(){
  if(active?.owner&&!active.busy&&!active.hasDraft())return active.refresh();
 }

@@ -4,6 +4,8 @@ January 1 remains a target pending launch checks. January 4 is the handover targ
 
 ## December 29 progress
 
+- Package 4 uses existing private complaints, invoices, credit and one-time checkout. Isolated tests cover role separation, a weekly box, inventory, duplicate requests, skipped visits, refund approval and recorded fulfilment. Customer care is under Owner Desk. Review the 24-hour example window and 20:00 India cutoff before publishing.
+
 - Package 2 is ready for review under Owner Desk → Homepage. The preview separates the catalogue into sections. Product photos stay unchanged. Lists and in-site refill reminders start paused. The isolated homepage tests cover owner edits, customer privacy, blocked purchases, preserved prepaid deliveries and opt-in reminders.
 - Package 1 is ready for owner review under Farm operations. All five features start paused. The two farm operations tests cover roles, reconciliation, purchase reversals, skipped deliveries, planning, material balances, QR publication and withdrawal, exports and Telugu. Test data stays isolated. Verify physical quantities and the final QR host before use.
 - Purchase Management is ready for owner review. Check supplier bills, pack tracking and cost treatment before enabling it. Verify opening balances and real stock separately.
@@ -53,7 +55,7 @@ This supersedes the separate execution order below; retain all 24 numbered requi
 | 1 Inventory and farm operations | Expiry/wastage, production, QR/batch, packaging, forecasting (1,10,11,12,24) | Ready for owner review · five switches off |
 | 2 Website and customer experience | Homepage/category controls, smart lists/refill (2,22) | Grouped shelves and install guides ready for review · physical shortcuts to verify |
 | 3 Owner and delivery management | Master controls, private alerts, GPS/routes (3,23) | Ready for supervised device tests · alerts, routes, GPS and ETA off |
-| 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Queued |
+| 4 Customer care and subscriptions | Freshness remedies, tomorrow delivery changes (4,5) | Ready for owner review · policy unpublished and switches off |
 | 5 Accounting and system maintenance | Profit, monitoring/recovery, upgrades (9,20,21) | Essential recovery before launch |
 | 6 Testing and final launch | Testing/security, Netlify/domain/SSL, owner approval (6,7,8) | Critical gate |
 | 7 Sales expansion | Seasonal prebooking, apartment savings, wholesale (13,14,15) | Upgrade |
@@ -69,8 +71,8 @@ Core launch target January 1 (subject to readiness):
 1. Expiry and wastage management — ready for owner review.
 2. Homepage realignment and category management — ready for owner review.
 3. Owner master controls and private order and driver alerts are ready for review. Configure business settings before launch.
-4. Freshness complaints, replacement and refund requests.
-5. Modify tomorrow's delivery, with stock and paid-term safeguards.
+4. Freshness requests and owner decisions are ready for review. Confirm both policy translations, fulfilment and refund reconciliation.
+5. Tomorrow’s prepaid packing changes and extra orders are ready for production-host checks. Verify hours, pack stock, credit, delivery slots and fees.
 6. End-to-end testing, security, load and essential recovery checks.
 7. Netlify, domain, SSL and authentication redirects.
 8. Owner-approved launch.

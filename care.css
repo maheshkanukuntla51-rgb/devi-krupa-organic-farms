@@ -1,0 +1,30 @@
+.care[hidden],#farmFreshness[hidden]{display:none!important}
+#care,#tab-care,#farmFreshness{scroll-margin-top:88px}
+.care,.care *,#farmFreshness{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+#farmFreshness{padding:20px 0;color:#204b30}
+#farmFreshness a,.care a{display:inline-block;padding:10px 0;color:#235a34;text-decoration:underline;font-weight:700}
+.care-head,.care .care-fields{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.care .care-fields{align-items:end}
+.care-fields>*{flex:1 1 155px}
+.care h2,.care h3{margin:12px 0}
+.care h2{font-size:clamp(22px,4vw,29px)}
+.care :is(p,small),.care-policy p{line-height:1.55;color:#40594a;margin:8px 0}
+.care summary,.care-policy summary{cursor:pointer;font-weight:750;color:#214c32;padding:9px 0}
+.care .care-box,.care .care-summary,.care fieldset{border:1px solid #ccdcca;border-radius:14px;padding:16px;margin:13px 0;background:white}
+.care .care-box[open] summary{margin-bottom:8px}
+.care :is(.care-summary,.care-response,.care-status:not(:empty)){background:#edf6e9;border-radius:12px;color:#21472c;padding:14px;scroll-margin:90px}
+.care .care-status:not(:empty){font-weight:650;border-left:4px solid #739c56}
+.care-terms,.care-response{white-space:pre-line}
+.care .care-pack{padding:12px 0;border-top:1px solid #dde6db;margin-top:12px}
+.care :is(form,fieldset){display:grid;gap:12px}
+.care form{margin-top:14px}
+.care label{display:grid;gap:6px;font-size:15px;font-weight:600}
+.care .care-check{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.care input[type=checkbox]{width:21px;height:21px;min-height:0;flex-shrink:0;accent-color:#235f36}
+.care :is(input:not([type=checkbox]),textarea,select){width:100%;padding:10px;border:1px solid #b6cbb6;background:white;border-radius:10px;font:inherit;font-size:16px;min-height:44px}
+.care :is(button,summary,select,input,textarea,a):focus-visible{outline:3px solid #b3731b;outline-offset:3px}
+.care .button{max-width:100%;white-space:normal;min-height:44px}
+.care dl{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0}
+.care dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.care :is(dd:last-child,dt:last-of-type){font-weight:800;padding-top:8px;border-top:1px solid #b4cdb1}
+@media(max-width:540px){.care.card,.care .care-box,.care fieldset{padding:12px}.care .care-summary{padding:10px}.care .care-head h2{font-size:20px}}

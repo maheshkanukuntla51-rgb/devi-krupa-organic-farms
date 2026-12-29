@@ -268,3 +268,23 @@ In [Owner Desk](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farm
 Run `node scripts/build-store.cjs`, `node tests/team-alerts.mjs`, `node tests/team-notifications.cjs` and `python tests/team-browser.py` with PGlite and Playwright Chromium available. Tests use private fixtures, simulated location and a mock push provider. Device delivery still needs a supervised test on phones and a laptop. Test permission denial, a locked screen, a repeated reminder, opening the correct desk and signing out before relying on it.
 
 The service uses the `dko-private-alerts` job once a minute, Supabase Vault, pg_net and the `team-push` Edge Function. The function authenticates with single-use database tickets. The browser has no worker grant. The signing key stays in Vault. If moving to another Supabase project, update the job's function host before use. Check Cron history and Edge Function responses if devices do not receive alerts. Staff can continue checking the desk manually. Never put database credentials or private signing keys into the website.
+
+## Customer care and tomorrow’s delivery
+
+Open [Owner Desk → Customer care](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html?launch=owner#care). All Package 4 switches start off. The example values of **24 hours** and **20:00 IST** are editable. Review the terms and deadlines before enabling anything.
+
+### Freshness requests
+
+1. Enter the actual English and Telugu policy under **Policy & delivery settings**. Include eligibility, the evidence needed and your expected response time. Choose the hours allowed from the recorded delivery time. Publishing places the text on the homepage and in [Customer care](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/account.html#care).
+2. Enable complaints under **Complaints & feedback**. Enable replacements, refunds or both in Customer care. Existing requests remain available when intake is paused. Each request keeps a copy of the policy in effect when it was submitted.
+3. The customer selects a delivered item, specifies the affected quantity and describes the problem. Combine all affected packs on that line in one request. Use the linked private conversation for further details. Never request a PIN, password or banking credentials.
+4. Review the conversation and approve or decline with a reason. The refund limit is the affected share of net product value. Delivery charges, other fees and donations are excluded. For a prepaid visit, only its own share of the plan is considered.
+5. Approval leaves the case open. Return the money separately or deliver the replacement. Confirm the actual outcome and enter a customer-safe reference. For cash orders, reconcile the handover before recording a refund. A completed replacement uses tracked stock once. Recording a refund documents the outcome in the case and does not move money, change the original receipt or post an accounting reversal. Reconcile the refund separately.
+
+### Prepaid changes and extra packs
+
+- Enable either option independently and choose the cutoff in India time. The customer must have a verified active plan with an open, unskipped visit tomorrow. The change form is available before the cutoff on the production store when ordering is open. The preview stays closed for orders.
+- Use **Review change** to reduce or restore the packs for that visit. The displayed credit replaces any prior estimate for that line. The credit becomes available for a later subscription once the reduced delivery is completed. Use the existing vacation pause for a full skip. A credited skip or expired missed visit cannot also earn a reduction credit.
+- Check the packing list in Orders and Delivery Desk. The original bill, all other visits and future renewal quantities stay intact. Production planning, bottle counts, review eligibility and repeat suggestions use the packed quantities. Changes can release and reserve tracked inventory again. Review **Recent delivery changes** for the edit history.
+- Use **Add extra packs** to increase a quantity above its prepaid amount or choose a different product. This creates a separate one-time order with its own slot, price, charges, approval and payment. The saved address must match the subscription. The confirmation shows delivery, handling and surge fees individually. Pausing a plan does not cancel the extra order.
+- Run `node tests/catalogue-combos.mjs` for the private database workflows. Run `node scripts/build-store.cjs` followed by `python tests/care-browser.py` for isolated English, Telugu, mobile and desktop interactions. Complete a supervised production-host check with real pack prices, approved terms and authorized test accounts before launch.

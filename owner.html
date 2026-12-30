@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261230h"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261230i"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -318,6 +318,44 @@
     <button id="packPrev" class="button secondary" type="button">Previous</button>
     <span id="packPosition"></span>
     <button id="packNext" class="button secondary" type="button">Next</button>
+   </div>
+  </details>
+  <details id="deliveryReview" data-no-translate>
+   <summary>Delivery coverage, charges &amp; dispatch</summary>
+   <p id="drState" role="status">Refresh checks to load saved settings.</p>
+   <div id="drBody" hidden>
+    <div class="dr-grid">
+     <section>
+      <h3>Approved coverage</h3>
+      <p id="drArea"></p>
+      <button class="button secondary" type="button" data-setup="area">Review delivery map</button>
+      <form id="drAddress" class="form" autocomplete="off">
+       <label class="field">Postal PIN<input id="drPin" required inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" placeholder="Six digits"></label>
+       <label class="field">Map coordinates or Google Maps link<input id="drPoint" required maxlength="500" placeholder="Latitude, longitude"></label>
+       <button class="button" id="drTest" type="submit">Check this location</button>
+       <div id="drResult" role="status"></div>
+      </form>
+      <p class="sm muted">Try one location inside and one outside the route. Use a link with coordinates or copy the coordinates from the map. This check saves no address.</p>
+     </section>
+     <section>
+      <h3>One-time delivery</h3>
+      <p id="drFee"></p>
+      <div class="actions"><button class="button secondary" type="button" data-setup="delivery">Delivery rules</button><button class="button secondary" type="button" data-setup="charges">Charges</button></div>
+      <div id="drCalc" class="form">
+       <label class="field">Example product subtotal (₹)<input id="drAmount" type="number" inputmode="decimal" min="0.01" max="99999999.99" step="0.01" placeholder="Enter a subtotal"></label>
+       <label class="field">Delivery date (IST)<input id="drDate" type="date"></label>
+       <div role="status" id="drCost"></div>
+      </div>
+      <p id="drSlots" class="sm muted"></p>
+     </section>
+    </div>
+    <section class="dr-team">
+     <h3>Dispatch checks</h3>
+     <p id="drTeam"></p>
+     <p id="drPlans"></p>
+     <p>Before launch, check an actual route with your driver. Confirm the morning stops, missed-stop alert, photo proof and reassignment after a failed visit.</p>
+     <div class="actions"><button class="button secondary" type="button" data-setup="staff">Staff &amp; vehicles</button><button class="button secondary" type="button" data-setup="dispatch">View dispatch</button></div>
+    </section>
    </div>
   </details>
   <section id="stockReview" class="hide" aria-labelledby="stockTitle">
@@ -762,4 +800,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261230h"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261230i"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

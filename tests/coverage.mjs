@@ -1,0 +1,65 @@
+// Disposable PostgreSQL only. Exercise the actual polygon functions and order/payment triggers.
+import {PGlite} from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const db=new PGlite();
+const folder=new URL("../supabase/migrations/",import.meta.url);
+const source=fs.readFileSync(new URL(fs.readdirSync(folder).find(n=>n.endsWith("_mancherial_delivery_and_waitlist.sql")),folder),"utf8");
+const rules=source.split("CREATE OR REPLACE FUNCTION public.owner_store_readiness()")[0];
+const uid=i=>"00000000-0000-4000-8000-00000000000"+i;
+const who=i=>db.exec("reset role;set role "+(i?"authenticated":"anon")+";set request.jwt.claim.sub='"+(i?uid(i):"")+"'");
+const run=(s,a=[])=>db.query(s,a);
+const first=async(s,a)=>(await run(s,a)).rows[0];
+const route=async()=>(await first("select delivery_area_state() a")).a;
+const pin="504208",link="https://maps.google.com/?q=18.871000,79.444000";
+const check=async(p=pin,l=link)=>(await first("select delivery_check($1,$2) c",[p,l])).c;
+const shape=JSON.stringify([[18.865,79.439],[18.875,79.439],[18.875,79.449],[18.865,79.449]]);
+const save=(action,revision,points=shape,pins=[pin])=>run("select save_delivery_area($1,$2,$3::jsonb,$4::text[])",[action,revision,points,pins]);
+try{
+ await db.exec(`
+ create role anon;create role authenticated;create schema app_private;create schema auth;
+ grant usage on schema app_private,auth to authenticated,anon;
+ create table auth.users(id uuid primary key);
+ insert into auth.users values('${uid(1)}'),('${uid(2)}'),('${uid(3)}');
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function app_private.has_role(text) returns boolean language sql stable as $$select coalesce((auth.uid()='${uid(1)}' and $1='owner') or (auth.uid()='${uid(2)}' and $1='delivery'),false)$$;
+ create table orders(id int primary key,pin_code text,maps_url text,status text,payment_status text,area text,delivery_address text);
+ create table payments(order_id int references orders);
+ ${rules}
+ `);
+ await who(0);assert.equal(await check(),"pending");
+ assert.equal(await check("504208",null),"missing");
+ assert.equal(await check(pin,"https://maps.google.com/?q=17.400000,78.500000"),"outside");
+ assert.equal((await route()).revision,undefined);
+ await who(3);
+ await assert.rejects(save("approve",null),/Staff access/);
+ await run("select delivery_interest('join','Test area',$1,$2,'9000000000')",[pin,link]);
+ await who(2);
+ assert.equal((await run("select * from delivery_waiting")).rows.length,0);
+ const old=(await route()).revision;
+ await assert.rejects(save("approve",old),/Only the owner/);
+ await save("propose",old);
+ assert.equal(await check(),"pending");
+ await who(1);
+ await assert.rejects(save("approve",old),/boundary changed/);
+ const proposal=await route();
+ assert.deepEqual(proposal.draft,JSON.parse(shape));
+ await assert.rejects(save("approve",proposal.revision,shape,["123456"]),/PIN/);
+ await save("approve",proposal.revision);
+ await who(3);
+ assert.equal((await first("select covered from delivery_waiting")).covered,true);
+ assert.equal(await check(),"covered");
+ assert.equal(await check("504209"),"outside");
+ assert.equal(await check(pin,"https://maps.google.com/?q=18.879000,79.444000"),"outside");
+ await db.exec("reset role");
+ const place=p=>run("insert into orders(id,pin_code,maps_url,status,payment_status) values(1,$1,$2,'pending_review','unverified')",[p,link]);
+ await assert.rejects(place("504209"),/Delivery is unavailable/);
+ await place(pin);
+ await who(1);
+ await save("approve",(await route()).revision,shape,["504209"]);
+ await db.exec("reset role");
+ await assert.rejects(run("update orders set status='accepted'"),/Delivery is unavailable/);
+ await assert.rejects(run("insert into payments values(1)"),/Delivery is unavailable/);
+ assert.equal((await first("select count(*)::int n from payments")).n,0);
+ console.log("PASS district and PIN checks, staff proposal, owner approval, waiting list privacy, stale edits, outside orders, approval and payment gates");
+}finally{await db.close()}

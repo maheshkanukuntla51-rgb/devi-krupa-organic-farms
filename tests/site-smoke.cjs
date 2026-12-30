@@ -261,7 +261,9 @@ test('customer signup handles email quota errors and uses deployed verification 
  assert.match(account,/e\?\.status===429/);
  assert.match(account,/lastSignupLimit/);
  assert.match(account,/emailRedirectTo:verifiedSiteAccountUrl/);
- assert.match(account,/https:\/\/maheshkanukuntla51-rgb\.github\.io\/devi-krupa-organic-farms\/account\.html/);
+ assert.match(account,/isStoreHost\(\)\?storeOrigin\+"\/account\.html":"https:\/\/devikrupaorganicfarm\.netlify\.app\/account\.html"/);
+ assert.match(account,/redirectTo:verifiedSiteAccountUrl/);
+ assert.match(account,/id="checkLink"/);
  assert.match(account,/supabase\.auth\.signUp\(/);
  assert.match(account,/supabase\.auth\.signInWithPassword\(/);
  assert.doesNotMatch(account,/emailRedirectTo:new URL\("account\.html",window\.location\.href\)/);

@@ -26,7 +26,7 @@ import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUp
 import {initTeam,refreshTeam} from "./owner-staff.js?v=20261227d";
 import {villagePhoto,checkProductText,packagingNames,photoFor,setPackaging} from "./village-photos.js?v=20261230d";
 import {isStoreHost} from "./store-host.js";
-import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261230h";
+import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261230i";
 import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261230f";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
@@ -914,7 +914,8 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#staff")document.querySelector('[data-tab="staff"]').click();
  if(location.hash==="#payments")document.querySelector('[data-tab="payments"]').click();
  await Promise.all([loadCatalog(),readSettings().then(s=>{settings=s;initWhatsAppSettings(s);formSettings(s);fillDeliveryRules(s);formLogo(s);formVideo(s)}),metrics()]);if(location.hash==="#pack-review")S("packReview").open=true;
- if(["#launch","#pack-review"].includes(location.hash))document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
+ if(location.hash==="#delivery-review")S("deliveryReview").open=true;
+ if(["#launch","#pack-review","#delivery-review"].includes(location.hash))document.querySelector('[data-tab="launch"]').click();}catch(e){message(err(e),"error");S("loading").textContent="Owner dashboard could not load.";}}
 S("tabs").querySelectorAll("button[data-tab]").forEach(b=>b.addEventListener("click",async()=>{S("tabs").querySelectorAll("button").forEach(k=>k.classList.remove("active"));b.classList.add("active");b.scrollIntoView({block:"nearest",inline:"nearest"});document.querySelectorAll(".tabpanel").forEach(x=>x.classList.add("hide"));S("tab-"+b.dataset.tab).classList.remove("hide");resetAlert();if(b.dataset.tab==="documents")await refreshDocuments();if(b.dataset.tab==="charges")await refreshCharges();if(b.dataset.tab==="controls")await refreshControls();if(b.dataset.tab==="launch")await refreshLaunch();if(b.dataset.tab==="registrations")await loadRegistrations();if(b.dataset.tab==="dates")await loadDateSchedule();if(b.dataset.tab==="payments")await loadPaymentSettings();if(b.dataset.tab==="dispatch")await refreshDispatch();if(b.dataset.tab==="orders")await loadOrders();if(b.dataset.tab==="area")await mountAreaDesk(S("tab-area"),true);if(b.dataset.tab==="rewards"){await loadRewards();if(location.hash==="#offers")S("offerDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="support")await refreshSupport();if(b.dataset.tab==="reviews")await refreshReviews();if(b.dataset.tab==="homepage")await openHomeEditor();if(b.dataset.tab==="farm")await refreshFarm();if(b.dataset.tab==="purchases")await refreshPurchases();if(b.dataset.tab==="suppliers")await refreshSuppliers();if(b.dataset.tab==="harvest")await refreshHarvest();if(b.dataset.tab==="bottles")await refreshBottles();if(b.dataset.tab==="family")await refreshFamily();if(b.dataset.tab==="combos")await refreshCombos(b.dataset.stockPack);if(b.dataset.tab==="advanced-rewards"){await refreshAdvancedRewards();if(location.hash==="#occasions")S("occasionDesk").scrollIntoView({block:"start"});}if(b.dataset.tab==="staff")await refreshTeam();if(b.dataset.tab==="reports")await reports();}));
 S("productSearchOwner").addEventListener("input",renderProductList);
 S("productVisibility").addEventListener("change",renderProductList);

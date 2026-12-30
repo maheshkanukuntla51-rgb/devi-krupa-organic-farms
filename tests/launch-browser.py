@@ -9,6 +9,7 @@ stub=r"""
 export const createClient=()=>{
  const user={id:"example-owner",email:"owner@example.test"};
  const settings={id:1,ordering_open:false,catalogue_revision:"test",delivery_slots:["6:00 AM - 7:00 AM"],delivery_slot_minutes:60,registration_open:true};
+ if(location.hash==="#delivery-review")Object.assign(settings,{delivery_fee:25,delivery_fee_enabled:true,free_delivery_minimum:199,handling_enabled:true,handling_fee:3});
  const product={id:"fish",name_en:"Fish",name_te:"చేప",active:true,availability:true,category_id:1,requires_preferred_date:true,preorder_weekdays:[3,7],preorder_skips:[]};
  const date="2030-01-02";
  return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
@@ -22,6 +23,14 @@ export const createClient=()=>{
   return o;
  },async rpc(name,args){
   const ok=data=>({data,error:null});
+  if(name==="delivery_area_state"){
+   if(window.offlineRoute)return {error:{message:"unavailable"}};
+   return ok(window.emptyRoute?{points:[],pins:[]}:{points:[[18.8,79.4],[18.9,79.4],[18.9,79.5]],pins:["504208"],draft:[[18,79]]});
+  }
+  if(name==="delivery_check"){
+   window.checkedAddress=args;
+   return ok(window.emptyRoute?"pending":args.p_pin==="504208"?"covered":"outside");
+  }
   if(name==="owner_stock_report")return ok({waiting:[],history:[]});
   if(name==="owner_pack_review"){
    window.reviewCount=(window.reviewCount||0)+1;
@@ -34,7 +43,7 @@ export const createClient=()=>{
        telugu:"",price:null,priced:false,issues:["price","listing"],next_day:null}))];
    return ok({day:"2026-12-30",checked_at:"2026-12-30T00:00:00Z",rows});
   }
-  if(name==="owner_store_readiness")return ok({open:settings.ordering_open,slots:settings.delivery_slots,packs:1,priced:4,unavailable:3,products:1,drivers:1,vehicles:1,area_ready:true,fee:0,payments:{upi:true},fssai:!!window.cleared,review:{fssai:!!window.cleared,gst:window.cleared?"documented":"pending",unresolved:0,confirmed:!!window.cleared,ready:!!window.cleared}});
+  if(name==="owner_store_readiness")return ok({open:settings.ordering_open,slots:settings.delivery_slots,packs:1,priced:4,unavailable:3,products:1,drivers:1,vehicles:1,area_ready:!window.emptyRoute,fee:settings.delivery_fee===undefined?0:settings.delivery_fee,payments:{upi:true},fssai:!!window.cleared,review:{fssai:!!window.cleared,gst:window.cleared?"documented":"pending",unresolved:0,confirmed:!!window.cleared,ready:!!window.cleared}});
   if(name==="change_store_ordering"){
    if(args.p_expected_open!==settings.ordering_open)throw Error("stale owner");
    (window.switches??=[]).push(args.p_open);
@@ -165,6 +174,35 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  p.goto(base+'/owner.html?launch=owner#pack-review',wait_until='domcontentloaded')
  q('#packRows article').first.wait_for()
  assert p.evaluate('window.reviewCount')==1 and q('#storeAction').is_disabled()
+ p.goto('about:blank')
+ p.goto(base+'/owner.html?launch=owner#delivery-review',wait_until='domcontentloaded')
+ q('#drBody').wait_for()
+ for width in (320,360,390,768,1280):
+  p.set_viewport_size({'width':width,'height':825})
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert p.evaluate("document.querySelector('#deliveryReview').scrollWidth<=document.querySelector('#deliveryReview').clientWidth+1")
+ assert '504208' in q('#drArea').inner_text() and 'proposed' in q('#drArea').inner_text()
+ assert '6:00 AM - 9:00 AM' in q('#drPlans').inner_text()
+ assert '1 active vehicle' in q('#drTeam').inner_text()
+ q('#drAmount').fill('198.50')
+ assert '₹0.5 more' in q('#drCost').inner_text() and '₹226.5' in q('#drCost').inner_text()
+ q('#drAmount').fill('199')
+ assert 'Delivery ₹0' in q('#drCost').inner_text() and '₹202' in q('#drCost').inner_text()
+ q('#drPin').fill('504208');q('#drPoint').fill('18.871,79.444');q('#drTest').click()
+ q('#drResult').filter(has_text='Covered by').wait_for()
+ assert p.evaluate("window.checkedAddress.p_link")=="https://maps.google.com/?q=18.871000,79.444000"
+ q('#drPin').fill('504209')
+ assert q('#drResult').inner_text()==''
+ q('#drTest').click();q('#drResult').filter(has_text='Outside').wait_for()
+ p.evaluate('window.emptyRoute=true')
+ q('#refreshLaunch').click();q('#drArea').filter(has_text='No approved').wait_for()
+ assert q('#drPoint').input_value()==''
+ q('#drPin').fill('504208');q('#drPoint').fill('18.871,79.444');q('#drTest').click()
+ q('#drResult').filter(has_text='No route').wait_for()
+ p.evaluate("window.offlineRoute=true")
+ q('#refreshLaunch').click();q('#drState').filter(has_text='could not be confirmed').wait_for()
+ assert q('#drBody').is_hidden() and not p.evaluate('window.switches')
+ print('PASS delivery review, route approval, pending/outside/covered, disappearing stale data, threshold amounts and phone widths')
  for f in out.glob('*.html'):
   p.goto(base+'/'+f.name,wait_until='domcontentloaded')
   p.wait_for_timeout(100)

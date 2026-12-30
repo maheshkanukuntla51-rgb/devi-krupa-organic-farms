@@ -1,4 +1,6 @@
 import {supabase, $, esc, money, err, message, readSettings, fetchCatalog, todayIndia} from "./farm-core.js";
+import {initDeliveryReview} from "./owner-delivery-review.js?v=20261230i";
+import {deliverySlots,morningWindow} from "./plan-billing.js?v=20261229e";
 import {initPackReview} from "./owner-pack-review.js?v=20261230h";
 import {isStoreHost, storeOrigin} from "./store-host.js";
 
@@ -11,8 +13,8 @@ export function readinessRows(r) {
   const payments=[r.payments?.upi && "UPI",r.payments?.bank && "Bank transfer"].filter(Boolean);
   return [
     [r.packs > 0,"Products & Prices",r.packs > 0 ? r.packs+" available "+(r.packs===1?"pack":"packs")+" across "+r.products+" "+(r.products===1?"product":"products") : "Price at least one pack and mark both the product and pack available.","products"],
-    [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per one-time order before any offer","delivery"],
-    [slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",slots.join(" · ") || "Add a one-time delivery window.","delivery"],
+    [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" base fee. Review the charge switch and offers above.","delivery"],
+    [r.scheduleValid!==false && slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",r.scheduleValid===false?"Check the one-time slots and prepaid morning window.":slots.join(" · ") || "Add a one-time delivery window.","delivery"],
     [r.area_ready===true,"Delivery area",r.area_ready?"Mancherial boundary and postal PIN codes approved.":"Mark and approve the route and the PIN codes it covers.","area"],
     [hasLicence,"FSSAI record",hasLicence?"A dated certificate is on file. Verify its details with the issuing authority.":"Add a current FSSAI certificate with issue and expiry dates.","documents"],
     [gst==="documented","GST applicability",gst==="documented"?"Non-GST basis recorded. GST collection remains off.":gst==="required"?"GST is marked required. Taxable checkout is unavailable. Keep sales closed.":"Review GST with your adviser and record the decision and its basis. GST collection stays off.","compliance"],
@@ -40,7 +42,7 @@ export function parseFee(input) {
     throw Error("Enter a non-negative fee with up to two decimal places. Enter 0 for free delivery.");
   return Number(value);
 }
-let state=null, busy=false, editStock, stockSaved, feeSaved, packReview;
+let state=null, busy=false, editStock, stockSaved, feeSaved, packReview, deliveryReview;
 function setupResult(text,failed=false) {
   const box=$("#setupResult");
   box.className=failed?"error":"success";
@@ -170,7 +172,7 @@ function show(r) {
   $("#launchDatesText").textContent=r.waiting_dates+" "+(r.waiting_dates===1?"priced product needs":"priced products need")+" a delivery date before customers can order.";
   $("#launchHost").textContent=isStoreHost() ? "Production store · "+storeOrigin :
     "Preview only. Open the Launch tab on your published Netlify site to start taking orders.";
-  $("#launchAuth").textContent=isStoreHost() ? "Use "+storeOrigin+"/account.html as the allowed email redirect in Supabase. Test signup and password recovery on this address." : "";
+  $("#launchAuth").textContent=isStoreHost() ? "In Supabase Auth URL Configuration, set the Site URL and allowed redirect to "+storeOrigin+"/account.html. Test verification and password reset with fresh emails." : "";
   $("#launchConfirm").checked=false;
   $("#confirmRow").classList.toggle("hide",r.open || !isStoreHost());
   $("#pauseHint").classList.toggle("hide",!r.open);
@@ -179,6 +181,7 @@ export async function refreshLaunch() {
   if(busy)return;
   busy=true;state=null;updateAction();
   packReview?.refresh();
+  deliveryReview?.reset();
   $("#launchSummary").textContent="Checking saved settings…";
   $("#launchChecks").replaceChildren();$("#launchReview").hidden=true;
   $("#stockReview").classList.add("hide");
@@ -188,8 +191,15 @@ export async function refreshLaunch() {
     const {data,error}=await supabase.rpc("owner_store_readiness");
     if(error)throw error;
     if(typeof data?.open!=="boolean")throw Error("Missing store status.");
+    const settings=await readSettings();
+    if(JSON.stringify(settings.delivery_slots)!==JSON.stringify(data.slots)||
+      (Object.hasOwn(settings,"delivery_fee")&&settings.delivery_fee!==data.fee)||
+      settings.ordering_open!==data.open)throw Error("Delivery or store settings changed. Refresh checks.");
+    try{deliverySlots(settings);morningWindow(settings);data.scheduleValid=true;}
+    catch{data.scheduleValid=false;}
     show(data);
-    const [settings]=await Promise.all([readSettings(),showStockReview()]);
+    deliveryReview?.load(data,settings);
+    await showStockReview();
     const date=$("#plannedLaunchDate"),saved=settings.planned_launch_date||"";
     if(date.dataset.saved!==saved)date.value=saved;
     date.dataset.saved=saved;
@@ -220,6 +230,7 @@ async function changeOrdering() {
 export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   editStock=onEditStock;
   packReview=initPackReview(onEditStock);
+  deliveryReview=initDeliveryReview();
   stockSaved=onStockSaved;
   feeSaved=onFeeSaved;
   $("#quickFeeForm").addEventListener("submit",saveFee);

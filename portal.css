@@ -563,3 +563,20 @@
  #packReview button{padding:9px 11px}
  #packRows article{padding:11px}
 }
+
+/* Owner delivery review */
+#deliveryReview{margin:0 0 16px;border:1px solid #bed3bd;border-radius:14px;background:#fbfcf8;color:#163d2b;padding:16px;overflow-wrap:anywhere;min-width:0}
+#deliveryReview summary{font-size:1.1rem;font-weight:750;cursor:pointer;padding:6px 0}
+#deliveryReview [hidden]{display:none!important}
+#deliveryReview h3{margin:0 0 8px;font-size:1.1rem}
+#deliveryReview p{line-height:1.5;margin:10px 0}
+#deliveryReview .form{margin-top:16px}
+#deliveryReview button{font-size:.91rem;padding:10px 14px;white-space:normal}
+#deliveryReview .dr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:14px}
+#deliveryReview section{padding:16px;min-width:0;border:1px solid var(--line);border-radius:12px;background:white}
+#deliveryReview .dr-team{margin-top:14px}
+#deliveryReview input,#deliveryReview .field{min-width:0;width:100%;max-width:100%}
+#deliveryReview .field{display:flex;flex-direction:column;gap:5px}
+#deliveryReview [role=status]:empty{display:none}
+#deliveryReview #drCost,#deliveryReview #drResult{line-height:1.55;font-weight:600}
+@media(max-width:520px){#deliveryReview,#deliveryReview section{padding:11px}#deliveryReview .actions button{flex:1 1 auto}}

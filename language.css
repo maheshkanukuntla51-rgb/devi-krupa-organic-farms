@@ -23,5 +23,6 @@ html:lang(te) .shell .card h1,html:lang(te) .shell .card h2{line-height:1.5}
  html:lang(te) .shell .button{padding:10px 14px;font-size:14px}
  html:lang(te) .interest-product .item{flex-wrap:wrap}
 }
-@media(max-width:390px){.sitebar .identity .mark{display:none}.sitebar .identity{min-width:0}.sitebar .identity strong{font-size:14px}.sitebar .identity small{font-size:10px}}
+@media(max-width:390px){.sitebar .identity .mark{display:grid;width:34px;height:34px;flex:none;background:white}.sitebar .identity{min-width:0;gap:5px;flex-shrink:1}.sitebar .identity strong{font-size:14px}.sitebar .identity small{font-size:10px}}
+@media(max-width:352px){.sitebar .inner{gap:4px}.sitebar .identity .mark{width:30px;height:30px}.sitebar .select-lang{max-width:83px}.sitebar .identity small{font-size:9px;letter-spacing:.09em}.sitebar .identity strong{font-size:12px;letter-spacing:.02em}}
 @media print{.select-lang{display:none!important}}

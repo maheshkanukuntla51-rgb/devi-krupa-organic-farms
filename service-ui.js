@@ -25,7 +25,7 @@ export function printBlock(el){
  reset();const block=el.cloneNode(true);block.id="farmPrint";document.body.append(block);document.body.classList.add("farm-print");
  window.addEventListener("afterprint",reset,{once:true});window.print();
 }
-export const names={daily:"Daily business summary",statement:"Monthly statements",preferences:"Delivery preferences",compliance:"Compliance register",tax:"GST review",branding:"Customer app logo",status:"WhatsApp Status",qr:"Registration QR",labels:"Bottle & jar labels",survey:"Satisfaction survey",season:"Harvest prebooking",group:"Apartment savings",bulk:"Wholesale requests",story:"Know your farm",visit:"Farm visits",attendance:"Staff attendance",salary:"Salary register",vehicle:"Vehicle & fuel log"};
+export const names={reconciliation:"Payment reconciliation",daily:"Daily business summary",statement:"Monthly statements",preferences:"Delivery preferences",compliance:"Compliance register",tax:"GST review",branding:"Customer app logo",status:"WhatsApp Status",qr:"Registration QR",labels:"Bottle & jar labels",survey:"Satisfaction survey",season:"Harvest prebooking",group:"Apartment savings",bulk:"Wholesale requests",story:"Know your farm",visit:"Farm visits",attendance:"Staff attendance",salary:"Salary register",vehicle:"Vehicle & fuel log"};
 export const textNames={statement:"నెలవారీ ఖాతా",preferences:"డెలివరీ సూచనలు",survey:"సంతృప్తి సర్వే",season:"ముందస్తు బుకింగ్",group:"అపార్ట్‌మెంట్ పొదుపు",bulk:"టోకు అభ్యర్థనలు",visit:"వ్యవసాయ క్షేత్ర సందర్శన"};
 export function report(r,period,owner){
  const labels=owner?[["Delivered sales","sales"],["Expenses","expenses"],["Verified receipts","verified"],["Cash with staff","cash"],["Billed","billed"],["Due at close","due"],["Refunds incl. donations","refunds"]]:

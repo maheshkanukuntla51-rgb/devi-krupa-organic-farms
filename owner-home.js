@@ -127,6 +127,7 @@ function paint(){
  root.innerHTML=`<fieldset id="homeDraft">
  <div class="hm-bar"><div class="hm-row"><h2>Homepage</h2>${button("reload","Reload") }${button("preview","Preview")}<button class="button" id="homeSave" type="button" data-home="publish" disabled>Save homepage</button></div>
  <div role="status" id="homeStatus">Changes stay private until you save.</div></div>
+ <div class="hm-row"><p>Small card beside the farm video</p>${button("highlight","Milk test &amp; daily image")}</div>
  <div id="homePreview" class="card" hidden></div>
  <div class="hm-columns"><section class="card"><h3>Cover image</h3><div id="homeBanner"></div>
  <label class="field">Replace cover · JPG, PNG or WebP up to 5 MB<input type="file" id="homeUpload" accept="image/jpeg,image/png,image/webp"></label>
@@ -155,6 +156,7 @@ export async function openHomeEditor(force=false){
 root.addEventListener("click",e=>{
  const b=e.target.closest("[data-home]");if(!b||busy)return;
  const cmd=b.dataset.home;
+ if(cmd==="highlight"){el("openHighlight").click();return}
  if(cmd==="reload"){if(!dirty||confirm("Discard this draft and reload?"))void openHomeEditor(true);return;}
  if(!sections)return;
  if(cmd==="edit"){selected=Number(b.dataset.id);orderEditor();detailEditor();el("homeEn").focus();}

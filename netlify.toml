@@ -9,3 +9,6 @@
   skip_processing = true
 
 # The build generates dist/_headers using the final HTML script hashes.
+
+[functions.customer-brand]
+  included_files = ["manifest.webmanifest", "assets/install/icon-192.png"]

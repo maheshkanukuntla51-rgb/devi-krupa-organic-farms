@@ -173,6 +173,14 @@ The [Owner Desk guide](packages-6-8.md#packaging-photos) describes the bilingual
 [Owner instructions](packages-6-8.md#launch-and-compliance-checks) cover the ten launch checks, payment activation review and optional Netlify health target. Test cases cover missing FSSAI evidence, GST decisions, changed records, safe closure and isolation of preview release history. No owner review, payment authorization or legal approval is implied.
 
 
-### Homepage daily highlight — owner-controlled (pending implementation)
+### Homepage daily highlight — owner-controlled
 - Reuse the exact Today's Milk Test card position and responsive footprint. Owner Desk offers Milk Test, Daily Quote Image, Other Image and Hidden modes. Only the selected mode is public; restore Milk Test without losing its saved reading or date.
 - Owner can upload, preview, replace and remove images repeatedly, with optional English/Telugu caption and accessible alt text. Use validated image formats, size limits, owner-only writes and safe public reads. Preserve existing milk test disclosure (density, not purity percentage) whenever milk test is shown. No unsupported organic or health claims. Test mobile/desktop, persistence, permissions, switching and empty-image fallback. Keep existing product photos, records and launch/payment switches unchanged. Deploy and verify before marking complete.
+
+### Current release scope · 30 December
+
+- Fix missing customer app identity on narrow phones and installer screens. Put Customer app logo in Site Settings, preview the website logo, keep the original as the fallback and preserve the separate staff shortcuts. Check the direct manifest and iPhone icon on Netlify. Verify a fresh installation and replacement on real phones separately.
+- Link the daily card editor to Site Settings and Homepage. Accept only a tested release that keeps hidden images private and restores the current reading without changing its date.
+- Include an optional payment reconciliation report and a private comparison using the original billed prices. Keep reconciliation paused at rollout. No approval to charge GST, take orders or collect payments.
+
+See [the operating guide](packages-6-8.md#customer-app-icon-and-daily-card) and the release report for verification status. The remaining device checks, provider recovery test, business setup, compliance review and owner approval are still required for commercial launch.

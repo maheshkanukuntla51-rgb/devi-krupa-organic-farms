@@ -34,6 +34,8 @@ async function applyBranding(){
    icon.style.cssText+=";width:32px;height:32px;vertical-align:middle;margin-right:8px";
    foot.replaceChildren(icon,document.createTextNode(words));
   }
+  // The customer browser tab and installed app share an icon. The page header is separate.
+  if(document.querySelector('link[rel=manifest][href*="farm-app.webmanifest"]')||document.querySelector('link[rel=manifest][href^="blob:"]'))return;
   let favicon=document.querySelector('link[rel="icon"]');
   if(!favicon){favicon=document.createElement("link");favicon.rel="icon";document.head.append(favicon);}
   favicon.href=url;

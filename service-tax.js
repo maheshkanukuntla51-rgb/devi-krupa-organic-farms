@@ -1,4 +1,4 @@
-import {esc,money,supabase} from "./farm-core.js";
+import {esc,money,supabase,todayIndia} from "./farm-core.js";
 import {api,btn,field,choose,num,form,table,metrics,saveFile,printBlock} from "./service-ui.js";
 import {workbook} from "./workbook.js?v=20261227j";
 const charges=["delivery","handling","surge","donation"];
@@ -6,7 +6,7 @@ const treatments=[["inclusive","Included in price"],["exclusive","Added to price
 const number=(key,label,value)=>field(key,label,"text",value,'required inputmode="numeric" maxlength="2" pattern="[0-9]{2}"');
 const treatment=(k,d={})=>choose(k+"mode",k+" treatment",treatments,d.mode)+num(k+"rate",k+" GST %",d.rate,0,0.01,100);
 const methods=[["manual_upi","UPI"],["manual_bank","Bank transfer"],["cash","Cash on delivery"]];
-const labelMethod=key=>methods.find(x=>x[0]===key)?.[1]||key;
+const labelMethod=key=>({plan_credit:"Credit or rewards",bank_transfer:"Bank transfer"})[key]||methods.find(x=>x[0]===key)?.[1]||key;
 const rs=p=>money(p/100);
 const ref=(n,kind="invoice")=>"SIM-"+(kind==="invoice"?"I-":"C-")+String(n).padStart(6,"0");
 const date=v=>new Date(v).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
@@ -48,12 +48,14 @@ function view(doc,out){
   [invoice?"Credit applied":"Credit to restore",s.credit],[invoice?"After credit":"Payment reduction",s.due]];
  const terms=invoice?"Delivery count applies to products only. Fees are shown once per invoice.":"This draft reduces the original amount payable first. Any excess restores applied account credit. No funds have moved.";
  const info=[["Practice record only",no],["Created · IST",date(doc.created)],["Original",doc.parent?ref(doc.parent):""],["Supplier",s.seller],["Address",s.address],["GSTIN under review",s.gstin],["Supply from",s.state],["Supply to",s.place],["Payment method",labelMethod(s.method)],["Deliveries",s.visits],["Reason",s.reason]];
+ if(invoice&&s.source_serial)info.push(["Source invoice",s.source_serial],["Original due INR",s.original_due/100]);
  out.current=doc;
  out.sheets=[["Practice document",[...info,["",""],...totals.map(([k,v])=>[k+" INR",v/100]),[terms]]],["Line items",[headers,...rows]]];
  out.innerHTML=`<article class="services gst-proof"><strong>SIMULATION ONLY · NO TAX INVOICE OR PAYMENT</strong>
  <h3>${title} · ${esc(no)}</h3><p>${esc(date(doc.created))} IST ${doc.parent?" · Original "+esc(ref(doc.parent)):""}</p>
  <p><b>${esc(s.seller||"Devi Krupa Organic Farms")}</b> ${esc(s.address)}<br>GSTIN under review · ${esc(s.gstin)}</p>
  <p>Supply from ${esc(s.state)} to ${esc(s.place)} · ${esc(labelMethod(s.method))} · Deliveries ${s.visits}</p>
+ ${invoice&&s.source_serial?"<p>Based on invoice #"+esc(s.source_serial)+" · Original due "+esc(rs(s.original_due))+". The customer bill stays unchanged.</p>":""}
  ${s.reason?"<p>Reason · "+esc(s.reason)+"</p>":""}
  ${table(headers,rows)}${metrics(totals.map(([k,v])=>[k,rs(v)]))}<p>${terms}</p></article>
  <div class="svc-actions">${btn("Print or save PDF","gst-print")}${btn("Excel draft","gst-sheet")}${doc.parent?btn("View original","original"):""}</div>
@@ -120,4 +122,60 @@ export async function taxAction(a,d,state,save,$,formEl){
  else if(a==="gst-print")printBlock(out.querySelector(".gst-proof"));
  else if(a==="gst-sheet")saveFile(workbook(out.sheets),ref(out.current.serial,out.current.kind)+".xlsx");
  return false;
+}
+
+export function matchPane(){
+ return form("check-books",field("month","Invoice month · India time","month",todayIndia().slice(0,7),
+  'required min="2000-01" max="'+todayIndia().slice(0,7)+'"'),"Review payments")+
+  '<div data-books aria-live="polite"></div><div data-history></div><div data-quote aria-live="polite"></div>';
+}
+async function compare(op,args){
+ const {data,error}=await supabase.rpc("invoice_reconciliation",{op,args});
+ if(error)throw Error(error.code==="P0001"?error.message:"Unable to verify the result. Check saved drafts before retrying.");
+ return data;
+}
+function paintBooks(el,state){
+ const {month,rows,unallocated,more}=el.report;
+ const sum=key=>rows.reduce((acc,r)=>acc+r[key],0);
+ const issues=rows.filter(r=>r.issues.length).length;
+ const title=month+(more?" · Partial report":"")+" · "+rows.length+" invoices";
+ const heads=["Invoice","Issued","Method","Status","Due ₹","Credit used ₹","Verified ₹","Sale refunds ₹","Donation refunds ₹","Net ₹","Delivery receipts","Check"];
+ const detail=rows.map(r=>[r.serial,r.day,labelMethod(r.method),r.phase,r.cost/100,r.credit/100,r.received/100,r.sales_refund/100,r.donation_refund/100,r.net/100,
+  r.receipts+" / "+r.visits,r.issues.join(", ")||"—"]);
+ const orphanTitle="Verified during this month without an invoice";
+ el.sheets=[["Payments",[[title],["By invoice month, as of review. Amounts in INR."],heads,...detail]],
+ ["Unallocated",[[month,orphanTitle],["Count","Amount INR"],[unallocated.count,unallocated.amount/100]]]];
+ const eligible=rows.filter(x=>x.snapshot).map(r=>[r.serial,"#"+r.serial+" · "+r.day+" · "+rs(r.cost)]);
+ const links=rows.map(r=>`<li><a target="_blank" rel="noopener" href="invoice.html?invoice=${encodeURIComponent(r.order)}">Invoice #${esc(r.serial)}</a> · ${esc(r.issues.join(", ")||r.phase)}</li>`).join("");
+ el.innerHTML=`<h3>${esc(title)}</h3>
+ <p>Current balances for invoices issued in this month, including later payments and refunds. Delivery receipts are counted separately.</p>
+ ${more?'<p class="svc-note">Totals and Excel include loaded rows only. Load the remaining invoices before closing the month.</p>':""}
+ ${metrics([["Verified",rs(sum("received"))],["Refunds",rs(sum("sales_refund")+sum("donation_refund"))],["Net",rs(sum("net"))],
+ ["Cash awaiting handover",rs(rows.filter(r=>r.phase==="Cash handover pending").reduce((n,r)=>n+r.cost,0))],["Invoices to check",issues]])}
+ <p>${orphanTitle} · ${esc(unallocated.count)} · ${esc(rs(unallocated.amount))}. Excluded from totals.</p>
+ ${rows.length?table(heads,detail)+'<details><summary>Review original invoices</summary><ul>'+links+'</ul></details>':'<p>No invoices issued in this month.</p>'}
+ <div class="svc-actions">${more?btn("Load older invoices","more-books"):""}${btn("Download Excel","match-export")}</div>
+ ${state.rules.tax.on&&eligible.length?'<h3>Compare GST using original invoice prices</h3><p>Uses your current classifications and the saved prices, fees and discounts. This creates a private practice draft only.</p>'+
+ form("gst-from-invoice",choose("serial","Source invoice",eligible)+number("place","Supply state code",state.rules.tax.data.state),"Save comparison draft"):""}`;
+}
+export async function matchAction(act,d,state,$,formEl){
+ const el=$("[data-books]"),quote=$("[data-quote]");
+ if(act==="check-books"||act==="more-books"){
+  const prior=act==="more-books"?el.report:null;
+  const month=prior?.month||d.month;
+  const result=await compare("month",prior?{month,before:prior.rows.at(-1).serial}:{month});
+  if(!el.isConnected)return;
+  el.report={month,rows:[...(prior?.rows||[]),...result.invoices],unallocated:result.unallocated,more:result.invoices.length===25};
+  quote.replaceChildren();paintBooks(el,state);return;
+ }
+ if(act==="match-export")return saveFile(workbook(el.sheets),"Payments-"+el.report.month+(el.report.more?"-partial":"")+".xlsx");
+ if(act==="gst-from-invoice"){
+  const args={serial:Number(d.serial),place:d.place};
+  const key=JSON.stringify(args);
+  if(formEl.pending?.key!==key)formEl.pending={key,request_id:crypto.randomUUID()};
+  const doc=await compare("draft",{...args,request_id:formEl.pending.request_id});
+  if(quote.isConnected)view(doc,quote);
+  return;
+ }
+ if(["return","cancel","original","gst-sheet","gst-print"].includes(act))await taxAction(act,d,state,null,$,formEl);
 }

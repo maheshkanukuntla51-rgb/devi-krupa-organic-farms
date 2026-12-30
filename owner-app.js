@@ -1,4 +1,4 @@
-import {openHomeEditor} from "./owner-home.js?v=20261230d";
+import {openHomeEditor} from "./owner-home.js?v=20261230g";
 import {initFarm,startFarm,refreshFarm} from "./owner-farm.js?v=20261229h";
 import {initPurchases,refreshPurchases} from "./owner-purchases.js?v=20261229h";
 import {initSuppliers,refreshSuppliers} from "./owner-suppliers.js?v=20261229g";
@@ -333,7 +333,8 @@ function formLogo(s){
   const label=document.createElement("span");label.textContent="Current logo on your website";
   box.append(img,label);
  }else{
-  box.textContent="🌱  Default Devi Krupa farm logo";
+  const img=new Image(90,90);img.src="./assets/install/icon-192.png";img.alt="Original Devi Krupa logo";
+  box.append(img,document.createTextNode("Original Devi Krupa farm logo"));
  }
  S("logoFile").value="";
  S("resetLogo").disabled=!ownedLogoPath(url);
@@ -371,7 +372,7 @@ async function saveLogo(e){
 async function resetLogo(){
  const old=settings?.logo_url;
  if(!old){message("The default logo is already in use.");return;}
- if(!confirm("Restore the original sprout logo on the website?"))return;
+ if(!confirm("Restore the original farm logo on the website?"))return;
  const btn=S("resetLogo");setBusy(btn,true);
  try{
   const changed=await supabase.from("settings").update({logo_url:null}).eq("id",1).select("id").single();
@@ -863,10 +864,15 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  });
  if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  let services;
- const openServices=(feature)=>{services??=import("./service-owner.js?v=20261230d");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
+ const openServices=(feature)=>{services??=import("./service-owner.js?v=20261230g");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
  const serviceTab=document.querySelector('[data-tab="services"]');
  serviceTab.addEventListener("click",()=>openServices(serviceTab.dataset.focus));
  S("openTaxReview").onclick=()=>{serviceTab.dataset.focus="tax";serviceTab.click();delete serviceTab.dataset.focus;};
+ const showFeature=key=>{serviceTab.dataset.focus=key;serviceTab.click();delete serviceTab.dataset.focus;S("tab-services").scrollIntoView({block:"start"})};
+ S("openAppLogo").onclick=S("fromFarmLogo").onclick=()=>showFeature("branding");
+ S("openReconciliation").onclick=()=>showFeature("reconciliation");
+ if(location.hash==="#reconciliation")showFeature("reconciliation");
+ if(location.hash==="#app-logo")showFeature("branding");
  if(location.hash==="#services")serviceTab.click();
  void startSupport(user.id,true);
  startCare(user.id,true,openCareTicket);
@@ -875,6 +881,10 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  S("reviewFreshness").onclick=()=>document.querySelector('[data-tab="care"]').click();
  if(location.hash==="#care")document.querySelector('[data-tab="care"]').click();
  import("./farm-faq.js?v=20261230d").then(m=>m.ownerFAQ(S("faqDesk"))).catch(()=>{S("faqDesk").querySelector("[role=status]").textContent="Refresh to load the FAQ editor.";});
+ const jumpCard=()=>{document.querySelector('[data-tab="settings"]').click();requestAnimationFrame(()=>S("daily-highlight").scrollIntoView({block:"start"}))};
+ S("openHighlight").onclick=jumpCard;
+ if(location.hash==="#daily-highlight")jumpCard();
+ import("./owner-highlight.js?v=20261230g").then(m=>m.startHighlight()).catch(()=>{S("cardState").textContent="Refresh the page to load the card controls."});
  if(["#whatsapp","#settings","#packaging","#faqDesk","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
  if(["#packaging","#faqDesk"].includes(location.hash)){
   const card=S(location.hash.slice(1));
@@ -935,7 +945,7 @@ async function saveMilkTest(e){
  if(enabled&&(reading===null||date!==todayIndia()))throw new Error("Enter the actual reading and today's date to publish.");
  const result=await supabase.from("settings").update({milk_test_reading:reading,milk_test_date:date,milk_test_enabled:enabled}).eq("id",1).select("id").single();
  if(result.error)throw result.error;
- settings=await readSettings();formMilkTest(settings);message(enabled?"Today's milk test published.":"Milk test saved and hidden.");
+ settings=await readSettings();formMilkTest(settings);message(enabled?"Reading saved. Select Milk Test in the daily card to show today’s result.":"Milk test saved and hidden.");
  }catch(e){message(err(e),"error");}finally{setBusy(b,false);}
 }
 S("milkTestForm").addEventListener("submit",saveMilkTest);

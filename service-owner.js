@@ -1,10 +1,10 @@
 import {esc,todayIndia,money,fetchCatalog,readSettings,supabase} from "./farm-core.js";
-import {api,area,btn,choose,field,num,form,values,table,metrics,names,printBlock,dateField,report,saveFile} from "./service-ui.js";
+import {api,area,btn,choose,field,num,form,values,table,metrics,names,printBlock,dateField,report,saveFile} from "./service-ui.js?v=20261230g";
 import {workbook} from "./workbook.js?v=20261228c";
-import {taxPane,taxAction} from "./service-tax.js?v=20261230b";
-import {studio,studioAction} from "./service-studio.js?v=20261230d";
+import {taxPane,taxAction,matchAction,matchPane} from "./service-tax.js?v=20261230g";
+import {studio,studioAction} from "./service-studio.js?v=20261230g";
 const root=document.getElementById("tab-services"),$=s=>root.querySelector(s);
-const groups={"Business":["daily","compliance","tax","statement","preferences"],"Brand & marketing":["branding","status","qr","labels","survey"],"Customer requests":["season","group","bulk","visit","story"],"People & travel":["attendance","salary","vehicle"]};
+const groups={"Business":["daily","reconciliation","compliance","tax","statement","preferences"],"Brand & marketing":["branding","status","qr","labels","survey"],"Customer requests":["season","group","bulk","visit","story"],"People & travel":["attendance","salary","vehicle"]};
 const docs=["FSSAI","GST","Trade licence","Shops and Establishments","Organic certification","Udyam / MSME","Trademark","Legal Metrology","Weighing verification","Meat and fish permissions","Lab reports","EPF","ESI","Pollution permissions","Other"];
 const offers=["season","group","bulk","visit"],studios=["branding","status","qr","labels"];
 let active="daily",state,loadId=0,busy=false;
@@ -69,10 +69,11 @@ function monthly(f,month,subject){
 }
 function pane(f){
  const r=state.rules[f],d=r.data,logs=state.logs.filter(x=>x.feature===f);
- const start=`<h2>${esc(names[f])}</h2><p>${r.on?"Enabled":"Paused"} · revision ${r.rev}</p>`;
+ const start=f==="branding"?`<h2>Customer app logo</h2><p>${r.on?"Custom logo published":"Original Devi Krupa logo in use"}</p>`:`<h2>${esc(names[f])}</h2><p>${r.on?"Enabled":"Paused"} · revision ${r.rev}</p>`;
  if(f==="tax")return start+taxPane(state);
  if(studios.includes(f))return start+studio(f,state,switches(f,r,""));
  let out=start;
+ if(f==="reconciliation")out+=note("Compare invoices with verified collections, pending cash, delivery receipts and refunds. This review cannot collect or confirm a payment.");
  if(offers.includes(f))out+=note("Each publication starts a new intake and closes the previous one. Resolve pending requests first. Only priced, available packs are eligible.");
  if(f==="preferences")out+=note("Customers can choose doorstep, ring bell or call first. The assigned driver sees the instructions saved when the stop was assigned.");
  if(f==="statement")out+=note("Each signed-in customer can view and print their own monthly purchases, savings, verified payments, credits, refunds and outstanding balance.");
@@ -81,6 +82,7 @@ function pane(f){
  if(offers.includes(f))out+=requests(f,logs);
  if(f==="survey")out+='<h3>Private responses</h3>'+table(["Day","Answers · out of 5","Feedback"],logs.map(x=>[x.day,x.detail.questions.map((q,i)=>q+" · "+x.detail.ratings[i]).join(" / "),x.detail.feedback]));
  if(!r.on)return out;
+ if(f==="reconciliation")out+=matchPane();
  if(f==="daily")out+=form("summary",dateField(),"View day")+'<div data-result></div>';
  if(f==="compliance")out+=compliance(logs);
  if(["attendance","salary","vehicle"].includes(f))out+=staff(f,logs);
@@ -92,7 +94,7 @@ async function summary(day){
 function showStatus(msg){const s=$('[role=status]');if(s){s.textContent=msg;if(msg)s.scrollIntoView({block:"nearest"})}}
 function render(msg=""){
  const f=active;
- root.innerHTML=`<div class="svc-grid"><nav class="svc-nav" aria-label="Farm services">${Object.entries(groups).map(([label,items])=>'<b>'+label+'</b>'+items.map(k=>`<button type="button" data-action="select" data-feature="${k}" aria-pressed="${f===k}">${esc(names[k])}<small>${state.rules[k].on?'On':'Off'}</small></button>`).join("")).join("")}</nav>
+ root.innerHTML=`<div class="svc-grid"><nav class="svc-nav" aria-label="Farm services">${Object.entries(groups).map(([label,items])=>'<b>'+label+'</b>'+items.map(k=>`<button type="button" data-action="select" data-feature="${k}" aria-pressed="${f===k}">${esc(names[k])}<small>${k==="branding"?(state.rules[k].on?"Custom":"Original"):(state.rules[k].on?'On':'Off')}</small></button>`).join("")).join("")}</nav>
  <section class="card"><div role="status"></div>${pane(f)}<div class="svc-actions">${btn("Refresh","refresh")}</div><small>India time · Latest 600 register entries. Export and reconcile before closing a period.</small></section></div>`;
  const nav=$(".svc-nav");if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=$('[aria-pressed=true]').offsetLeft-nav.offsetLeft;
  showStatus(msg);
@@ -122,6 +124,8 @@ async function action(act,d,b,formEl){
  }else if(act==="record"){
   if(f==="salary")d.day=d.month+"-01";
   await api("record",{feature:f,data:d});
+ }else if(f==="reconciliation"){
+  await matchAction(act,d,state,$,formEl);return;
  }else if(f==="tax"){
   if(!await taxAction(act,d,state,save,$,formEl))return;
  }else if(studios.includes(f)){
@@ -149,6 +153,7 @@ export async function openServices(f=active,msg=""){
   state={...s,packs,products,settings,harvest:harvest.data};
   root.onsubmit=e=>{e.preventDefault();interact(e.target.dataset.do,e.submitter||e.target.querySelector("button"),e.target)};
   root.onclick=e=>{const b=e.target.closest("button[data-action]");if(b)interact(b.dataset.action,b,b.dataset.form?$("#"+b.dataset.form):null)};
+  root.onchange=e=>{if(e.target.name==="icon"){const out=$("[data-output]");out.replaceChildren();delete out.icons}};
   render(msg);
  }catch(e){if(id===loadId)root.textContent=e.message}
 }

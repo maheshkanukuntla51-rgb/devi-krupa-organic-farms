@@ -15,14 +15,26 @@ stub=r"""
 export const createClient=()=>{
  const role=location.pathname.endsWith('owner.html')?'owner':'customer',user={id:role,email:role+"@example.test"};
  const settings={id:1,ordering_open:false,delivery_slots:[],delivery_slot_minutes:60,registration_open:true};
- const rules=Object.fromEntries("daily statement preferences compliance tax branding status qr labels survey season bulk group story visit attendance salary vehicle".split(" ").map(x=>[x,{on:x!=="branding",rev:1,data:{}}]));
- return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
+ const rules=Object.fromEntries("daily reconciliation statement preferences compliance tax branding status qr labels survey season bulk group story visit attendance salary vehicle".split(" ").map(x=>[x,{on:x!=="branding",rev:1,data:{}}]));
+ return {storage:{from(){return {
+  async upload(path,file){(window.uploads??=[]).push([path,file.type]);return {error:null}},
+  getPublicUrl(path){return {data:{publicUrl:"/assets/install/icon-192.png?"+path}}}
+ }}},auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
   const data=({settings:[settings],user_roles:[{user_id:user.id,role}],variants:[{id:"v1",product_id:"p",price:60,size:"250 g"}],products:[{id:"p",category_id:11,name_en:"Gongura Pachadi",active:true}]})[table]||[];
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(name,a){
+  if(name==="invoice_reconciliation"){
+   const bill={serial:27,order:"fake-id",day:"2026-12-15",method:"cash",phase:"Cash handover pending",credit:0,cost:12500,received:0,net:0,sales_refund:0,donation_refund:0,snapshot:true,receipts:1,visits:1,issues:["Cash record mismatch"]};
+   if(a.op==="month"){
+    const rows=a.args.month==="2026-11"?[]:a.args.before?[{...bill,serial:2}]:Array.from({length:25},(_,i)=>({...bill,serial:27-i}));
+    return {data:{invoices:rows,unallocated:{count:1,amount:12400}}};
+   }
+   window.compareInput=a.args;
+   return {data:{serial:12,kind:"invoice",created:"2026-12-30T00:01:00Z",snapshot:{source_serial:a.args.serial,original_due:12500,method:"cash",place:"36",state:"36",visits:1,lines:[],total:12500,due:12500,credit:0,gst:0}}};
+  }
   if(name==="gst_documents"){
    const act=a.action;
    const doc={serial:1,kind:'invoice',created:'2026-12-30T00:01:00Z',snapshot:{method:'manual_upi',place:'36',state:'36',visits:1,lines:[{line:1,units:2,unit:6000,item:'Gongura Pachadi',hsn:'0000',rate:5,base:12000,cgst:300,sgst:300,igst:0,amount:12600,discount:0}],total:12600,due:12600,credit:0,gst:600}};
@@ -36,6 +48,9 @@ export const createClient=()=>{
    if(a.action==="desk")return {data:{rules,logs:[{feature:'hsn',detail:{product:'p',hsn:'0000',mode:'exclusive',rate:5}}],documents:[],staff:[],vehicles:[],tax:[]}};
    if(a.action==="account")return {data:{features:{statement:{},preferences:{},survey:{questions:["Quality?"],rev:1}},requests:[]}};
    if(a.action==="summary")return {data:{verified:127.5,pending:3,rows:[]}};
+   if(a.action==="configure"){
+    const {feature,enabled,data}=a.payload;rules[feature]={on:enabled,data,rev:rules[feature].rev+1};
+   }
    window.last=a;return {data:true};
   }
   if(name==="farm_public")return {data:{}};
@@ -59,8 +74,8 @@ with sync_playwright() as pw:
  def fits():assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),p.url
  go('owner.html#services')
  has('#tab-services','127.5')
- assert q('.svc-nav button').count()==18
- for f in ['daily','compliance','statement','preferences','tax','branding','status','qr','labels','survey','season','group','bulk','visit','story','attendance','salary','vehicle']:
+ assert q('.svc-nav button').count()==19
+ for f in ['daily','reconciliation','compliance','statement','preferences','tax','branding','status','qr','labels','survey','season','group','bulk','visit','story','attendance','salary','vehicle']:
   click('[data-feature='+f+']')
   assert q('[data-feature='+f+']').get_attribute('aria-pressed')=='true',f
   fits()
@@ -74,9 +89,16 @@ with sync_playwright() as pw:
  click('form[data-do=status] button')
  q('#tab-services canvas').wait_for()
  assert q('#tab-services canvas').evaluate('n=>[n.width,n.height]')==[1080,1920]
- click('[data-feature=branding]')
+ click('[data-tab=settings]');click('#openAppLogo');has('#tab-services','Original Devi Krupa logo in use')
+ fits()
+ go('owner.html?launch=owner#app-logo');has('#tab-services','Original Devi Krupa logo in use')
  q('#tab-services input[type=file]').set_input_files(ROOT/'assets/install/icon-512.png')
  click('[data-do=icon] button');q('[data-action=upload]').wait_for()
+ click('[data-action=upload]');has('#tab-services','Custom logo published')
+ assert p.evaluate("uploads.length===3 && uploads.every(x=>x[1]==='image/png') && last.payload.feature==='branding'")
+ click('#tab-services [data-action=disable]');has('#tab-services','Original Devi Krupa logo in use')
+ assert p.evaluate("last.payload.enabled===false")
+ print('PASS customer icon shortcut, preview, publication of three sizes and restoration')
  p.set_viewport_size({"width":1280,"height":800})
  click('[data-tab=payments]');click('#openTaxReview');has('#tab-services','Collection locked');fits()
  p.set_viewport_size({"width":360,"height":780})
@@ -109,6 +131,27 @@ with sync_playwright() as pw:
   assert b'Recorded refunds' in file.read('xl/workbook.xml')
  p.set_viewport_size({"width":1280,"height":800})
  print('PASS practice invoice, Excel lines, credit, history, cancellation and separate ledger')
+ click('[data-tab=payments]');click('#openReconciliation');has('#tab-services','Review payments')
+ p.set_viewport_size({"width":360,"height":780})
+ q('[data-do=check-books] input').fill('2026-11')
+ click('[data-do=check-books] button');has('[data-books]','No invoices issued')
+ q('[data-do=check-books] input').fill('2026-12')
+ click('[data-do=check-books] button');has('[data-books]','Partial report')
+ has('[data-books]','Cash record mismatch');fits()
+ click('[data-action=more-books]');has('[data-books]','26 invoices');fits()
+ assert not q('[data-action=more-books]').count()
+ assert q('[data-books] a').first.get_attribute('href')=='invoice.html?invoice=fake-id'
+ with p.expect_download() as download:click('[data-action=match-export]')
+ with zipfile.ZipFile(download.value.path()) as file:
+  assert b'Cash record mismatch' in file.read('xl/worksheets/sheet1.xml')
+  assert b'Unallocated' in file.read('xl/workbook.xml')
+ q('[data-do=gst-from-invoice] select').select_option('27')
+ q('[data-do=gst-from-invoice] input').fill('36')
+ click('[data-do=gst-from-invoice] button');has('.gst-proof','Based on invoice #27');fits()
+ assert p.evaluate("compareInput.place==='36' && compareInput.serial===27 && !!compareInput.request_id")
+ click('#tab-services [data-action=disable]');has('#tab-services','Enable Payment reconciliation')
+ assert not q('[data-books]').count()
+ print('PASS reconciliation paging, invoice links, original bill comparison, pausing and Excel')
  go('account.html')
  click('#myServices details summary')
  click('#myServices [data-do=statement] button')

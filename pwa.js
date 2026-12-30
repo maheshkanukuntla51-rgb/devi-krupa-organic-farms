@@ -26,6 +26,15 @@ if((isPortal||shop)&&!installed()){
  <button type="button" hidden>Install now</button>
  ${steps.sort((a,b)=>Number(b[0]===os)-Number(a[0]===os)).map(([key,label,text])=>`<details ${key===os?"open":""}><summary>${label}</summary><p>${text}</p></details>`).join("")}
  <small>Internet access is required for current data. If installation is unavailable, bookmark this page.</small></details>`;
+ if(!isPortal){
+  const logo=new Image(38,38);
+  logo.alt="Devi Krupa app icon";logo.id="customerInstallIcon";
+  logo.style.cssText="margin-right:10px;border-radius:9px;object-fit:contain";
+  logo.onerror=()=>{logo.onerror=null;logo.src="./assets/install/icon-192.png"};
+  logo.src=document.querySelector("link[rel=apple-touch-icon]")?.href||"./assets/install/icon-192.png";
+  const heading=guide.querySelector("summary"),label=document.createElement("span");
+  label.textContent=title;label.style.marginRight="auto";heading.replaceChildren(logo,label);
+ }
  installButton=guide.querySelector("button");
  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;installButton.hidden=false;});
  window.addEventListener("appinstalled",()=>{promptEvent=null;guide.hidden=true;});

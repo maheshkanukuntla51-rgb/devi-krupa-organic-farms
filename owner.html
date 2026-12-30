@@ -504,6 +504,12 @@
  </div>
 </div>
 <div id="tab-settings" class="tabpanel hide">
+<section class="card" data-no-translate>
+ <h2>App logo &amp; homepage</h2>
+ <p class="muted">Change the customer’s Home Screen icon or the small card beside the farm video.</p>
+ <div class="actions"><button class="button" type="button" id="openAppLogo">Customer app logo</button>
+ <button class="button secondary" type="button" id="openHighlight">Milk test &amp; daily image</button></div>
+</section>
 <section class="card" id="extraMilkSettings">
  <h2>Emergency extra milk</h2>
  <p>Let customers request a single delivery of Cow Milk or Buffalo Milk for today or tomorrow. These requests use catalogue stock, normal charges and delivery windows. Review them in Orders before the slot starts.</p>
@@ -542,7 +548,27 @@
   </fieldset>
  </form>
  <p id="chatStatus" role="status" class="muted">Checking WhatsApp settings…</p>
-</div><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Show today’s result to customers</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Homepage offer message (text only)<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
+</div><section class="card" id="daily-highlight" data-no-translate>
+ <h2>Milk test &amp; daily image</h2>
+ <p class="muted">Only the small card beside the farm video changes. The cover, video and saved milk result stay in place.</p>
+ <p id="cardState" class="notice" role="status">Loading current card…</p>
+ <form id="highlightForm" class="form">
+ <fieldset id="highlightFields" disabled style="border:0;padding:0;min-width:0;margin:0">
+ <label class="field">Show on homepage<select id="cardMode"><option value="milk">Milk Test</option><option value="quote">Daily Quote Image</option><option value="image">Other Image</option><option value="hidden">Hidden</option></select></label>
+ <div id="cardMedia" hidden>
+  <p>Choose a JPG, PNG or WebP up to 5 MB. Square pictures with large text work best on phones. Use only verified claims.</p>
+  <label class="field">Upload or replace image<input id="cardFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+  <img id="cardPreview" hidden width="200" height="180" alt="Card preview" style="max-width:100%;object-fit:contain;background:#143e2d;border-radius:12px;margin:12px auto">
+  <label class="field">Image description for screen readers<input id="cardAlt" maxlength="160" placeholder="Include the words in the quote"></label>
+  <div class="form cols"><label class="field">English caption (optional)<input id="cardEn" maxlength="80"></label><label class="field">Telugu caption (optional)<input id="cardTe" lang="te" maxlength="80"></label></div>
+  <button type="button" id="removeCard" class="button secondary">Remove saved image</button>
+ </div>
+ <div class="actions" style="margin-top:12px"><button class="button" type="submit" id="publishCard">Save display</button>
+ <button type="button" id="hideCard" class="button secondary">Hide card</button>
+ <button type="button" id="restoreCard" class="button secondary">Restore milk test</button></div>
+ </fieldset></form>
+ <button class="button secondary" id="reloadCard" type="button">Reload saved card</button>
+ </section><div class="card"><h2>Today’s Milk Test</h2><p class="muted">Enter the actual lactometer scale reading, not a purity percentage. Only today’s published result appears on the homepage.</p><form class="form cols" id="milkTestForm"><label class="field">Lactometer reading (°L)<input id="milkReading" type="number" min="0.01" max="100" step="0.01"></label><label class="field">Test date<input id="milkDate" type="date"></label><label class="field wide"><span><input id="milkEnabled" type="checkbox"> Publish today’s result when Milk Test is selected</span></label><button class="button" type="submit">Save milk test</button></form></div><div class="card"><h2>Business settings</h2><p class="notice">Use Launch to open or pause new orders. These settings are saved separately.</p><form class="form cols" id="settingsForm"><label class="field wide">Business headline<input id="tagline" required></label><label class="field">Business contact number<input id="phone"></label><label class="field">Business email<input id="businessEmail" type="email"></label><label class="field">Registration target<input id="target" type="number" min="1" max="10000" required></label><label class="field wide">Homepage offer message (text only)<input id="offerText" maxlength="500"></label><p class="notice wide">Use Delivery rules for fees and times. Discounts apply only to products. The paid trial has no product discount.</p>
 <label class="field">30-day product discount (%)<input id="monthDiscount" type="number" step=".01" min="0" max="99.99" required></label>
 <label class="field">90-day product discount (%)<input id="quarterDiscount" type="number" step=".01" min="0" max="99.99" required></label><label class="field">Annual plan reference price (₹, optional)<input id="yearPrice" type="number" step=".01" min="0"></label><label class="field wide"><input id="registrationOpen" type="checkbox"> Allow pre-launch registrations</label><label class="field wide"><input id="reconfirmationOpen" type="checkbox"> Invite registered customers to reconfirm interest in My Account while registration is open. No SMS or WhatsApp messages are sent.</label><button type="submit" class="button wide">Save website settings</button></form></div>
 <details class="card" id="faqDesk" data-no-translate><summary>Customer FAQs</summary><p role="status"></p><fieldset class="faq-body"></fieldset></details>
@@ -556,7 +582,7 @@
 <p class="muted sm" id="productLogoStatus" role="status"></p>
 </div>
 <div class="card">
-<h2>Farm Logo</h2>
+<h2>Farm Logo</h2><p>This setting changes the website header. For the Home Screen icon, choose <button type="button" id="fromFarmLogo" class="button secondary">Customer app logo</button></p>
 <p class="muted">Upload or replace the Devi Krupa logo. The new logo appears on the customer homepage, account pages, and your dashboards. PNG with a transparent background is recommended.</p>
 <div id="logoPreview" style="display:flex;align-items:center;gap:16px;min-height:86px;padding:16px;border:1px dashed #cad7c8;border-radius:12px;background:#f7faf4;margin:13px 0" aria-live="polite">🌱 Default farm logo</div>
 <form id="logoForm" class="form">
@@ -576,7 +602,8 @@
 <div class="actions wide"><button type="submit" class="button" id="saveDailyVideo">Save / Publish daily video</button><button type="button" class="button secondary" id="removeDailyVideo">Remove current video</button></div>
 </form>
 <p id="dailyVideoPreview" class="muted" aria-live="polite">No video published yet.</p>
-</div></div><div id="tab-payments" class="tabpanel hide"><div class="card"><h3>GST collection is off</h3><p>Review registration, HSN and fees before launch. Simulations leave invoices unchanged.</p><button type="button" class="button secondary" id="openTaxReview">GST settings and reports</button></div><div class="card">
+</div></div><div id="tab-payments" class="tabpanel hide"><div class="card"><h3>GST collection is off</h3><p>Review registration, HSN and fees before launch. Simulations leave invoices unchanged.</p><button type="button" class="button secondary" id="openTaxReview">GST settings and reports</button>
+<button class="button secondary" type="button" id="openReconciliation">Payment reconciliation</button></div><div class="card">
 <h2>Direct Payment Settings</h2><p class="notice">You can set up UPI, bank transfer or both before launch. Enter your payee name, tick the methods you want to offer and save below. Saving does not open checkout. Customers receive payment details only after you approve their order.</p>
 <p class="muted">Use your business receiving account or a bank-approved merchant UPI QR. Never enter a PIN, OTP, banking password, card number or secret.</p>
 <div class="card" id="collectionReview">
@@ -703,4 +730,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261230f"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261230g"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

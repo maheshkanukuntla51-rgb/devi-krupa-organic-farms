@@ -1,4 +1,4 @@
-import {readSettings,todayIndia} from "./farm-core.js";
+import {readSettings,todayIndia,supabase} from "./farm-core.js";
 
 const section=document.querySelector("#dailyVideoSection");
 const container=document.querySelector("#dailyVideoPlayer");
@@ -48,27 +48,47 @@ function buildPlayer(source,label){
  video.setAttribute("aria-label",label);
  return video;
 }
+async function dailyCard(s){
+ const card=document.querySelector("#milkTestCard");
+ if(!card)return;
+ const {data:d,error}=await supabase.rpc("daily_highlight");
+ // Fail closed. A missing image or lost connection must never reveal a hidden reading.
+ if(error||!d||d.mode==="hidden")return;
+ if(d.mode==="quote"||d.mode==="image"){
+  if(!String(d.src||"").startsWith("data:image/jpeg;base64,")||!d.alt)return;
+  const box=document.createElement("div"),pic=new Image(),caption=document.createElement("span");
+  pic.alt=d.alt;pic.src=d.src;await pic.decode();
+  box.className="daily-art";box.setAttribute("data-no-translate","");
+  const render=()=>{
+   const te=document.documentElement.lang==="te"||window.farmLanguage?.current==="te";
+   caption.textContent=(te?d.te:d.en)||d.en||d.te||"";
+   caption.lang=(te&&d.te)||!d.en?"te":"en";
+  };
+  render();window.addEventListener("farm:language",render);
+  box.append(pic,caption);card.replaceChildren(box);card.dataset.slot=d.mode;card.hidden=false;
+  return;
+ }
+ if(d.mode!=="milk")return;
+ const reading=Number(s.milk_test_reading);
+ const published=s.milk_test_enabled&&s.milk_test_date===todayIndia()&&Number.isFinite(reading)&&reading>0&&reading<=100;
+ card.hidden=false;
+ if(published){
+  document.querySelector("#milkTestReading").textContent=reading.toLocaleString("en-IN",{maximumFractionDigits:2})+" °L";
+  const showDate=()=>{
+   const farm=window.farmLanguage;
+   document.querySelector("#milkTestDate").textContent=farm?.current==="te"?"పరీక్ష తేదీ · "+farm.date(s.milk_test_date):"Test date: "+s.milk_test_date;
+  };
+  showDate();window.addEventListener("farm:language",showDate);
+ }else{
+  document.querySelector("#milkTestReading").textContent="Not published yet";
+  document.querySelector("#milkTestDate").textContent="";
+ }
+}
 async function load(){
  if(!section||!container)return;
  try{
   const s=await readSettings();
-  const card=document.querySelector("#milkTestCard");
-  if(card){
-   const reading=Number(s.milk_test_reading);
-   const published=s.milk_test_enabled&&s.milk_test_date===todayIndia()&&Number.isFinite(reading)&&reading>0&&reading<=100;
-   card.hidden=false;
-   if(published){
-    document.querySelector("#milkTestReading").textContent=reading.toLocaleString("en-IN",{maximumFractionDigits:2})+" °L";
-    const showDate=()=>{
-     const farm=window.farmLanguage;
-     document.querySelector("#milkTestDate").textContent=farm?.current==="te"?"పరీక్ష తేదీ · "+farm.date(s.milk_test_date):"Test date: "+s.milk_test_date;
-    };
-    showDate();window.addEventListener("farm:language",showDate);
-   }else{
-    document.querySelector("#milkTestReading").textContent="Not published yet";
-    document.querySelector("#milkTestDate").textContent="";
-   }
-  }
+  dailyCard(s).catch(()=>{});
   const source=videoSource(s.daily_video_url);
   if(!s.daily_video_enabled||!source){
    if(updated)updated.textContent="Coming soon";

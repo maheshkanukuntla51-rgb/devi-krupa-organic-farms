@@ -20,7 +20,7 @@ for(const icon of ownerManifest.icons){
  assert(!manifest.icons.some(x=>x.src===icon.src));
 }
 for(const page of ["index","account","checkout","payment","invoice","register","area"]){
- assert.match(read(page+".html"),/rel="manifest" href="\.\/manifest\.webmanifest"/);
+ assert.match(read(page+".html"),/rel="manifest" href="\.\/farm-app\.webmanifest"/);
  assert.match(read(page+".html"),/src="\.\/pwa.js(?:\?v=\w+)?"/);
 }
 (async()=>{

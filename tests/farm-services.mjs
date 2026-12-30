@@ -178,4 +178,5 @@ assert.equal((await review()).unresolved,1);
 console.log('PASS owner-only launch checks, GST decision, stale review, wrong evidence, expiry, archive and safe pause');
 
 
+await (await import("./fixtures/reconciliation.mjs")).reconciliation({dir,call,setup,record,docs});
 await db.close();console.log('PASS private services, disabled defaults, privacy, dispatch, statements, day book, GST preview, offers, visits, staff and vehicles');

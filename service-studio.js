@@ -27,9 +27,15 @@ function labelForm(state,d){
 }
 export function studio(f,state,toggle){
  const logs=state.logs.filter(x=>x.feature===f),r=state.rules[f],d=logs[0]?.detail||{};
- if(f==="branding")return `<p>Customer app only. The original farm logo is built in. Staff apps keep their own icons and start pages. Installed icons may need a reinstall.</p>
- <img width="110" alt="Current app logo" src="${esc(r.on?supabase.storage.from("product-images").getPublicUrl("branding/"+r.data.path+"-192.png").data.publicUrl:logo)}">
- ${form("icon",field("icon","Square PNG, JPG or WebP · 512–4096 px, up to 4 MB","file","","required accept='image/png,image/jpeg,image/webp'"),"Preview replacement")}
+ if(f==="branding")return `<p>This icon is used when customers add the shop to their Home Screen. Owner Desk and Delivery Desk keep their separate icons and start pages.</p>
+ <img width="110" height="110" style="border-radius:22%;object-fit:contain" alt="Current app logo" src="${esc(r.on?supabase.storage.from("product-images").getPublicUrl("branding/"+r.data.path+"-192.png").data.publicUrl:logo)}">
+ <p><a href="./" target="_blank" rel="noopener">Open customer website</a></p>
+ <details><summary>Home Screen still shows an old logo?</summary>
+ <p>Wait a minute after publishing and reopen the customer website. On iPhone, remove the old customer shortcut, open the website in Safari, tap Share, then Add to Home Screen. Check the preview before adding. Keep the separate Owner Desk shortcut.</p>
+ <p>On Android or a computer, reopen the installed app while online. If the old icon persists, reinstall it from the shop in Chrome or Edge. Keep site data when prompted.</p></details>
+ <h3>Choose a replacement</h3>
+ ${state.settings.logo_url?btn("Preview website logo","header-icon"):""}
+ ${form("icon",field("icon","PNG, JPG or WebP · 512–4096 px on the longest side, up to 4 MB","file","","required accept='image/png,image/jpeg,image/webp'"),"Preview replacement")}
  <div data-output></div>${r.on?btn("Restore original logo","disable"):""}`;
  if(!r.on)return toggle;
  if(f==="qr")return toggle+`<p>${location.origin===permanent?"Verify the final registration page on a second device before printing.":"TEST ONLY · Do not print this address on permanent packaging or pamphlets."}</p>
@@ -96,18 +102,29 @@ function proof(d,state){
 }
 export async function studioAction(f,a,d,state,save,$,formEl){
  const out=$("[data-output]");
- if(a==="icon"){
-  const file=d.icon;
+ if(a==="icon"||a==="header-icon"){
+  out.replaceChildren();delete out.icons;
+  let file=d.icon;
+  if(a==="header-icon"){
+   const url=state.settings.logo_url;
+   if(!/^https:\/\/vtvephfhepofkqvvsjwz\.supabase\.co\/storage\/v1\/object\/public\/product-images\/branding\/[\da-f-]+\.(?:png|jpg|jpeg|webp)$/i.test(url))throw Error("Choose the original logo file below.");
+   const res=await fetch(url,{credentials:"omit",redirect:"error"});
+   if(!res.ok)throw Error("Could not read the website logo. Choose a file instead.");
+   file=await res.blob();
+  }
   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>4194304)throw Error("Choose a PNG, JPEG or WebP up to 4 MB.");
   const pic=await createImageBitmap(file);
-  if(pic.width!==pic.height||pic.width<512||pic.width>4096)throw Error("Choose a square image between 512 and 4096 pixels.");
+  const edge=Math.max(pic.width,pic.height);
+  if(edge<512||edge>4096||Math.min(pic.width,pic.height)<128){pic.close();throw Error("Choose a logo 512–4096 px on its longest side and at least 128 px on the shorter side.")}
   const icons={};
   for(const [key,size,pad] of [["192",192,0],["512",512,0],["mask",512,64]]){
    const c=canvas(size),g=c.getContext("2d");g.fillStyle="white";g.fillRect(0,0,size,size);
-   g.drawImage(pic,pad,pad,size-2*pad,size-2*pad);icons[key]=c;
+   const scale=(size-2*pad)/edge,w=pic.width*scale,h=pic.height*scale;
+   g.drawImage(pic,(size-w)/2,(size-h)/2,w,h);icons[key]=c;
   }
   pic.close();out.replaceChildren(icons["192"]);out.icons=icons;out.insertAdjacentHTML("beforeend",btn("Publish app logo","upload"));
  }else if(a==="upload"){
+  if(!out.icons)throw Error("Preview the new logo before publishing.");
   const path=crypto.randomUUID();
   for(const [key,c] of Object.entries(out.icons)){
    const {error}=await supabase.storage.from("product-images").upload("branding/"+path+"-"+key+".png",await blob(c),{contentType:"image/png",upsert:false});

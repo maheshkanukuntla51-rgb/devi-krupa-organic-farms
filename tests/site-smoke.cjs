@@ -6,8 +6,12 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(root,p),'utf8');
+// Two customer install URLs are generated at build time. Check the actual static fallbacks.
+const output=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'farm-smoke-'));
+process.on('exit',()=>fs.rmSync(output,{recursive:true,force:true}));
+require('../scripts/build-store.cjs').build({},output);
 const pages = ['invoice.html','index.html','area.html','account.html','register.html','owner.html','delivery.html','checkout.html','payment.html'];
-const modules = ['service-ui.js','service-owner.js','service-account.js','service-studio.js','service-tax.js','farm-brand.js','health-client.js','owner-ops.js','product-margin.js','care.js','care-policy.js','team-desk.js','route-plan.js','customer-eta.js','owner-home.js','shop-layout.js','groceries.js','owner-farm.js','farm-planning.js','batch.js','owner-purchases.js','owner-suppliers.js','extra-milk.js','bottles.js','owner-bottles.js','family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
+const modules = ['owner-highlight.js','service-ui.js','service-owner.js','service-account.js','service-studio.js','service-tax.js','farm-brand.js','health-client.js','owner-ops.js','product-margin.js','care.js','care-policy.js','team-desk.js','route-plan.js','customer-eta.js','owner-home.js','shop-layout.js','groceries.js','owner-farm.js','farm-planning.js','batch.js','owner-purchases.js','owner-suppliers.js','extra-milk.js','bottles.js','owner-bottles.js','family.js','owner-family.js','whatsapp.js','language.js','telugu.js','billing.js','bill-history.js','invoice-app.js','accounting.js','owner-books.js','workbook.js','support.js','customer-inbox.js','dispatch.js','owner-dispatch.js','delivery-photo.js','area-map.js','area-app.js','area-desk.js','farm-core.js','pwa.js','staff-access.js','farm-art.js','farm-menu.js','reference-photos.js','hd-photos.js','logo-live.js','catalog-live.js','combo-shop.js','owner-combos.js','owner-reviews.js','customer-reviews.js','product-reviews.js','daily-video.js','owner-app.js','owner-charges.js','owner-documents.js','document-rules.js','fssai-public.js','owner-controls.js','owner-rewards.js','owner-advanced-rewards.js','customer-rewards.js','occasion-gifts.js','offer-display.js','reward-wheel.js','owner-delivery.js','owner-staff.js','delivery-app.js','village-photos.js','owner-payments.js','checkout-app.js','payment-app.js','store-host.js','owner-launch.js','plan-billing.js'];
 let assertions = 0;
 function test(name, fn) {
   try { fn(); assertions++; console.log('PASS',name); }
@@ -60,7 +64,7 @@ for(const p of pages){
       if(/^(?:https?:|mailto:|tel:|#|data:|javascript:)/i.test(raw))continue;
       const target=raw.split(/[?#]/)[0];
       if(target && !target.startsWith('/')){
-        const destination=path.join(root,target);
+        const destination=path.join(["./farm-app.webmanifest","./apple-touch-icon.png"].includes(target)?output:root,target);
         if(!fs.existsSync(destination)){
           assert.fail('broken relative resource link: '+raw);
         }
@@ -184,7 +188,7 @@ test('owner can replace or restore the logo without public write access',()=>{
  assert.match(logic,/from\(LOGO_BUCKET\)\.upload\(/);
  assert.match(logic,/from\("settings"\)\.update\(\{logo_url/);
  assert.match(logo,/function validLogo\(/);
- for(const p of pages)assert.match(read(p),/src="\.\/logo-live\.js"/,p+' missing shared logo updater');
+ for(const p of pages)assert.match(read(p),/src="\.\/logo-live\.js(?:\?v=\w+)?"/,p+' missing shared logo updater');
 });
 test('farm menu has 82 products including Live Chicken in 8 categories',()=>{
  const source=read('farm-menu.js');

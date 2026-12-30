@@ -28,7 +28,7 @@ export const createClient=()=>{
    if(k==='home_controls'&&role!=='owner')throw Error('Private data');
    let eq=[],patch=null;
    const result=async()=>{
-    const r=local.includes(k)?await call(k):{data:({profiles:[user],user_roles:[{role,user_id:user.id}],settings:[{id:1,product_logos_enabled:localStorage.logos==="true",ordering_open:false,delivery_slots:[],delivery_slot_minutes:60}]})[k]||[]};
+    const r=local.includes(k)?await call(k):{data:({profiles:[user],user_roles:[{role,user_id:user.id}],settings:[{id:1,milk_test_date:new Date(Date.now()+19800000).toISOString().slice(0,10),milk_test_reading:28.75,milk_test_enabled:true,product_logos_enabled:localStorage.logos==="true",ordering_open:false,delivery_slots:[],delivery_slot_minutes:60}]})[k]||[]};
     if(r.error)return r;
     const data=r.data.filter(x=>eq.every(([key,value])=>x[key]===value));
     if(patch){
@@ -43,7 +43,8 @@ export const createClient=()=>{
    return o;
   },
   async rpc(k,a){
-   if(['customer_faq','owner_faq','shop_layout','save_home','grocery_suggestions','grocery_update'].includes(k))return call(k,a);
+   if(k==="daily_highlight"&&localStorage.badCard)return {data:{mode:"quote",src:localStorage.badCard,alt:"unavailable"}};
+   if(['daily_highlight','owner_highlight','customer_faq','owner_faq','shop_layout','save_home','grocery_suggestions','grocery_update'].includes(k))return call(k,a);
    if(k==='customer_inbox')return {data:{items:[],unread:0,total:0}};
    if(k==='catalogue_stock')return {data:{}};
    return {data:[]};
@@ -96,6 +97,55 @@ with sync_playwright() as pw:
   assert q('#groceries').is_hidden()
   shot('mobile','#shelf-dairy')
   shot('cover','#home')
+  for width in [320,360,390,430,1280]:
+   page.set_viewport_size({'width':width,'height':844})
+   for lang in ['te','en']:
+    page.select_option('#language',lang);wait('.identity .mark img');wait('#customerInstallIcon')
+    fits()
+    assert q('.identity').bounding_box()['x']+q('.identity').evaluate('e=>e.scrollWidth')<=q('#language').bounding_box()['x']+1
+    assert q('#customerInstallIcon').evaluate('x=>x.naturalWidth===192')
+  page.set_viewport_size({'width':390,'height':844})
+  page.evaluate("localStorage.badCard='data:image/jpeg;base64,AAAA'")
+  go('index.html?lang=en&broken-image=1');wait('.menu-shelf');has('#dailyVideoUpdated','Coming soon')
+  assert q('#milkTestCard').is_hidden() and q('#dailyVideoSection').is_visible()
+  page.evaluate("delete localStorage.badCard");visit()
+  def card():
+   role('owner');go('owner.html?launch=owner#daily-highlight');has('#cardState','Current display')
+   assert q('#milkReading').input_value()=='28.75'
+  def publish_image(mode,asset,alt):
+   q('#cardMode').select_option(mode);q('#cardFile').set_input_files(ROOT/asset);wait('#cardPreview')
+   q('#cardAlt').fill(alt);q('#cardEn').fill('Good morning');q('#cardTe').fill('శుభోదయం')
+   click('#publishCard');has('#cardState','Saved.');fits()
+  has('#milkTestReading','28.75');has('#milkTestCard','density')
+  owner();click('[data-home=highlight]');has('#cardState','Current display')
+  q('#cardMode').select_option("quote")
+  q('#cardFile').set_input_files({'name':'invalid.png','mimeType':'image/png','buffer':b'invalid'})
+  has('#cardState','readable')
+  publish_image('quote','assets/install/icon-512.png','Morning message')
+  shot('highlight-editor','#daily-highlight')
+  role('guest');visit('te');has('#milkTestCard','శుభోదయం')
+  assert q('#milkTestCard img').get_attribute('alt')=='Morning message'
+  assert not q('#milkTestReading').count()
+  for width in (360,390,1280):
+   page.set_viewport_size({'width':width,'height':844});fits()
+   cardBox=q('#milkTestCard').bounding_box();pic=q('#milkTestCard img').bounding_box()
+   assert 1<pic['width']<=cardBox['width']<width*.55 and 1<pic['height']<=cardBox['height'],(cardBox,pic)
+   shot('image-'+str(width),'#milkTestCard')
+  page.set_viewport_size({'width':390,'height':844})
+  card();publish_image('quote','assets/install/icon-192.png','Replaced message')
+  publish_image('image','assets/install/icon-512.png','Another picture')
+  role('guest');visit();wait('#milkTestCard img')
+  assert q('#milkTestCard img').get_attribute('alt')=='Another picture'
+  assert 'Replaced message' not in json.dumps(query(['guest','daily_highlight',{}]))
+  card();click('#removeCard');has('#cardState','Image removed')
+  assert query(['guest','daily_highlight',{}])['data']=={'mode':'hidden'}
+  q('#cardMode').select_option('quote');assert q('#cardAlt').input_value()=='Replaced message'
+  click('#publishCard');has('#cardState','Saved.')
+  click('#hideCard');has('#cardState','Hidden. Saved.')
+  role('guest');visit();assert q('#milkTestCard').is_hidden() and q('#dailyVideoSection').is_visible()
+  card();click('#restoreCard');has('#cardState','Milk Test. Saved.')
+  role('customer');visit();has('#milkTestReading','28.75');has('#milkTestCard','density')
+  print("PASS milk test, bilingual photo replacement, hiding, removal, restoring and owner-only editing")
   old=q('[data-photo-product="Cow Milk"]').get_attribute("src")
   role('customer');go('owner.html#homepage');has('#loading','Restricted access');assert not q('#homeEn').count()
   owner();click('[data-tab=settings]');click('#packaging summary');wait('#productLogoExamples img')

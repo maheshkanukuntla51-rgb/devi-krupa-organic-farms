@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261230i"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261230j"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -318,6 +318,27 @@
     <button id="packPrev" class="button secondary" type="button">Previous</button>
     <span id="packPosition"></span>
     <button id="packNext" class="button secondary" type="button">Next</button>
+   </div>
+  </details>
+  <details id="openingStock" data-no-translate>
+   <summary>Count opening stock</summary>
+   <p>Enter the number of unsold packs you have for each size. Leave a box blank to keep the saved quantity. Enter 0 for none.</p>
+   <p class="sm muted">Only priced, enabled sizes on products still marked out of stock are shown. Packs with active reservations are excluded. Saving counts keeps products off sale. You can change availability separately after checking prices.</p>
+   <div class="actions"><button class="button secondary" id="countReload" type="button">Reload counts</button>
+    <button type="button" class="button secondary" data-setup="products">Edit prices</button></div>
+   <p role="status" id="countStatus" tabindex="-1"></p>
+   <fieldset id="countFields" hidden>
+    <legend>Available packs</legend>
+    <div id="countRows"></div>
+    <div class="count-total"><strong id="countSummary" aria-live="polite"></strong>
+     <button type="button" class="button" id="countReview" disabled>Review counts</button></div>
+   </fieldset>
+   <div id="countPreview" hidden>
+    <h3>Check the changes</h3>
+    <ul id="countDiff"></ul>
+    <p>Only these quantities will change. Prices, product visibility and ordering stay as they are.</p>
+    <div class="actions"><button type="button" class="button secondary" id="countBack">Edit counts</button>
+     <button type="button" class="button" id="countSave" disabled>Save counts</button></div>
    </div>
   </details>
   <details id="deliveryReview" data-no-translate>
@@ -800,4 +821,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261230i"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261230j"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

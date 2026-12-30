@@ -23,6 +23,27 @@ export const createClient=()=>{
   return o;
  },async rpc(name,args){
   const ok=data=>({data,error:null});
+  if(name==="owner_opening_stock"){
+   const rows=window.counted??=[
+    {pack:"milk",product:"p1",name:"Cow Milk",price:49,size:"500 ml",remaining:null,revision:"m1"},
+    {pack:"ghee",product:"p2",name:"Ghee <img>",price:30,size:"50 g",remaining:4,revision:"g1"},
+    {pack:"oil",product:"p3",name:"Oil",price:450,size:"1000 ml",remaining:6,revision:"o1"}
+   ];
+   if(window.countOffline)return {error:{message:"offline"}};
+   if(window.countBroken)return ok({});
+   if(window.countBlocked)return ok({open:true,rows:[],saved:0});
+   const edits=args.p_counts;
+   if(edits){
+    (window.countWrites??=[]).push(edits);
+    if(window.countConflict)return {error:{message:"stale inventory"}};
+    for(const e of edits){
+     const r=rows.find(r=>r.pack===e.pack);
+     if(r.revision!==e.revision)throw Error("stale");
+     r.remaining=e.units;r.revision+="x";
+    }
+   }
+   return ok({open:false,saved:edits?.length||0,rows:structuredClone(rows)});
+  }
   if(name==="delivery_area_state"){
    if(window.offlineRoute)return {error:{message:"unavailable"}};
    return ok(window.emptyRoute?{points:[],pins:[]}:{points:[[18.8,79.4],[18.9,79.4],[18.9,79.5]],pins:["504208"],draft:[[18,79]]});
@@ -83,6 +104,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  p.goto(base+'/owner.html#launch',wait_until='domcontentloaded')
  q('#launchReview').wait_for()
  assert '1 orderable' in q('#launchStock').inner_text()
+ assert 'No quantity limit' in q('#stockLinks').inner_text() and 'Sold out' in q('#stockLinks').inner_text()
  assert 'No current' in q('#launchLicence').inner_text()
  assert q('#storeAction').is_disabled() and p.evaluate('document.documentElement.scrollWidth<=innerWidth')
  assert not p.evaluate('window.reviewCount')
@@ -203,6 +225,58 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  q('#refreshLaunch').click();q('#drState').filter(has_text='could not be confirmed').wait_for()
  assert q('#drBody').is_hidden() and not p.evaluate('window.switches')
  print('PASS delivery review, route approval, pending/outside/covered, disappearing stale data, threshold amounts and phone widths')
+ p.goto('about:blank')
+ p.goto(base+'/owner.html?launch=owner#opening-stock',wait_until='domcontentloaded')
+ boxes=q('#countRows input')
+ boxes.first.wait_for()
+ assert boxes.count()==3 and '1 without' in q('#countStatus').inner_text()
+ assert not q('#countRows img').count() and 'Ghee <img>' in q('#countRows').inner_text()
+ def fits_counts():
+  assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+  assert p.evaluate("document.querySelector('#openingStock').scrollWidth<=document.querySelector('#openingStock').clientWidth+1")
+ for width in (1280,768,390,360,320):
+  p.set_viewport_size({'width':width,'height':820})
+  fits_counts()
+ assert q('#countReview').is_disabled()
+ boxes.nth(1).fill('4')
+ assert q('#countReview').is_disabled()
+ boxes.nth(1).fill('0')
+ for value in ('-1','0.5','1e2','100000001'):
+  boxes.first.fill(value)
+  assert boxes.first.get_attribute('aria-invalid')=='true' and q('#countReview').is_disabled()
+ boxes.first.fill('12')
+ q('#countReview').click()
+ assert q('#countDiff li').count()==2 and 'No limit → 12' in q('#countDiff').inner_text()
+ assert '4 → 0' in q('#countDiff').inner_text() and not q('#countDiff img').count()
+ fits_counts()
+ q('#countBack').click()
+ assert not p.evaluate('window.countWrites') and boxes.first.input_value()=='12'
+ boxes.first.fill('10')
+ q('#countReview').click();q('#countSave').click()
+ q('#countStatus').filter(has_text='Saved 2').wait_for()
+ assert p.evaluate('window.counted.map(r=>r.remaining)')==[10,0,6]
+ assert p.evaluate('window.countWrites.map(batch=>batch.map(r=>r.units))')==[[10,0]]
+ assert q('#countReview').is_disabled() and not boxes.first.input_value()
+ p.evaluate('window.countConflict=true')
+ boxes.first.fill('1')
+ q('#countReview').click();q('#countSave').click()
+ q('#countStatus').filter(has_text='could not be confirmed').wait_for()
+ assert q('#countSave').is_disabled() and not boxes.count()
+ for flag in ('countOffline','countBroken'):
+  p.evaluate('window.'+flag+'=true')
+  q('#countReload').click()
+  q('#countStatus').filter(has_text='Could not load').wait_for()
+  assert not boxes.count() and q('#countReload').is_enabled()
+  p.evaluate('window.'+flag+'=false')
+ q('#countReload').click()
+ boxes.first.wait_for()
+ assert 'Saved 10' in q('#countRows').inner_text()
+ p.evaluate('window.countBlocked=true')
+ q('#countReload').click()
+ q('#countStatus').filter(has_text='closed while ordering').wait_for()
+ assert q('#countReload').is_disabled() and not boxes.count()
+ assert p.evaluate('window.countWrites.length')==2 and not p.evaluate('window.switches')
+ print('PASS opening stock, phone to desktop, zero, blanks, preview, edits, stale counts, offline and ordering lock')
  for f in out.glob('*.html'):
   p.goto(base+'/'+f.name,wait_until='domcontentloaded')
   p.wait_for_timeout(100)

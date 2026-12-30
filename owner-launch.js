@@ -1,4 +1,5 @@
 import {supabase, $, esc, money, err, message, readSettings, fetchCatalog, todayIndia} from "./farm-core.js";
+import {initOpeningStock} from "./owner-opening-stock.js?v=20261230j";
 import {initDeliveryReview} from "./owner-delivery-review.js?v=20261230i";
 import {deliverySlots,morningWindow} from "./plan-billing.js?v=20261229e";
 import {initPackReview} from "./owner-pack-review.js?v=20261230h";
@@ -24,13 +25,14 @@ export function readinessRows(r) {
     [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff","plate"]
   ];
 }
-export function stockRows({products,variants}) {
+export function stockRows({products,variants,inventory=[]}) {
+  const counts=new Map(inventory.map(i=>[i.variant_id,i.remaining]));
   const enabled=new Map();
   for(const v of variants) {
     const paise=Number(v.price)*100;
     if(!v.available || !Number.isFinite(paise) || paise<=0 || Math.abs(paise-Math.round(paise))>=0.00001)continue;
     if(!enabled.has(v.product_id))enabled.set(v.product_id,[]);
-    enabled.get(v.product_id).push({id:v.id,size:v.size,price:Number(v.price)});
+    enabled.get(v.product_id).push({id:v.id,size:v.size,price:Number(v.price),remaining:counts.get(v.id)});
   }
   return products.filter(p=>p.active && enabled.has(p.id))
     .map(p=>({id:p.id,name:p.name_en,available:p.availability,dated:!!p.requires_preferred_date,
@@ -42,7 +44,7 @@ export function parseFee(input) {
     throw Error("Enter a non-negative fee with up to two decimal places. Enter 0 for free delivery.");
   return Number(value);
 }
-let state=null, busy=false, editStock, stockSaved, feeSaved, packReview, deliveryReview;
+let state=null, busy=false, editStock, stockSaved, feeSaved, packReview, deliveryReview, openingStock;
 function setupResult(text,failed=false) {
   const box=$("#setupResult");
   box.className=failed?"error":"success";
@@ -65,14 +67,24 @@ async function saveSetup(prompt,write) {
     setupResult(err(e),true);
   } finally {busy=false;updateAction();}
 }
+async function stockSnapshot() {
+  const [snapshot,inventory]=await Promise.all([fetchCatalog(),supabase.from("pack_inventory").select("variant_id,remaining")]);
+  if(inventory.error)throw inventory.error;
+  return {...snapshot,inventory:inventory.data};
+}
+function countLabel(v){
+  return v.remaining===null?"No quantity limit":Number.isSafeInteger(v.remaining)&&v.remaining>=0?
+    (v.remaining===0?"Sold out":v.remaining+" left"):"Count unavailable";
+}
 function changeStock(p) {
   const available=!p.available;
-  const packs=p.packs.map(v=>v.size+" · "+money(v.price)).join("\n");
-  return saveSetup("Mark "+p.name+(available?" in stock":" out of stock")+" for these packs?\n"+packs+"\nEnabled restock alerts may be sent. Check quantity limits first. This will not open checkout.",async()=>{
-    const [settings,snapshot]=await Promise.all([readSettings(),fetchCatalog()]);
+  const packs=p.packs.map(v=>v.size+" · "+money(v.price)+" · "+countLabel(v)).join("\n");
+  const warning=available&&p.packs.some(v=>v.remaining===null)?"\nSizes without a limit can be ordered without a stock cap. Cancel to count them first.":"";
+  return saveSetup("Mark "+p.name+(available?" in stock":" out of stock")+" for these packs?\n"+packs+warning+"\nEnabled restock alerts may be sent. This will not open checkout.",async()=>{
+    const [settings,snapshot]=await Promise.all([readSettings(),stockSnapshot()]);
     const latest=stockRows(snapshot).find(row=>row.id===p.id);
     if(settings.ordering_open!==false || JSON.stringify(latest)!==JSON.stringify(p))
-      throw Error("The store or product changed. Refresh checks and review the packs again.");
+      throw Error("The store, product or stock count changed. Refresh checks and review the packs again.");
     const {data,error}=await supabase.from("products").update({availability:available})
       .eq("id",p.id).eq("active",true).eq("availability",p.available).select("id,availability").maybeSingle();
     if(error)throw error;
@@ -104,7 +116,7 @@ async function saveFee(e) {
 async function showStockReview() {
   const area=$("#stockReview"),links=$("#stockLinks");
   try {
-    const snapshot=await fetchCatalog();
+    const snapshot=await stockSnapshot();
     const rows=stockRows(snapshot).filter(p=>!state.open || !p.available);
     links.replaceChildren();
     for(const p of rows){
@@ -112,7 +124,7 @@ async function showStockReview() {
       card.className="launch-stock";
       card.innerHTML='<header><b>'+esc(p.name)+'</b><span class="tag'+(p.available?'':' pending')+'">'+
         (p.available?'In stock':'Out of stock')+'</span></header><div>'+
-        p.packs.map(v=>'<div class="launch-pack"><span>'+esc(v.size)+'</span><b>'+esc(money(v.price))+'</b></div>').join("")+
+        p.packs.map(v=>'<div class="launch-pack"><span>'+esc(v.size)+' · '+esc(countLabel(v))+'</span><b>'+esc(money(v.price))+'</b></div>').join("")+
         (p.dated?'<p>Requires a published delivery date.</p>':'')+'</div>';
       const actions=document.createElement("div");
       actions.className="actions";
@@ -199,6 +211,7 @@ export async function refreshLaunch() {
     catch{data.scheduleValid=false;}
     show(data);
     deliveryReview?.load(data,settings);
+    openingStock?.refresh(data.open);
     await showStockReview();
     const date=$("#plannedLaunchDate"),saved=settings.planned_launch_date||"";
     if(date.dataset.saved!==saved)date.value=saved;
@@ -231,6 +244,7 @@ export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   editStock=onEditStock;
   packReview=initPackReview(onEditStock);
   deliveryReview=initDeliveryReview();
+  openingStock=initOpeningStock(refreshLaunch);
   stockSaved=onStockSaved;
   feeSaved=onFeeSaved;
   $("#quickFeeForm").addEventListener("submit",saveFee);

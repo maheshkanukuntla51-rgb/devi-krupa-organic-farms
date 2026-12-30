@@ -42,3 +42,11 @@ In [Authentication URL Configuration](https://supabase.com/dashboard/project/vtv
 In [Launch → Delivery coverage, charges & dispatch](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#delivery-review), use **Refresh checks** after edits. Verify the approved map and PINs, then try two locations on opposite sides of the route. A proposed boundary does not activate coverage. Review the fee switch and test amounts just below and at the minimum. Check dates before, during and after time-limited promotions. Estimates exclude coupons and voluntary donations. Prepaid trials and plans include free morning delivery. Confirm a verified driver and active vehicle, then arrange a physical trial of reminders and proof with the team before authorizing launch. The review itself never assigns stops.
 
 The offline email test uses Playwright and the site's pinned `@supabase/supabase-js@2.57.0` client with intercepted network requests. Run `python3 tests/email-verification-browser.py` and `python3 tests/launch-browser.py` with Chromium installed. Use `CHROMIUM_PATH` for a custom executable.
+
+## Opening stock · 30 December 2026
+
+In [Launch → Count opening stock](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#opening-stock), a verified owner can record how many whole packs are available before orders open. Check physical stock and the price for each size. Enter the total unsold packs for that size, not the number to add. Enter 0 for none. A blank preserves the saved quantity, including any unlimited setting. Divide any shared supply across sizes first so the same milk or oil is counted only once.
+
+**Review counts** shows just the changes. **Save counts** updates them together. A changed price, pack, reservation or inventory revision can invalidate the batch. If confirmation fails, reload saved quantities before trying again. Check all listed sizes for a quantity limit before marking a product in stock. Availability, ordering, alerts and payments are controlled separately.
+
+The list includes enabled, priced sizes of active products still marked out of stock that have inventory records and no active reservations. Use Inventory for other adjustments, batch details and source notes. Run `node tests/opening-stock.mjs` for the isolated database checks and `python3 tests/launch-browser.py` for the simulated owner workflow.

@@ -39,6 +39,19 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     if name=='user':return send(user)
     return send({})
    if url.path.endswith('/settings'):return send({'registration_open':True,'ordering_open':False})
+   if scenario.get('registration'):
+    if url.path.endswith('/profiles') and r.request.method=='POST':
+     scenario['profile']=r.request.post_data_json
+     return send([])
+    if url.path.endswith('/variants'):
+     return send([{'id':'00000000-0000-4000-8000-000000000011','product_id':'demo','size':'1 L','price':50,'available':True}])
+    if url.path.endswith('/products'):
+     return send([{'id':'demo','name_en':'Cow Milk','name_te':'','active':True,'availability':False}])
+    if url.path.endswith('/rpc/save_prelaunch_registration'):
+     scenario.setdefault('saved',[]).append(r.request.post_data_json)
+     return send('00000000-0000-4000-8000-000000000101')
+    if url.path.endswith('/rpc/delivery_check'):return send('covered')
+    if '/storage/' in url.path:raise AssertionError('Registration must not request uploads')
    if url.path.endswith('/profiles'):return send([user])
    return send([])
   f=out/(url.path.lstrip('/') or 'index.html')
@@ -68,6 +81,29 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  scenario.clear();p.click('#login button');notice(p,'Continue to registration')
  assert not p.is_visible('#verifyPending')
  assert p.locator('#savedInterest a').get_attribute('href')=='register.html'
+ scenario['registration']=True
+ p.click('#savedInterest a')
+ p.wait_for_selector('#interestList summary')
+ assert p.locator('#maps').evaluate('e=>e.required') and not p.locator('input[type=file]').count()
+ for field,val in [('firstName','Test'),('lastName','Visitor'),('phone','9000000000'),('address','Test lane 1'),('area','Test locality'),('pin','504208')]:
+  p.fill('#'+field,val)
+ p.click('#interestList summary')
+ p.fill('[data-variant]','2');p.select_option('#planPreference','trial_7')
+ p.click('#submit')
+ assert p.locator('#maps').evaluate('e=>e.validity.valueMissing')
+ p.fill('#maps','https://example.invalid/')
+ p.click('#submit');notice(p,'valid Google Maps')
+ assert 'profile' not in scenario and 'saved' not in scenario
+ link='https://maps.google.com/?q=18.871000,79.444000'
+ p.fill('#maps',link);p.click('#submit');notice(p,'Registration saved')
+ assert scenario['profile']['maps_url']==link and len(scenario['saved'])==1
+ payload=scenario['saved'][0]
+ assert payload['p_document_path'] is None and payload['p_location_path'] is None
+ assert payload['p_maps_url']==link and payload['p_plan_preference']=='trial_7'
+ assert payload['p_items']==[{'variant_id':'00000000-0000-4000-8000-000000000011','quantity':2,'preferred_date':None}]
+ assert p.is_visible('#registeredBefore')
+ scenario.clear()
+ print('PASS signed-in browser registration, mandatory Maps link, no files, trial preference and quantity')
  p.context.close()
  p=page();signup(p);p.wait_for_selector('#checkLink')
  other=page(base+'/'+fragment+'signup',p.context)

@@ -1,0 +1,225 @@
+// Run only with a trusted, schema-only export from operational-schema.sql.
+// Always creates a fresh PGlite instance in memory. There is no connection to Supabase.
+import {PGlite} from '@electric-sql/pglite';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const ddl=fs.readFileSync(0,'utf8');
+assert(ddl.includes('registration_maps_required')&&ddl.includes('registration authenticated own document'),
+ 'Expected the current farm schema on stdin. See docs/launch-checks.md.');
+const db=new PGlite();
+const init=`
+create role anon;create role authenticated;create role service_role;
+create schema auth;create schema app_private;create schema storage;
+create table auth.users(id uuid primary key, email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz, is_anonymous boolean default false);
+create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
+create table storage.objects(id uuid primary key default gen_random_uuid(),name text,bucket_id text,owner_id text,metadata jsonb,created_at timestamptz default now(),unique(bucket_id,name));
+alter table storage.objects enable row level security;
+create function storage.allow_any_operation(operations text[]) returns boolean language sql stable as $$select false$$;
+grant usage on schema auth,app_private,storage,public to authenticated,anon;
+grant select,insert,update,delete on storage.objects to authenticated;
+grant select on storage.objects to anon;
+set check_function_bodies=off;
+set search_path=public;
+`;
+const contents=init+ddl.replace(/^grant execute on function/m,'revoke execute on all functions in schema public,app_private from public;\ngrant execute on function');
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const day="(now() at time zone 'Asia/Kolkata')::date";
+let stage='fixtures',last='';
+const sql=async(s,values=[])=>{last=s;return (await db.query(s,values)).rows};
+const one=async(s,values)=>(await sql(s,values))[0];
+const value=async(s,values)=>Object.values(await one(s,values))[0];
+const batch=async s=>{last=s;return db.exec(s)};
+const as=async n=>batch("reset role;set role "+(n?'authenticated':'anon')+";set request.jwt.claim.sub='"+(n?id(n):"")+"'");
+const pass=name=>{console.log('PASS',name);stage=name};
+const link='https://maps.google.com/?q=18.871000,79.444000';
+const lines=JSON.stringify([{variant_id:id(11),quantity:2}]);
+const order=(key,method='manual_upi',cost=105)=>value("select public.create_direct_order($1,$2,"+day+"+1,'6:00 AM - 7:00 AM',$3,null,$4)",[id(key),lines,method,cost]);
+const toggle=state=>value('select public.change_store_ordering($1,not $1)',[state]);
+const payment=key=>value('select public.owner_set_payment_control($1,true,updated_at) from direct_payment_settings where id=1',[key]);
+const register=maps=>value("select public.save_prelaunch_registration('Test lane 1','Test locality','504208',$1,null,null,null,$2,'trial_7')",[maps,JSON.stringify([{variant_id:id(11),quantity:2,preferred_date:null}])]);
+const proof=(bucket,file,type)=>sql("insert into storage.objects(bucket_id,name,metadata) values($1,$2,$3)",[bucket,file,JSON.stringify({mimetype:type,size:100})]);
+const remaining=()=>value('select remaining from pack_inventory where variant_id=$1',[id(11)]);
+try{
+ await db.exec(contents);
+ const files=new URL('../../supabase/migrations/',import.meta.url);
+ const route=fs.readFileSync(new URL(fs.readdirSync(files).find(f=>f.endsWith('mancherial_delivery_and_waitlist.sql')),files),'utf8').split('\n').find(s=>s.startsWith('insert into app_private.service_area('));
+ await batch(`
+ insert into public.settings(delivery_fee) values(5);
+ insert into public.direct_payment_settings default values;
+ insert into public.fssai_publication(id) values(1);
+ insert into public.home_controls(id) values(1);
+ insert into public.reward_program(id) values(1);
+ insert into app_private.team_rules(id) values(1);
+ insert into app_private.ops_rules(id) values(1);
+ insert into app_private.care_rules(id) values(1);
+ insert into app_private.service_rules(feature) values('compliance'),('reconciliation');
+ ${route}
+ insert into public.categories(slug,name_en) values('cow-milk','Cow Milk');
+ insert into public.products(id,category_id,name_en,availability) values('${id(10)}',1,'Cow Milk',false);
+ insert into public.variants(id,product_id,size,price,available) values('${id(11)}','${id(10)}','1 L',50,true);
+ insert into public.pack_inventory(variant_id,remaining) values('${id(11)}',0) on conflict (variant_id) do update set remaining=0;
+ `);
+ for(let i=1;i<=5;i++)await sql(`insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values($1,$2,'{"first_name":"Demo","last_name":"Fixture"}',case when $3 then now() else null end)`,[id(i),'test'+i+'@example.invalid',i!==5]);
+ await sql("insert into public.user_roles(user_id,role) values($1,'owner')",[id(1)]);
+ await as(2);
+ await sql(`insert into profiles(id,first_name,last_name,email,phone,address,area,pin_code,maps_url)
+  values(auth.uid(),'Demo','Fixture','test2@example.invalid','9000000000','Test lane 1','Test locality','504208',$1)
+  on conflict(id) do update set phone=excluded.phone,address=excluded.address,area=excluded.area,
+  pin_code=excluded.pin_code,maps_url=excluded.maps_url`,[link]);
+ assert.equal(await value('select count(*)::int from profiles'),1);
+ await assert.rejects(register(null),/maps|link|constraint|null/i);
+ await assert.rejects(register('https://example.invalid/'),/maps|constraint/);
+ const reg=await register(link);
+ await assert.rejects(sql('update registrations set document_path=$1 where id=$2',[id(4)+'/'+id(17)+'.pdf',reg]),/row-level security/);
+ await assert.rejects(sql('update registrations set document_path=$1 where id=$2',[id(2)+'/'+id(17)+'.pdf',reg]),/row-level security/);
+ await assert.rejects(sql('update registrations set maps_url=null where id=$1',[reg]),/maps|constraint/);
+ assert.equal(await register(link),reg);
+ assert.equal(await value('select count(*)::int from interest_lines'),1);
+ await assert.rejects(order(100),/closed/);
+ await assert.rejects(toggle(true),/Owner/);
+ await as(4);assert.equal(await value('select count(*)::int from registrations'),0);
+ pass('Simulated signup, map requirement, interest retry, privacy and prelaunch checkout block');
+ await as(1);
+ assert.equal(await value('select plan_preference from registrations where id=$1',[reg]),'trial_7');
+ const countable=await value('select public.owner_opening_stock()');
+ assert.equal(countable.rows.length,1);
+ assert.equal((await value('select public.owner_opening_stock($1)',[JSON.stringify([{...countable.rows[0],units:50}])])).saved,1);
+ assert.equal(await remaining(),50);
+ await sql('update products set availability=true where id=$1',[id(10)]);
+ await assert.rejects(sql("select public.grant_verified_delivery('test5@example.invalid',$1)",[id(5)]),/confirm|verified|eligible/i);
+ for(const n of [3,4])assert.equal(await value("select public.grant_verified_delivery($1,$2)",['test'+n+'@example.invalid',id(n)]),true);
+ await sql("insert into vehicles(id,plate_number) values($1,'DEMO1234')",[id(13)]);
+ await sql("select public.save_delivery_area('approve',(public.delivery_area_state()->>'revision')::uuid,$1,array['504208'])",[JSON.stringify([[18.865,79.439],[18.875,79.439],[18.875,79.449],[18.865,79.449]])]);
+ assert.equal(await value("select public.delivery_check('504208',$1)",[link]),'covered');
+ assert.equal(await value("select public.delivery_check('504209',$1)",[link]),'outside');
+ pass('Opening stock, verified delivery staff, vehicle and delivery boundary');
+ await sql("update direct_payment_settings set account_holder='Fixture only',bank_name='Example',ifsc='DEMO0000000',account_number='000000000',upi_id='fixture@invalid' where id=1");
+ await assert.rejects(payment('upi_enabled'),/FSSAI/);
+ await proof('business-documents','private/'+id(14)+'.pdf','application/pdf');
+ await sql("select public.register_business_document($1,'fssai','Test only','00000000000000',"+day+"-5,"+day+"+100,null,'pdf',null)",[id(14)]);
+ await sql("select public.farm_service('configure',$1)",[{feature:'compliance',enabled:true,rev:0,data:{}}]);
+ const review=()=>value('select public.owner_compliance_register()');
+ await sql("select public.owner_compliance_register('record',$1,$2)",[(await review()).version,{type:'GST',applies:'Not applicable',note:'Fictional exercise only'}]);
+ await sql("select public.owner_compliance_register('confirm',$1,null)",[(await review()).version]);
+ assert.equal((await review()).review.ready,true);
+ await payment('upi_enabled');await payment('bank_enabled');
+ assert.equal(await toggle(true),true);
+ pass('Document and GST guards, UPI and bank controls and explicit owner opening');
+ await as(2);
+ await sql("update profiles set pin_code='504209' where id=auth.uid()");
+ await assert.rejects(order(100),/unavailable|coverage|route/i);
+ await sql("update profiles set pin_code='504208' where id=auth.uid()");
+ await assert.rejects(order(100,'manual_upi',100),/price|changed|total/i);
+ const o=await order(100);assert.equal(await order(100),o);
+ const status=async oid=>one('select status,payment_status,total_amount::float,delivery_fee::float,delivery_updated_at::text as stamp from orders where id=$1',[oid]);
+ const assign=(oid,st,who)=>value("select public.assign_delivery_order($1,$2,$3,$4,$5)",[oid,st.status,st.stamp,id(who),id(13)]);
+ const move=(oid,st,state,path=null,reason=null)=>value('select public.update_assigned_delivery($1,$2,$3,$4,$5,$6)',[oid,st.status,st.stamp,state,path,reason]);
+ const submit=(oid,ref,path)=>value("select public.submit_direct_payment($1,$2,$3)",[oid,ref,path]);
+ const approve=(pay,ok=true,note=null)=>sql("select public.review_direct_payment($1,$2,$3)",[pay,ok,note]);
+ const accept=(oid,ok=true)=>sql('select public.review_direct_order($1,$2)',[oid,ok]);
+ const bill=oid=>sql('select kind,amount::float,fee::float,settled_at is not null as settled from billing_documents where invoice_order=$1',[oid]);
+ const docsFor=oid=>sql("select name from storage.objects where split_part(name,'/',1)=$1",[oid]);
+ assert.equal((await status(o)).total_amount,105);assert.equal((await status(o)).delivery_fee,5);
+ assert.equal((await status(o)).status,'pending_review');
+ await assert.rejects(accept(o),/Owner/);
+ await as(1);assert.equal(await remaining(),48);
+ await accept(o);
+ await assert.rejects(assign(o,await status(o),3),/payment not verified/);
+ await as(2);
+ assert.equal((await status(o)).status,'accepted');
+ const receipt=o+'/'+id(101)+'.pdf';
+ await assert.rejects(submit(o,'TXN0000001',receipt),/receipt|upload|proof/i);
+ await proof('payment-proofs',receipt,'application/pdf');
+ const pay=await submit(o,'TXN0000001',receipt);
+ await assert.rejects(submit(o,'TXN0000001',receipt),/submitted/);
+ await assert.rejects(approve(pay),/Owner/);
+ await as(1);await approve(pay);await assert.rejects(approve(pay),/review|changed|payment|receipt/i);
+ const paid=await status(o);assert.equal(paid.payment_status,'verified');
+ assert((await bill(o)).some(b=>b.amount===105&&b.settled));
+ pass('UPI checkout, exact fee, stock, duplicate, proof, owner verification and settled invoice');
+ await assign(o,paid,3);
+ await assert.rejects(assign(o,paid,4),/changed/);
+ await as(4);assert.equal(await status(o),undefined);assert.equal((await docsFor(o)).length,0);
+ await as(3);assert.equal((await status(o)).status,'assigned');
+ assert.equal((await docsFor(o)).length,0);assert.equal((await bill(o)).length,0);
+ await assert.rejects(move(o,await status(o),'out_for_delivery'),/scheduled delivery date/);
+ // Advance the fixture to delivery day without waiting for midnight.
+ await as(1);
+ await sql("update orders set delivery_date="+day+" where id=$1",[o]);
+ await as(3);
+ const assigned=await status(o);
+ await move(o,assigned,'out_for_delivery');
+ await assert.rejects(move(o,assigned,'out_for_delivery'),/changed/);
+ const enroute=await status(o);
+ await assert.rejects(move(o,enroute,'delivered'),/proof|photo/i);
+ await move(o,enroute,'not_delivered',null,'No answer at door');
+ await as(1);assert.equal((await status(o)).status,'not_delivered');
+ await assign(o,await status(o),4);
+ await as(3);assert.equal(await status(o),undefined);
+ await as(4);await move(o,await status(o),'out_for_delivery');
+ const photo=o+'/'+id(102)+'.jpg';
+ await proof('delivery-proofs',photo,'image/jpeg');
+ await move(o,await status(o),'delivered',photo);
+ assert.equal((await status(o)).status,'delivered');
+ await sql('select public.finish_delivery_duty('+day+',$1)',[[o]]);
+ await as(2);assert.equal((await status(o)).status,'delivered');
+ assert.equal((await docsFor(o)).length,2);
+ assert((await bill(o)).some(b=>b.amount===105&&b.settled));
+ pass('Future stop blocked, missed stop, reassignment, proof, duty close and customer visibility');
+ const trial=()=>value("select public.request_prepaid_plan($1,$2,"+day+"+1,'6:00 AM - 9:00 AM','bank_transfer',null,700,'trial7',1)",[id(200),lines]);
+ const t=await trial();assert.equal(await trial(),t);
+ await as(1);await accept(t);
+ assert.equal((await status(t)).total_amount,700);
+ assert.equal((await status(t)).delivery_fee,0);
+ const submitBank=async(n)=>{
+  const path=t+'/'+id(n)+'.jpg';
+  await proof('payment-proofs',path,'image/jpeg');
+  return submit(t,'TRANSFER'+n,path);
+ };
+ await as(2);const bad=await submitBank(201);
+ await as(1);await approve(bad,false,'Reference does not match the fixture');
+ assert.equal((await status(t)).payment_status,'unverified');
+ await assert.rejects(assign(t,await status(t),3),/payment not verified/);
+ await as(2);const good=await submitBank(202);
+ await as(1);await approve(good);
+ const schedule=()=>value("select count(*)::int from orders where subscription_id=(select id from subscriptions where invoice_id=$1) and payment_status='verified'",[t]);
+ assert.equal(await schedule(),7);assert.equal(await remaining(),34);
+ assert.equal(await value("select auto_renew from subscriptions where invoice_id=$1",[t]),false);
+ pass('Seven prepaid visits, no delivery surcharge or renewal, bank rejection, corrected proof and stock');
+ await sql("select public.farm_service('configure',$1)",[{feature:'reconciliation',enabled:true,rev:0,data:{}}]);
+ const books=await value("select public.invoice_reconciliation('month',jsonb_build_object('month',to_char("+day+",'YYYY-MM')))");
+ assert.equal(books.unallocated.count,0);assert.equal(books.invoices.length,2);
+ for(const b of books.invoices){assert.equal(b.net,b.cost);assert(b.settled);assert.deepEqual(b.issues,[])}
+ assert.equal(books.invoices.reduce((sum,b)=>sum+b.net,0),80500);
+ assert.equal(books.invoices.find(b=>b.order===o).receipts,1);
+ assert.equal(await toggle(false),false);
+ await as(2);await assert.rejects(order(300),/closed/);
+ assert.equal((await status(o)).status,'delivered');assert.equal(await schedule(),7);
+ assert.equal((await bill(t))[0].amount,700);
+ pass('Two invoices, receipt, matched payments and emergency pause protecting seven prepaid visits');
+ // Snapshot the synthetic data and simulated storage metadata only.
+ await batch("reset role;set request.jwt.claim.sub=''");
+ const state=async database=>{
+  const tables=(await database.query("select schemaname as s,tablename as t from pg_tables where schemaname in ('public','app_private','auth','storage') order by 1,2")).rows;
+  const snapshot={};
+  for(const {s,t} of tables){
+   assert(/^[a-z_]+$/.test(s)&&/^[a-z_]+$/.test(t));
+   snapshot[s+'.'+t]=(await database.query('select to_jsonb(t)::text as row from "' + s + '"."' + t + '" t order by 1')).rows;
+  }
+  return snapshot;
+ };
+ const original=await state(db);
+ const backup=await db.dumpDataDir('none');
+ const restored=new PGlite({loadDataDir:backup});
+ try{
+  assert.deepEqual(await state(restored),original);
+  await restored.exec("set role authenticated;set request.jwt.claim.sub='"+id(3)+"'");
+  assert.equal((await restored.query("select count(*)::int n from billing_documents")).rows[0].n,0);
+  await restored.exec("set request.jwt.claim.sub='"+id(2)+"'");
+  assert.equal((await restored.query("select count(*)::int n from orders where status='delivered'")).rows[0].n,1);
+  pass('Isolated restore, full fixture row comparison across '+Object.keys(original).length+' tables and role checks');
+ }finally{await restored.close()}
+}catch(e){console.error('FAIL after',stage,last.slice(0,115),e.message,e.where?.slice(0,400));process.exitCode=1}
+finally{await db.close()}

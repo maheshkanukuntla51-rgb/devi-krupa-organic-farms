@@ -1,10 +1,22 @@
-# Devi Krupa Organic Farms · 29 December 2026
+# Devi Krupa Organic Farms · 31 December 2026
 
-**Prelaunch registration only.** The owner has not opened ordering or payment collection. Publishing the site keeps this state. The planned launch date does not activate checkout.
+**Prelaunch registration only.** The owner has not opened ordering or payment collection. Publishing the site keeps this state. No opening date is set. Choosing a date leaves checkout closed.
+
+## Operational test results · 31 December 2026
+
+**Keep sales closed.** [Customer registration](https://devikrupaorganicfarm.netlify.app/register.html) is open. The old database policy required a private document even when the form omitted it. The updated rule accepts a signed-in customer's registration with a Google Maps link and no upload. A saved registration records interest only.
+
+| Check | Result | Evidence still needed |
+| --- | --- | --- |
+| Public site | HTTPS, release agreement, 11 page scripts, portal privacy headers and public registration settings checked | Check the future domain and callback after DNS setup |
+| Signup and registration | Simulated confirmation, expired links, sign-in, map validation and registration with an out-of-stock pack passed | Test email delivery to an actual inbox and password recovery on the final host |
+| Delivery and payments | The isolated run rejected an outside PIN, wrong total, missing proof and premature dispatch. It handled a missed delivery, reassignment, proof and duty close | Verify real addresses, stock, devices, payee and bank credit |
+| Billing | Two simulated invoices matched the test payments. The seven-day bank-transfer trial accepted a corrected receipt and kept seven visits after checkout closed | Check actual transfer records privately before approval |
+| Recovery | A fresh in-memory database restored all 98 synthetic tables and retained access restrictions | Verify a provider backup and restoration of the real database and private uploads separately |
 
 ## Owner review
 
-Open [Launch](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html?launch=owner#launch) with your owner account. Use Refresh checks after each change. All amounts are in rupees. Dates use India time.
+Open [Launch](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#launch) with your owner account. Use Refresh checks after each change. All amounts are in rupees. Dates use India time.
 
 | Item | Status when checked | Next step |
 | --- | --- | --- |
@@ -25,6 +37,18 @@ Open [Launch](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/
 4. Confirm production email delivery and sender setup. Test a new confirmation email, an expired link, password recovery and sign-out. Review [leaked password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) and the [database policy advisory](https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies). Avoid paid plan changes without approval.
 5. Use the real devices to check the owner and delivery shortcuts separately. Test a private receipt, subscription and invoice using isolated test data before accepting money. Check that only the intended account can read each record.
 6. Review launch checks and then explicitly confirm opening on the final host. If checks fail after opening, pause new orders in Control Centre. Keep accepted payments and deliveries intact. See [Incident recovery](owner-incident-recovery.md).
+
+## Repeat the isolated rehearsal
+
+Use a trusted checkout, Node.js 22 or newer, PGlite 0.3.14 and a read-only PostgreSQL connection configured through the normal psql environment. The schema query reads metadata only. It excludes external HTTP and Vault operations. Keep the schema stream private and use a trusted database. The test creates fresh local roles, mock authentication and storage metadata in memory. It cannot send email, contact a bank, upload a real photo or change settings on the source database.
+
+```sh
+set -o pipefail
+psql -X -qAt -v ON_ERROR_STOP=1 -f tests/fixtures/operational-schema.sql | node tests/fixtures/operational-journey.mjs
+python3 tests/email-verification-browser.py
+```
+
+The separate browser test uses Playwright Chromium and the Supabase JavaScript SDK with intercepted requests. In the database test a future stop is moved to the current India date to simulate delivery day. Restore checks cover test rows and storage metadata only. No production backup is taken.
 
 ## What was tested
 

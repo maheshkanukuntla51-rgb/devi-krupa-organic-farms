@@ -312,6 +312,9 @@ test('customer login and prelaunch registration are wired',()=>{
   assert.match(account,/signUp\(/);
   assert.match(account,/signInWithPassword\(/);
   assert.match(register,/save_prelaunch_registration/);
+  assert.match(register,/<input id="maps"[^>]+required/);
+  assert.doesNotMatch(register,/locationFile|location attachment|location-files|type="file"/i);
+  assert.match(register,/existing\?\.document_path\|\|null/);
   assert.doesNotMatch(register,/from\("registrations"\)\.upsert\(/); // now saved atomically through the RPC
   assert.doesNotMatch(register,/from\("interest_lines"\)\.delete\(\)/);
 });

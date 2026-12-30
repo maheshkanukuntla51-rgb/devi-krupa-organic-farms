@@ -100,7 +100,7 @@ The switch controls the links. A saved number is still part of public website se
 
 Open [Delivery area and waiting list](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#area) in Owner Desk. No area is active on installation. Mark 3 to 80 corners in order and enter the six-digit PIN codes you serve. Delivery staff can submit a proposal from their dashboard. Only an owner can approve the displayed route. Clearing the drawing affects only the editor. Use **Pause new orders** in Launch to stop accepting orders.
 
-Check a few known addresses on [the delivery map](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/area.html) before launch. The postal PIN, approved polygon and Mancherial district must all match. Short links and attachments still work for interest registration. Ordering requires an explicit pin saved in My Account. Customers can use GPS, coordinates or a map click. The check uses that chosen location. Confirm the typed address matches it when reviewing an order.
+Check a few known addresses on [the delivery map](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/area.html) before launch. The postal PIN, approved polygon and Mancherial district must all match. A Google Maps link is required for interest registration. Short Google Maps links are accepted at this stage. Ordering requires an explicit pin saved in My Account. Customers can use GPS, coordinates or a map click. The check uses that chosen location. Confirm the typed address matches it when reviewing an order.
 
 The database checks new orders and plans, rechecks pending bills on approval, and blocks payment submissions outside coverage. You cannot remove coverage from an accepted bill awaiting payment. Existing paid schedules continue. Registration remains available during pre-launch, including outside coverage.
 
@@ -162,7 +162,7 @@ Videos uploaded through the dashboard go to a public Supabase Storage bucket (`f
 
 ## Scope
 
-Customer registration uses a private document and a location link or attachment. Delivery staff can view assigned orders and upload delivery proof. UPI, direct bank transfers and cash handovers are reviewed manually. Automatic renewals, live GPS tracking and outbound messaging are not enabled. Homepage navigation has language options. Some portal text is in English only.
+Customer registration requires a Google Maps link. Customers can mark their doorstep on the map and save interest without uploading a file. Delivery staff can view assigned orders and upload delivery proof. UPI, direct bank transfers and cash handovers are reviewed manually. Automatic renewals, live GPS tracking and outbound messaging are not enabled. Homepage navigation has language options. Some portal text is in English only.
 ## Returnable milk bottles
 
 Use [Bottle deposits](https://maheshkanukuntla51-rgb.github.io/devi-krupa-organic-farms/owner.html#bottles) in Owner Desk. The switch starts off and the rate starts at zero. To track bottles without money, enable it at zero. Otherwise enter the refundable deposit per bottle in rupees. The maximum configurable amount is ₹1,000. The rate for a new plan is fixed for its deliveries. Pausing prevents new issues and leaves returns and refunds available.

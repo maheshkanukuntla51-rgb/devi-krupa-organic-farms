@@ -30,3 +30,18 @@
 #productLogoExamples figure div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #productLogoExamples img{width:100%;aspect-ratio:1;border-radius:9px;object-fit:contain}
 @media(max-width:760px){.faq-layout,.faq-fields,.faq-tools{grid-template-columns:minmax(0,1fr)}.faq-fields{gap:0}.faq-tools>*{font-size:16px}.faq-actions .button{max-width:100%;white-space:normal}}
+.package-view{position:absolute;inset:0;width:100%;height:100%;border:none;cursor:zoom-in;background:transparent;display:flex;justify-content:flex-end;align-items:flex-end;padding:5px;color:#16422e}
+.package-view svg{box-sizing:content-box;background:#fff;border-radius:50%;padding:3px;box-shadow:0 1px 5px #0002}
+.package-view:focus-visible{outline:3px solid #16422e;outline-offset:-3px}
+.package-dialog{box-sizing:border-box;width:min(94vw,575px);margin:auto;padding:12px;border:0;border-radius:20px;color:#16422e;background:#fffdf6;max-height:94vh}
+.package-dialog::backdrop{background:#0b221ad1}
+.package-dialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+.package-dialog strong{overflow-wrap:anywhere;font-size:1.15rem}
+.package-dialog button{border:1px solid #c1d5c6;padding:8px 14px;border-radius:24px;min-height:44px;white-space:nowrap;font:inherit;font-weight:650;cursor:pointer;background:white;color:inherit}
+.package-dialog img{width:100%;max-height:66vh;object-fit:contain;border-radius:12px;display:block}
+.package-dialog p{font-size:.9rem;line-height:1.45;margin:10px 4px 2px}
+@media(max-width:760px){
+ #productGrid .product.has-package [data-wish]{right:auto;left:3px}
+ .package-view svg{width:14px;height:14px}
+ .package-view{padding:3px}
+}

@@ -120,7 +120,14 @@ with sync_playwright() as pw:
    assert '/village-products/brinjal.webp' in q('[data-photo-product="Brinjal"]').get_attribute('src')
    fits()
   page.set_viewport_size({'width':390,'height':844})
+  assert not q('[data-photo-product="Brinjal"] + .package-view').count()
+  click('[data-photo-product="Cow Milk"] + .package-view');wait('.package-dialog[open]')
+  assert 'Illustration' in q('.package-dialog').inner_text()
+  fits();page.keyboard.press('Escape');q('.package-dialog').wait_for(state='detached')
   visit('te');has('#faqTitle','ప్రశ్నలు');fits()
+  q('#faq input').fill('పాలు');assert q('#faq details').count()>0
+  click('[data-photo-product="Cow Milk"] + .package-view');wait('.package-dialog[open]')
+  click('.package-dialog button');q('.package-dialog').wait_for(state='detached')
   assert page.evaluate("""async()=>{
    const {photoFor,packagingNames}=await import('./village-photos.js');
    return packagingNames.length===49 && ['Chicken Pickle','Eggs','Mutton','Fish','Live Chicken','Spinach'].every(n=>photoFor(n,true)===photoFor(n,false))

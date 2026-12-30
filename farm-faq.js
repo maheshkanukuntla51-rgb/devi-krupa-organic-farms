@@ -35,7 +35,9 @@ export async function customerFAQ(root){
   function results(){
    search=input.value;group=filter.value;
    const words=search.toLowerCase().normalize().trim().split(/\s+/);
-   const matches=list.filter(i=>(!group||i.group===group)&&words.every(w=>
+   // Match both the standalone Telugu word for milk and its form in "milk test".
+   const terms=words.map(w=>w==="పాలు"?"పాల":w);
+   const matches=list.filter(i=>(!group||i.group===group)&&terms.every(w=>
     [i.q,i.a,i.qt,i.at,...(topics[i.group]||[])].join(" ").toLowerCase().normalize().includes(w)));
    root.querySelector("small").textContent=matches.length?t(matches.length+" of "+list.length+" questions",list.length+" ప్రశ్నల్లో "+matches.length+" కనిపిస్తున్నాయి"):
     t("No matches. Try another word or choose All topics.","ఫలితాలు లేవు. మరో పదం లేదా అన్ని విషయాలు ఎంచుకోండి.");

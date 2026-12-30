@@ -177,8 +177,37 @@ function imageBlock(p,c){
   ' data-owner-photo="'+(safeUrl?"true":"false")+'"'+
   ' alt="'+esc(productName(p))+'" title="'+esc(productName(p))+'">';
 }
+function packageView(img){
+ const article=img.closest(".product");
+ if(!article||!img.getAttribute("src")?.startsWith("./assets/packaging/")||typeof HTMLDialogElement==="undefined")return;
+ article.classList.add("has-package");
+ const open=document.createElement("button");
+ open.type="button";
+ open.className="package-view";
+ open.setAttribute("aria-haspopup","dialog");
+ open.setAttribute("aria-label",(language==="te"?"ప్యాక్ పెద్దగా చూడండి · ":"Enlarge packaging · ")+img.alt);
+ open.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/></svg>';
+ img.after(open);
+ img.addEventListener("error",()=>{open.remove();article.classList.remove("has-package");},{once:true});
+ open.onclick=()=>{
+  const te=language==="te";
+  const dialog=document.createElement("dialog");
+  dialog.className="package-dialog";
+  dialog.setAttribute("aria-labelledby","packageTitle");
+  dialog.setAttribute("data-no-translate","");
+  dialog.innerHTML=`<header><strong id="packageTitle">${esc(img.alt)}</strong>
+    <button type="button">${te?"మూసివేయి":"Close"} ×</button></header>
+    <img src="${esc(img.src)}" alt="${esc(img.alt)}">
+    <p>${te?"చిత్రం నమూనా మాత్రమే. అసలు ప్యాకింగ్, పరిమాణం మారవచ్చు.":"Illustration only. Actual packaging and pack size may vary."}</p>`;
+  document.body.append(dialog);
+  dialog.querySelector("button").onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+ };
+}
 function hydrateProductPhotos(){
  root?.querySelectorAll('img[data-photo-product]').forEach(img=>{
+  packageView(img);
   const name=img.dataset.photoProduct;
   const individual=villagePhoto(name);
   const urls=[...new Set([individual,photoFor(name)])].filter(src=>src&&src!==img.getAttribute("src"));

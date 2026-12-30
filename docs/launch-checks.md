@@ -50,3 +50,11 @@ In [Launch → Count opening stock](https://devikrupaorganicfarm.netlify.app/own
 **Review counts** shows just the changes. **Save counts** updates them together. A changed price, pack, reservation or inventory revision can invalidate the batch. If confirmation fails, reload saved quantities before trying again. Check all listed sizes for a quantity limit before marking a product in stock. Availability, ordering, alerts and payments are controlled separately.
 
 The list includes enabled, priced sizes of active products still marked out of stock that have inventory records and no active reservations. Use Inventory for other adjustments, batch details and source notes. Run `node tests/opening-stock.mjs` for the isolated database checks and `python3 tests/launch-browser.py` for the simulated owner workflow.
+
+## Trial and subscription estimates · 31 December 2026
+
+In [Compare orders and prepaid plans](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#plan-preview), choose the first delivery day, daily or alternate-day delivery, and the packs required for each visit. Compare one household’s one-time order, 7-day trial and 30- and 90-day plans. The visit list distinguishes the last actual delivery from the end of the term. Reload prices and settings after edits.
+
+Only priced regular sizes in visible categories are included. The preview identifies products marked out of stock or missing a stock limit. Confirm availability separately. Counts cover every scheduled visit. Each example uses a new customer with no credits, coupons, optional contribution or separate bottle deposit. Late payment verification can shift the actual schedule. The in-account reminder depends on a verified active plan, open requests and renewal eligibility. It sends no external message.
+
+Run `node tests/catalogue-combos.mjs` in a disposable environment for the bill, stock reservation, payment approval, reminder and expiry checks. Run `python3 tests/launch-browser.py` for the preview, failed loads, quantities and date selection.

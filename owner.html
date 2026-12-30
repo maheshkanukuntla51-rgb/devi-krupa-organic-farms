@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261230j"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261231a"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -339,6 +339,23 @@
     <p>Only these quantities will change. Prices, product visibility and ordering stay as they are.</p>
     <div class="actions"><button type="button" class="button secondary" id="countBack">Edit counts</button>
      <button type="button" class="button" id="countSave" disabled>Save counts</button></div>
+   </div>
+  </details>
+  <details id="planPreview" data-no-translate>
+   <summary>Compare orders and prepaid plans</summary>
+   <p>Use saved pack prices to estimate one household’s bill and stock needs. This preview never creates orders, reserves stock or takes payments.</p>
+   <div class="actions"><button class="button secondary" id="planReload" type="button">Reload prices and settings</button></div>
+   <p role="status" class="muted" id="planState"></p>
+   <div id="planExample" hidden>
+    <div class="plan-choices">
+     <label class="field">First delivery (IST)<input type="date" id="exampleDate" required></label>
+     <label class="field">Prepaid delivery frequency<select id="exampleStep"><option value="1">Every day</option><option value="2">Every other day</option></select></label>
+    </div>
+    <div id="examplePacks"></div>
+    <div class="actions"><button type="button" class="button secondary" id="examplePlus">Add another pack</button></div>
+    <p id="exampleNote" role="status"></p>
+    <div id="exampleCards"></div>
+    <small>Estimates exclude customer credits, coupons, optional contributions and refundable bottle deposits. The trial ends automatically. No plan renews or charges a customer automatically. Stock must cover all visits at the time of booking.</small>
    </div>
   </details>
   <details id="deliveryReview" data-no-translate>
@@ -739,6 +756,18 @@
       <button class="button" type="button" id="teamLaunch">Review launch checks</button>
     </div>
   </div>
+  <details class="card" id="deliveryPreview" data-no-translate>
+    <summary>Preview the Delivery Desk on a phone</summary>
+    <p>These screenshots show sample deliveries. They do not grant access or change assignments. Select a picture to see it full size.</p>
+    <div class="staff-examples">
+     <figure><figcaption>1. Today's route and progress</figcaption>
+      <a href="assets/staff-guide/sample-route.png" target="_blank" rel="noopener"><img loading="lazy" src="assets/staff-guide/sample-route.png" alt="Example phone dashboard with delivery reminders, route and progress for five stops"></a>
+     </figure>
+     <figure><figcaption>2. An assigned stop and parcel photo</figcaption>
+      <a href="assets/staff-guide/sample-stop.png" target="_blank" rel="noopener"><img loading="lazy" src="assets/staff-guide/sample-stop.png" alt="Example stop with products, navigation, call button and proof of delivery"></a>
+     </figure>
+    </div>
+  </details>
   <div class="columns">
     <section class="card" aria-labelledby="driverHeading">
       <h2 id="driverHeading">Delivery staff</h2>
@@ -758,6 +787,7 @@
         <button type="button" class="button" id="grantDelivery" disabled>Grant delivery access</button>
       </div>
       <p id="staffResult" role="status"></p>
+      <p class="muted sm">After you grant access, the employee signs in to <a href="delivery.html" target="_blank" rel="noopener">Delivery Desk</a> with the same email and password on their own device.</p>
       <h3>Current drivers</h3><div id="staffList"></div>
     </section>
     <section class="card" aria-labelledby="vehicleHeading">
@@ -821,4 +851,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261230j"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261231a"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

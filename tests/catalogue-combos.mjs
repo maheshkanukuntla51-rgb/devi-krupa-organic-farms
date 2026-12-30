@@ -267,6 +267,72 @@ await run("create trigger sync_prepaid_schedule before update on orders for each
 await run(sql("weekly_family_essentials"));
 await run("grant select on public.order_items to authenticated;update products set name_en='Cow Milk' where id=1");
 await run(sql("milk_bottle_register"));
+// Ordinary prepaid orders use the same release migrations as family boxes.
+// Roll back each customer scenario before running the next one.
+const {quote:planQuote}=await import("data:text/javascript;base64,"+fs.readFileSync(new URL("../plan-billing.js",import.meta.url)).toString("base64"));
+for(const [term,step,count,days] of [["trial7",1,7,7],["trial7",2,4,7],["monthly30",1,30,30],["monthly30",2,15,30],["quarterly90",1,90,90],["quarterly90",2,45,90]]){
+ await run("begin");
+ try{
+  const mustFail=async(fn,re)=>{
+   await run("savepoint blocked");
+   await assert.rejects(fn(),re);
+   await run("rollback to savepoint blocked;release savepoint blocked");
+  };
+  await who(1);await set(a,200);await set(b,100);
+  const prefs={monthly_discount_pct:10,quarterly_discount_pct:15};
+  const quote=planQuote(term,step,13000,500,prefs);
+  assert.equal(quote.count,count);assert.equal(quote.fee,0);
+  if(term==="trial7")assert.equal(quote.discount,0);
+  const total=quote.total/100,lines=[{variant_id:a,quantity:2},{variant_id:b,quantity:1}];
+  const ask=async(key,amount=total,kind="manual_upi",offset=2)=>(
+   await q("select app_private.request_prepaid_plan($1,$2,"+day+"+$3::int,'6:00 AM - 9:00 AM',$4,null,$5,$6,$7) id",
+     [uuid(key),JSON.stringify(lines),offset,kind,amount,term,step]))[0].id;
+  await who(2);
+  await mustFail(()=>ask(890,total,"cash"),/payment method/);
+  await mustFail(()=>ask(890,total,"manual_upi",0),/start date/);
+  await mustFail(()=>ask(890,total+0.01),/bill changed/);
+  await admin("update settings set subscription_requests_enabled=false");await who(2);
+  await mustFail(()=>ask(890),/paused/);
+  await admin("update settings set subscription_requests_enabled=true");await who(2);
+  const invoice=await ask(890);
+  assert.equal(await ask(890),invoice);
+  await mustFail(()=>ask(891),/pending plan/);
+  await who(1);
+  assert.equal((await getStock(a)).remaining,200-count*2);
+  assert.equal((await getStock(b)).remaining,100-count);
+  assert.equal((await q("select * from orders where subscription_id=(select subscription_id from orders where id=$1)",[invoice])).length,1);
+  await q("update orders set status='accepted' where id=$1",[invoice]);
+  await admin("insert into payments(order_id,amount,method,status,verified_by,verified_at) select id,total_amount,payment_method,'verified','"+uuid(1)+"',now() from orders where id='"+invoice+"'");
+  await who(1);await q("update orders set status='payment_verified',payment_status='verified' where id=$1",[invoice]);
+  assert.equal((await getStock(a)).remaining,200-count*2);
+  await admin("select 1");
+  const [s]=await q("select *,end_date-start_date+1 as days from subscriptions where invoice_id=$1",[invoice]);
+  assert.equal(+s.price,total);assert.equal(s.days,days);assert.equal(s.auto_renew,false);
+  assert.equal(+s.discount_amount,quote.discount/100);
+  const schedule=await q("select plan_day,total_amount,delivery_fee,delivery_date-"+day+" as offset_days from orders where subscription_id=$1 order by plan_day",[s.id]);
+  assert.equal(schedule.length,count);
+  for(const [i,visit] of schedule.entries()){
+   assert.equal(visit.offset_days,2+i*step);
+   assert.equal(visit.plan_day,1+i*step);
+   assert.equal(+visit.total_amount,i===0?total:0);
+   assert.equal(+visit.delivery_fee,0);
+  }
+  const move=async elapsed=>{
+   await q("update subscriptions set start_date="+day+"-$1::int,end_date="+day+"-$1::int+$2::int-1 where id=$3",[elapsed,days,s.id]);
+   return (await q("select phase,trial_reminder,renewal_reminder from plan_progress where id=$1",[s.id]))[0];
+  };
+  const reminder=term==="trial7"?"trial_reminder":"renewal_reminder";
+  const start=term==="trial7"?5:days-3;
+  assert.equal((await move(start-1))[reminder],false);
+  assert.equal((await move(start))[reminder],true);
+  assert.equal((await move(days-1))[reminder],true);
+  assert.deepEqual(await move(days),{phase:"expired",trial_reminder:false,renewal_reminder:false});
+  assert.equal((await q("select count(*)::int n from subscriptions where user_id=$1 and payment_status='verified'",[uuid(2)]))[0].n,1);
+  await who(2);
+  if(term==="trial7")await mustFail(()=>ask(892),/monthly or quarterly/);
+ }finally{await run("rollback")}
+}
+console.log("PASS standard daily and alternate-day prepaid bills, stock, approvals, payment restrictions, day-six trial reminder, end dates and no automatic renewal");
 const familyPacks=[{variant_id:a,quantity:2},{variant_id:b,quantity:1}];
 const createBox=(packs)=>q("insert into family_bundles(label,telugu,members,packs) values('Family box','కుటుంబం',3,$1) returning *",[JSON.stringify(packs)]);
 await who(2);await assert.rejects(createBox(familyPacks),/row-level security/);

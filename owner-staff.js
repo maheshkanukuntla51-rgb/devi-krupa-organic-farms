@@ -119,7 +119,7 @@ async function grantAccess(){
     if(data!==true)throw Error("Refresh the driver list to check whether access was granted.");
     resetMatch();
     $("#staffLookup").reset();
-    result("staffResult","Access granted. The employee can now sign in and open Delivery dashboard in My Account.");
+    result("staffResult","Access granted. The employee can now sign in directly to Delivery Desk on their own device.");
   }catch(e){resetMatch();result("staffResult",err(e),true);return;}
   finally{saving=false;controls();}
   await refreshTeam();

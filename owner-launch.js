@@ -1,4 +1,5 @@
 import {supabase, $, esc, money, err, message, readSettings, fetchCatalog, todayIndia} from "./farm-core.js";
+import {initPlanReview} from "./owner-plan-review.js?v=20261231a";
 import {initOpeningStock} from "./owner-opening-stock.js?v=20261230j";
 import {initDeliveryReview} from "./owner-delivery-review.js?v=20261230i";
 import {deliverySlots,morningWindow} from "./plan-billing.js?v=20261229e";
@@ -44,7 +45,7 @@ export function parseFee(input) {
     throw Error("Enter a non-negative fee with up to two decimal places. Enter 0 for free delivery.");
   return Number(value);
 }
-let state=null, busy=false, editStock, stockSaved, feeSaved, packReview, deliveryReview, openingStock;
+let state=null, busy=false, editStock, stockSaved, feeSaved, packReview, deliveryReview, openingStock, planReview;
 function setupResult(text,failed=false) {
   const box=$("#setupResult");
   box.className=failed?"error":"success";
@@ -194,6 +195,7 @@ export async function refreshLaunch() {
   busy=true;state=null;updateAction();
   packReview?.refresh();
   deliveryReview?.reset();
+  planReview?.reset();
   $("#launchSummary").textContent="Checking saved settings…";
   $("#launchChecks").replaceChildren();$("#launchReview").hidden=true;
   $("#stockReview").classList.add("hide");
@@ -211,6 +213,7 @@ export async function refreshLaunch() {
     catch{data.scheduleValid=false;}
     show(data);
     deliveryReview?.load(data,settings);
+    planReview?.load(data,settings);
     openingStock?.refresh(data.open);
     await showStockReview();
     const date=$("#plannedLaunchDate"),saved=settings.planned_launch_date||"";
@@ -245,6 +248,7 @@ export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   packReview=initPackReview(onEditStock);
   deliveryReview=initDeliveryReview();
   openingStock=initOpeningStock(refreshLaunch);
+  planReview=initPlanReview(refreshLaunch);
   stockSaved=onStockSaved;
   feeSaved=onFeeSaved;
   $("#quickFeeForm").addEventListener("submit",saveFee);

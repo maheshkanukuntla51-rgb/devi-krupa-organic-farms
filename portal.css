@@ -601,3 +601,32 @@
 .count-total{border:0;padding-bottom:0}
 #countStatus,#countPreview{scroll-margin-top:85px}
 @media(max-width:520px){#openingStock{padding:12px}#countRows label{padding:10px}#openingStock button{flex:1 1 auto;padding:9px 11px}}
+
+/* Owner Desk · Staff guide and plan comparison */
+#deliveryPreview,#planPreview{scroll-margin-top:100px;margin:0 0 16px;padding:16px;background:#fbfcf8;border:1px solid #bed3bd;border-radius:14px;color:#163d2b;overflow-wrap:anywhere}
+#deliveryPreview>summary,#planPreview>summary{cursor:pointer;font-size:1.1rem;font-weight:750;padding:6px 0}
+.staff-examples,.plan-choices,#exampleCards{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
+.staff-examples{max-width:840px;margin-inline:auto}
+.staff-examples figure{min-width:0;margin:0}
+.staff-examples figcaption{font-weight:700;margin:8px 0}
+.staff-examples img{display:block;border:1px solid #cbd9ca;border-radius:16px;width:100%;height:auto;max-width:390px;margin:auto}
+#planPreview [hidden]{display:none!important}
+#planPreview p,#planPreview small{display:block;line-height:1.45;margin:10px 0}
+#planPreview button{white-space:normal;font-size:.92rem}
+#examplePacks>div{display:grid;align-items:end;grid-template-columns:minmax(0,1fr) minmax(110px,18%) auto;gap:10px;margin-bottom:12px}
+#planPreview .field,#planPreview input,#planPreview select{width:100%;min-width:0;max-width:100%}
+#exampleCards article{padding:16px;border:1px solid #cad9ca;border-radius:12px;background:#fff;min-width:0}
+#exampleCards h4{font-size:1.02rem;margin:0 0 10px}
+#exampleCards strong{font-size:1.5rem;color:var(--g);font-variant-numeric:tabular-nums}
+#exampleCards .estimate-warning{color:#85451a}
+#exampleCards ul,#exampleCards ol{padding-left:22px;line-height:1.6;margin:.4rem 0}
+#exampleCards summary{font-weight:700;cursor:pointer;padding:.6rem 0}
+#exampleCards ol{max-height:230px;overflow:auto}
+#exampleNote{font-weight:650}
+@media(max-width:680px){
+ .staff-examples,.plan-choices,#exampleCards{grid-template-columns:minmax(0,1fr)}
+ #deliveryPreview,#planPreview,#exampleCards article{padding:12px}
+ #examplePacks>div{grid-template-columns:minmax(0,1fr) auto;padding-bottom:12px;border-bottom:1px solid #d1ddd0}
+ #examplePacks>div label:first-child{grid-column:1/-1}
+ #planPreview button{padding:10px}
+}

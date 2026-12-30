@@ -579,6 +579,11 @@
 </div></div><div id="tab-payments" class="tabpanel hide"><div class="card"><h3>GST collection is off</h3><p>Review registration, HSN and fees before launch. Simulations leave invoices unchanged.</p><button type="button" class="button secondary" id="openTaxReview">GST settings and reports</button></div><div class="card">
 <h2>Direct Payment Settings</h2><p class="notice">You can set up UPI, bank transfer or both before launch. Enter your payee name, tick the methods you want to offer and save below. Saving does not open checkout. Customers receive payment details only after you approve their order.</p>
 <p class="muted">Use your business receiving account or a bank-approved merchant UPI QR. Never enter a PIN, OTP, banking password, card number or secret.</p>
+<div class="card" id="collectionReview">
+<h3>Before enabling payments</h3>
+<p id="collectionStatus" role="status">Checking the compliance register…</p>
+<button type="button" class="button secondary" id="checkCollection">Review launch checks</button>
+</div>
 <div id="paymentSetupStatus" class="muted" role="status">Select this tab to load receiving details.</div>
 <form id="paymentSettingsForm" class="form" autocomplete="off"><fieldset id="receivingFields" disabled class="payment-fieldset">
 <label class="field">Account holder / payee name<input id="payeeName" maxlength="120" placeholder="Name shown in your bank / UPI app"></label>
@@ -698,4 +703,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261230d"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261230f"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

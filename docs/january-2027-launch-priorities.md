@@ -167,3 +167,7 @@ Owner reference: image(10).webp and Packaging-Preview.webp supplied in chat on D
 ## December 30 follow-up implementation
 
 The [Owner Desk guide](packages-6-8.md#packaging-photos) describes the bilingual FAQ editor and 49 alternative illustrations. This supersedes the earlier pending implementation notes. Original photos remain selected pending owner review. The new presentation excludes every vegetable, meat, poultry and fish item, including chicken pickle. No overlays are applied. Review the proposed designs against actual packaging and the brand mark before publication. Commerce remains closed.
+
+## Launch and health follow-up · 30 December
+
+[Owner instructions](packages-6-8.md#launch-and-compliance-checks) cover the ten launch checks, payment activation review and optional Netlify health target. Test cases cover missing FSSAI evidence, GST decisions, changed records, safe closure and isolation of preview release history. No owner review, payment authorization or legal approval is implied.

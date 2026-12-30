@@ -13,6 +13,26 @@ const nullable=s=>String(s||"").trim()||null;
 const fileExts={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
 const val=id=>nullable($("#"+id).value);
 function status(text){$("#paymentSetupStatus").textContent=text;}
+// A review failure must never prevent disabling existing methods or editing receiving details.
+async function reviewCollection(){
+ let review;
+ try{
+  const {data,error}=await supabase.rpc("owner_store_readiness");
+  if(!error)review=data?.review;
+ }catch{}
+ const ready=review?.ready===true;
+ for(const [id,key] of [["upiEnabled","upi_enabled"],["bankEnabled","bank_enabled"],["codEnabled","cod_enabled"]]){
+  $("#"+id).disabled=!ready&&!current[key];
+ }
+ const reason=!review?"Compliance status is unavailable. Refresh to retry.":
+  !review.fssai?"A current dated FSSAI document is missing.":
+  review.gst==="required"?"GST is marked required. Taxable checkout is unavailable.":
+  review.gst!=="documented"?"The GST applicability review is incomplete.":
+  review.unresolved?"Resolve the pending registrations.":"Confirm the latest compliance register.";
+ $("#collectionStatus").textContent=ready?
+  "Compliance review recorded. Verify receiving details before enabling a method. GST collection remains off.":
+  reason+" New payment methods are locked. You can still save receiving details or switch off existing methods.";
+}
 async function preview(path){const box=$("#qrCurrent");box.replaceChildren();if(!path){box.textContent="No QR image saved.";return;}try{const r=await supabase.storage.from("payment-qr").createSignedUrl(path,120);if(r.error)throw r.error;const img=document.createElement("img");img.src=r.data.signedUrl;img.alt="Saved receiving UPI QR";img.className="payment-qr";box.replaceChildren(img);}catch{box.textContent="QR preview unavailable. Refresh or upload a replacement.";}}
 export async function loadPaymentSettings(refresh=false){
  if(!canConfigurePayments()){status("Open the official Owner Dashboard in a separate tab to edit payment settings.");$("#receivingFields").disabled=true;$("#reloadPaymentSettings").disabled=true;return;}
@@ -23,7 +43,7 @@ export async function loadPaymentSettings(refresh=false){
  for(const [id,key] of [["payeeName","account_holder"],["bankName","bank_name"],["bankAccount","account_number"],["bankIfsc","ifsc"],["upiId","upi_id"]])$("#"+id).value=current[key]||"";
  $("#upiEnabled").checked=current.upi_enabled;$("#bankEnabled").checked=current.bank_enabled;$("#codEnabled").checked=!!current.cod_enabled;$("#upiQr").value="";$("#removeQr").checked=false;$("#removeQr").disabled=!current.qr_path;
  status((current.upi_enabled?"UPI enabled":"UPI disabled")+" · "+(current.bank_enabled?"Bank transfer enabled":"Bank transfer disabled")+" · Cash on delivery "+(current.cod_enabled?"enabled":"disabled")+" · Checkout launch is managed separately.");
- $("#receivingFields").disabled=false;void preview(current.qr_path);
+ await reviewCollection();$("#receivingFields").disabled=false;void preview(current.qr_path);
  }catch(e){current=null;status("Could not load payment settings. Select Refresh receiving details to retry.");message(err(e),"error");}finally{loading=false;}
 }
 async function save(e){
@@ -47,6 +67,7 @@ async function save(e){
  await loadPaymentSettings();
 }
 export function initPaymentSettings(){
+ $("#checkCollection").onclick=()=>document.querySelector('#tabs [data-tab="launch"]').click();
  $("#paymentSettingsForm").addEventListener("submit",save);
  $("#paymentSettingsForm").addEventListener("input",()=>{dirty=true;status("Unsaved changes. Select Save payment settings below.");});
  $("#reloadPaymentSettings").addEventListener("click",()=>loadPaymentSettings(true));

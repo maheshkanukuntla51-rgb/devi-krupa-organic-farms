@@ -13,13 +13,14 @@ function panel(d,r){
  return `<section class="card"><div class="ops-heading"><h2>Website health</h2>${button("Refresh","refresh")}</div>
  <div class="ops-metrics"><div>Pages and files<b>${d.checks.length?healthy+" / 9":"Unchecked"}</b></div><div>Open incidents<b>${open.length}</b></div>
  <div>Unverified payments<b>${Number(d.awaiting)}</b></div><div>Ordering<b>${d.orders?"Open":"Closed"}</b></div></div>
- <p>Target · ${s.target==="preview"?"GitHub Pages preview":"devikrupaorganicfarm.in"} · Monitoring ${s.monitor?"on":"off"} · Last scheduler run ${clock(d.scheduler)} IST</p>
+ <p>Target · ${s.target==="netlify"?"devikrupaorganicfarm.netlify.app":s.target==="preview"?"GitHub Pages preview":"devikrupaorganicfarm.in"} · Monitoring ${s.monitor?"on":"off"} · Last scheduler run ${clock(d.scheduler)} IST</p>
  <div class="actions">${button("Check now","check")}${button("Check this browser","diagnose")}${button("Emergency controls","controls")}${button("Website complaints ("+Number(d.problems)+")","support")}</div>
  <p>Checks request public pages without signing in or placing orders. A failed check is retried on the next monitoring cycle. Two consecutive failures open an incident.</p>
  <div class="ops-checks">${d.checks.map(x=>`<div><strong>${esc(x.screen)}</strong> ${badge(x.pending?"Checking":x.ok?"Passed":x.code?"Check failed · "+x.code:"No response",x.ok&&!x.pending)}
  <small>${clock(x.checked)}${x.healed?" · Recovered "+clock(x.healed):""}</small></div>`).join("")}</div>
  <details><summary>Monitoring and recovery settings</summary>
- <form id="ops-settings"><label>Site to check<select name="target"><option value="preview">GitHub Pages preview</option><option value="domain" ${s.target==="domain"?"selected":""}>devikrupaorganicfarm.in · after launch</option></select></label>
+ <form id="ops-settings"><label>Site to check<select name="target"><option value="preview">GitHub Pages preview</option><option value="netlify" ${s.target==="netlify"?"selected":""}>devikrupaorganicfarm.netlify.app · Netlify</option><option value="domain" ${s.target==="domain"?"selected":""}>devikrupaorganicfarm.in · after launch</option></select></label>
+ <p>Choose the site serving your customers. Changing sites resets the previous check results and closes its monitoring incidents. Use the GitHub Pages target for managed preview releases.</p>
  <div class="ops-checks">${Object.entries(labels).map(([key,title])=>`<label><input type="checkbox" name="${key}" ${s[key]?"checked":""}>${title}</label>`).join("")}</div>
  <p>Automatic recovery retries eligible public reads once. It never repeats a checkout or a payment. Only page names and issue types are logged. Push also needs device permission under Alerts & routes.</p>
  <button class="button">Save settings</button></form></details></section>
@@ -145,6 +146,7 @@ export function startOps(userId){
    if(op==="settings"){
     const form=new FormData(el),d={target:form.get("target"),revision:board.rules.revision};
     for(const key of Object.keys(labels))d[key]=form.has(key);
+    if(d.target!==board.rules.target&&!confirm("Switch the site being checked? Previous check results will clear and monitoring incidents for the previous site will close."))return;
     await desk("settings",d);result="Settings saved. Open pages use the new controls after a reload.";
    }else if(op==="investigating"||op==="resolved"){
     const item=board.cases.find(x=>x.id===el.closest("[data-case]").dataset.case);

@@ -3,13 +3,20 @@ import {isStoreHost, storeOrigin} from "./store-host.js";
 
 export function readinessRows(r) {
   const slots=Array.isArray(r.slots) ? r.slots : [];
+  const review=r.review;
+  const hasLicence=r.fssai===true && review?.fssai===true;
+  const gst=review?.gst;
+  const confirmed=review?.ready===true && review.confirmed===true && review.unresolved===0;
   const payments=[r.payments?.upi && "UPI",r.payments?.bank && "Bank transfer"].filter(Boolean);
   return [
     [r.packs > 0,"Products & Prices",r.packs > 0 ? r.packs+" available "+(r.packs===1?"pack":"packs")+" across "+r.products+" "+(r.products===1?"product":"products") : "Price at least one pack and mark both the product and pack available.","products"],
     [r.fee!=null && Number(r.fee)>=0,"Delivery fee",r.fee==null ? "Enter the fee in rupees, or 0 for free delivery." : money(r.fee)+" per one-time order before any offer","delivery"],
     [slots.length>0 && slots.every(s=>typeof s==="string" && !!s.trim()),"Delivery slots",slots.join(" · ") || "Add a one-time delivery window.","delivery"],
     [r.area_ready===true,"Delivery area",r.area_ready?"Mancherial boundary and postal PIN codes approved.":"Mark and approve the route and the PIN codes it covers.","area"],
-    [payments.length>0,"Payment Settings",payments.join(" · ") || "Save a payee name and enable UPI or bank transfer. You can do this before opening orders.","payments"],
+    [hasLicence,"FSSAI record",hasLicence?"A dated certificate is on file. Verify its details with the issuing authority.":"Add a current FSSAI certificate with issue and expiry dates.","documents"],
+    [gst==="documented","GST applicability",gst==="documented"?"Non-GST basis recorded. GST collection remains off.":gst==="required"?"GST is marked required. Taxable checkout is unavailable. Keep sales closed.":"Review GST with your adviser and record the decision and its basis. GST collection stays off.","compliance"],
+    [confirmed,"Compliance review",confirmed?"The owner confirmed the current records. This does not verify the licences.":review?.unresolved>0?review.unresolved+" other registration checks need attention. Resolve them and confirm the updated register.":!review?"Review unavailable. Refresh before enabling collection.":"Check all applicable registrations and confirm the latest review. The FSSAI and GST checks must pass.","compliance"],
+    [payments.length>0,"Payment Settings",payments.join(" · ") || "After compliance review, verify receiving details and approve UPI or bank transfer separately.","payments"],
     [r.drivers>0,"Delivery staff",r.drivers ? r.drivers+" delivery "+(r.drivers===1?"account":"accounts") : "Check the employee’s confirmed email and grant delivery access.","staff","staffEmail"],
     [r.vehicles>0,"Vehicles",r.vehicles ? r.vehicles+" active "+(r.vehicles===1?"vehicle":"vehicles") : "Register an active vehicle for dispatch.","staff","plate"]
   ];
@@ -220,6 +227,11 @@ export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   $("#tab-launch").addEventListener("click",e=>{
     const button=e.target.closest("[data-setup]");
     if(button){
+      if(button.dataset.setup==="compliance"){
+        const services=document.querySelector('#tabs [data-tab="services"]');
+        services.dataset.focus="compliance";services.click();delete services.dataset.focus;
+        return;
+      }
       selectTab(button.dataset.setup);
       if(button.dataset.field)document.getElementById(button.dataset.field)?.focus();
     }

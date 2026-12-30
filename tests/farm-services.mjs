@@ -133,4 +133,49 @@ await assert.rejects(docs('history'),/paused/);await assert.rejects(create('invo
 assert.equal((await call('desk')).tax.length,4);
 console.log('PASS owner-only GST drafts, paise reconciliation, historical rules, service fees, partial credits, cancellation, retries, payment channels and voided refunds');
 
+// Isolated owner, customer and delivery logins. Only the existing readiness summary is stubbed here.
+const gate=fs.readFileSync(new URL(fs.readdirSync(dir).find(x=>x.endsWith('_launch_compliance_status.sql')),dir),'utf8');
+await admin("create function app_private.launch_readiness() returns jsonb language sql as $$select '{\"open\":false}'::jsonb$$;"+gate);
+const review=async()=>(await one("select owner_store_readiness() as result")).result.review;
+for(const role of [0,2,3]){
+ await who(role);
+ await assert.rejects(review(),/permission denied|Owner access/);
+ await assert.rejects(q("select app_private.collection_review()"),/permission denied|Owner access/);
+}
+await who(1);
+assert.deepEqual(await review(),{fssai:false,gst:'pending',unresolved:0,confirmed:false,ready:false});
+const methods=['upi_enabled','bank_enabled','cod_enabled'];
+for(const key of methods)await assert.rejects(admin('update direct_payment_settings set '+key+'=true'),/FSSAI/);
+await admin(`insert into business_documents(id,kind,issued_on,expires_on) values ('${id(701)}','fssai',${today}-10,${today}+10),('${id(702)}','farm_photo',${today}-10,${today}+10)`);
+await who(1);
+assert.equal((await review()).fssai,true);
+const decision=(type,applies,note='',document='')=>record('compliance',{type,applies,note,document});
+await decision('GST','Required');
+await setup('compliance',{reviewed:'yes'},1);
+assert.equal((await review()).gst,'required');
+await assert.rejects(admin('update settings set ordering_open=true'),/GST/);
+await who(1);await decision('GST','Not applicable','  ');
+assert.equal((await review()).gst,'pending');
+await decision('GST','Not applicable','Disposable evidence for a simulated business');
+assert.equal((await review()).confirmed,false);
+await decision('Trade licence','Required','',id(702));
+assert.equal((await review()).unresolved,1);
+await decision('Trade licence','Check');
+assert.equal((await review()).unresolved,1);
+await decision('Trade licence','Not applicable','Simulated review');
+await decision('FSSAI','Required','',id(701));
+await setup('compliance',{reviewed:'yes'},2);
+assert.equal((await review()).ready,true);
+await admin('update direct_payment_settings set upi_enabled=true;update settings set ordering_open=true;');
+await admin(`update business_documents set expires_on=${today}-1 where id='${id(701)}'`);
+await who(1);assert.equal((await review()).ready,false);
+await assert.rejects(admin('update direct_payment_settings set bank_enabled=true'),/FSSAI/);
+await admin('update direct_payment_settings set upi_enabled=false;update settings set ordering_open=false');
+await assert.rejects(admin('update settings set ordering_open=true'),/FSSAI/);
+await admin(`update business_documents set expires_on=${today}+30,archived_at=now() where id='${id(701)}'`);
+await who(1);assert.equal((await review()).fssai,false);
+assert.equal((await review()).unresolved,1);
+console.log('PASS owner-only launch checks, GST decision, stale review, wrong evidence, expiry, archive and safe pause');
+
+
 await db.close();console.log('PASS private services, disabled defaults, privacy, dispatch, statements, day book, GST preview, offers, visits, staff and vehicles');

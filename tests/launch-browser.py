@@ -13,7 +13,7 @@ export const createClient=()=>{
  const date="2030-01-02";
  return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
-  const data=({settings:[settings],user_roles:[{user_id:user.id,role:"owner"}],products:[product],categories:[{id:1,name_en:"Meat",slug:"meat"}],
+  const data=({direct_payment_settings:[{id:1,upi_enabled:false,bank_enabled:false,cod_enabled:true}],settings:[settings],user_roles:[{user_id:user.id,role:"owner"}],products:[product],categories:[{id:1,name_en:"Meat",slug:"meat"}],
     variants:[{product_id:"fish",id:"pack",size:"500 g",price:99,available:true}],
     store_delivery_dates:product.preorder_skips.length?[]:[{product_id:"fish",id:null,available_on:date}]})[table]||[];
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
@@ -21,7 +21,7 @@ export const createClient=()=>{
   return o;
  },async rpc(name,args){
   const ok=data=>({data,error:null});
-  if(name==="owner_store_readiness")return ok({open:settings.ordering_open,slots:settings.delivery_slots,packs:1,priced:4,unavailable:3,products:1,drivers:1,vehicles:1,area_ready:true,fee:0,payments:{upi:true},fssai:false});
+  if(name==="owner_store_readiness")return ok({open:settings.ordering_open,slots:settings.delivery_slots,packs:1,priced:4,unavailable:3,products:1,drivers:1,vehicles:1,area_ready:true,fee:0,payments:{upi:true},fssai:!!window.cleared,review:{fssai:!!window.cleared,gst:window.cleared?"documented":"pending",unresolved:0,confirmed:!!window.cleared,ready:!!window.cleared}});
   if(name==="change_store_ordering"){
    if(args.p_expected_open!==settings.ordering_open)throw Error("stale owner");
    (window.switches??=[]).push(args.p_open);
@@ -64,8 +64,23 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  assert 'No current' in q('#launchLicence').inner_text()
  assert q('#storeAction').is_disabled() and p.evaluate('document.documentElement.scrollWidth<=innerWidth')
  q('#launchConfirm').check()
+ assert q('#storeAction').is_disabled() and not p.evaluate('window.switches')
+ assert 'GST applicability' in q("#launchChecks").inner_text()
+ q('[data-tab="payments"]').click()
+ p.wait_for_function('document.querySelector("#collectionStatus").innerText.includes("missing")')
+ assert q('#upiEnabled').is_disabled() and q('#bankEnabled').is_disabled()
+ assert q('#codEnabled').is_enabled() and q('#upiId').is_enabled()
+ p.evaluate('window.cleared=true')
+ q('#checkCollection').click()
+ p.wait_for_function('document.querySelector("#launchSummary").innerText.includes("10 of 10")')
+ assert not q('#launchConfirm').is_checked()
+ q('#launchConfirm').check()
  q('#storeAction').click()
  p.wait_for_function('document.querySelector("#storeAction").innerText.includes("Pause")')
+ p.evaluate('window.cleared=false')
+ q('#refreshLaunch').click()
+ p.wait_for_function('document.querySelector("#launchLicence").innerText.includes("No current")')
+ assert q('#storeAction').is_enabled()
  q('#storeAction').click()
  p.wait_for_function('window.switches?.length===2')
  assert p.evaluate('window.switches')==[True,False]

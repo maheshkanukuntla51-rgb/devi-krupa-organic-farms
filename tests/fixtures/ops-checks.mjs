@@ -7,8 +7,8 @@ export async function opsChecks({admin,run,q,one,who,id,dir,rpc}){
  await admin(`
   ${profit.slice(profit.indexOf("create function app_private.owner_only"),profit.indexOf("-- A completed visit"))}
   create table cron.job(jobid int,jobname text);create table cron.job_run_details(jobid int,end_time timestamptz,status text);
-  create sequence net.calls;
-  create function net.http_get(url text,timeout_milliseconds int) returns bigint language sql as $$ select nextval('net.calls') $$;
+  create sequence net.calls;create table net.request_urls(url text);
+  create function net.http_get(url text,timeout_milliseconds int) returns bigint language sql as $$ insert into net.request_urls values($1);select nextval('net.calls') $$;
   create table net._http_response(id bigint,status_code int,content text,error_msg text);
   alter table app_private.support_tickets add column topic text,add column state text;
   alter table settings add column ordering_open boolean default false;
@@ -19,6 +19,7 @@ export async function opsChecks({admin,run,q,one,who,id,dir,rpc}){
   ${["business_entries","donation_entries","purchase_receipts","purchase_lines","stock_reservations","visit_packing","visit_credits","bottle_movements","expiry_batches","waste_log","packaging_items","packaging_moves","supplier_entries"].map(x=>"create table if not exists "+x+"(id int);").join("\n")}
   ${sql('owner_health_and_maintenance')}
   ${sql('controlled_store_releases')}
+  ${sql('netlify_health_target')}
  `);
  const count=(await q("select * from orders")).length;
  const desk=rpc('maintenance'),health=rpc('client_health'),releases=rpc("owner_releases");
@@ -92,5 +93,22 @@ export async function opsChecks({admin,run,q,one,who,id,dir,rpc}){
  await order("rollback",first);assert.equal((await gate()).sha,first);
  await response(first);assert.deepEqual(await gate(),{managed:true});
  assert.equal((await board()).history[0].state,'healthy');
+ // Test Netlify in isolation from the managed GitHub release workflow.
+ const current=(await desk('board')).rules;
+ await assert.rejects(desk("settings",{...current,target:"another-site"}));
+ await desk("settings",{...current,target:"netlify"});
+ assert.equal((await desk("board")).checks.length,0);
+ await admin("truncate net.request_urls");
+ await response(second);
+ assert.equal((await board()).rules.live,first);
+ assert.equal((await board()).preflight,false);
+ await admin("select 1"); // Only the isolated database operator can inspect the simulated HTTP queue.
+ const targets=(await q("select url from net.request_urls")).map(x=>new URL(x.url));
+ assert.equal(targets.length,9);
+ assert(targets.every(x=>x.origin==='https://devikrupaorganicfarm.netlify.app'));
+ await who(1);
+ assert.equal((await desk("board")).checks.filter(c=>c.ok).length,9);
+ console.log("PASS nine fixed Netlify paths, target reset, isolation from GitHub approval and rollback history");
+
  console.log("PASS incident privacy, deduplication, limits, staff alerts, recovery, local snapshot verification, preflight, upgrade schedule, cancellation and rollback");
 }

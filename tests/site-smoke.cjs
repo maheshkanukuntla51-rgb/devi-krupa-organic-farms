@@ -578,7 +578,12 @@ test("launch reviews eligible packs and distinguishes saved stock without assumi
  assert.equal(products[0].availability,false);
  const settings={packs:0,fee:null,slots:["AM","PM"],payments:{upi:false,bank:false},drivers:0,vehicles:0};
  assert.equal(readinessRows(settings).filter(r=>r[0]).length,1);
- assert.ok(readinessRows({...settings,area_ready:true,packs:1,products:1,fee:0,payments:{bank:true},drivers:1,vehicles:1}).every(r=>r[0]));
+ const old={...settings,area_ready:true,packs:1,products:1,fee:0,payments:{bank:true},drivers:1,vehicles:1};
+ assert.ok(!readinessRows(old).every(r=>r[0]));
+ const checked={...old,fssai:true,review:{fssai:true,ready:true,confirmed:true,unresolved:0,gst:"documented"}};
+ assert.ok(readinessRows(checked).every(r=>r[0]));
+ for(const changed of [{gst:"required"},{ready:false},{unresolved:1},{fssai:false},{confirmed:false}])
+   assert.ok(!readinessRows({...checked,review:{...checked.review,...changed}}).every(r=>r[0]));
  assert.ok(read("owner.html").includes('id="stockLinks"'));
  assert.match(read("owner-app.js"),/editProduct\(id,true\)/);
 });

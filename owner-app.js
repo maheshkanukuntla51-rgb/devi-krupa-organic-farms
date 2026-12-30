@@ -26,8 +26,8 @@ import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUp
 import {initTeam,refreshTeam} from "./owner-staff.js?v=20261227d";
 import {villagePhoto,checkProductText,packagingNames,photoFor,setPackaging} from "./village-photos.js?v=20261230d";
 import {isStoreHost} from "./store-host.js";
-import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261229q";
-import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227k";
+import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261230f";
+import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261230f";
 import {plans} from "./plan-billing.js";
 let planMap=new Map();
 let catalog={categories:[],products:[],variants:[]},selected=null,settings=null,regRows=[],visibleRegRows=[],regInterestMap=new Map(),profiles=[],orders=[],drivers=[],vehicles=[];
@@ -870,7 +870,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#services")serviceTab.click();
  void startSupport(user.id,true);
  startCare(user.id,true,openCareTicket);
- import("./owner-ops.js?v=20261229p").then(m=>m.startOps(user.id)).catch(()=>{S("tab-ops").textContent="Health controls unavailable. Refresh this page to try again.";});
+ import("./owner-ops.js?v=20261230f").then(m=>m.startOps(user.id)).catch(()=>{S("tab-ops").textContent="Health controls unavailable. Refresh this page to try again.";});
  if(location.hash==="#ops")document.querySelector('[data-tab="ops"]').click();
  S("reviewFreshness").onclick=()=>document.querySelector('[data-tab="care"]').click();
  if(location.hash==="#care")document.querySelector('[data-tab="care"]').click();

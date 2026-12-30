@@ -179,4 +179,64 @@ console.log('PASS owner-only launch checks, GST decision, stale review, wrong ev
 
 
 await (await import("./fixtures/reconciliation.mjs")).reconciliation({dir,call,setup,record,docs});
+// Register records survive the activity-feed limit. All fixtures stay in PGlite.
+const registerSQL=fs.readFileSync(new URL(fs.readdirSync(dir).find(x=>x.endsWith('_owner_compliance_register.sql')),dir),'utf8');
+await admin(registerSQL);
+const register=async(action='read',expected=null,entry=null)=>(await one("select owner_compliance_register($1,$2,$3::jsonb) result",[action,expected,entry?JSON.stringify(entry):null])).result;
+for(const role of [0,2,3]){
+ await who(role);await assert.rejects(register(),/permission denied|Owner access/);
+ await assert.rejects(register("confirm","test"),/permission denied|Owner access/);
+}
+await admin("update auth.users set banned_until=now()+interval '1 hour' where id='"+id(1)+"'");
+await who(1);await assert.rejects(register(),/Verified owner/);
+await admin(`
+ update auth.users set banned_until=null where id='${id(1)}';
+ alter table business_documents add column object_path text default 'never-return-file-path';
+ insert into app_private.service_log(feature,actor,day,detail) select 'status','${id(1)}',${today},'{"title":"unrelated private draft"}' from generate_series(1,610);
+ update app_private.service_rules set enabled=false,config='{}',revision=revision+1 where feature='compliance';`);
+await who(1);
+const paused=await register();
+assert.equal(paused.enabled,false);assert.equal(paused.review.fssai,false);
+assert.equal(paused.entries.find(x=>x.type==="GST").applies,"Not applicable");
+assert.equal(paused.entries.find(x=>x.type==="FSSAI").document,id(701));
+assert(!JSON.stringify(paused).includes('unrelated private draft'));
+assert(!paused.documents.some(d=>d.kind==='farm_photo'||d.id===id(701)));
+await assert.rejects(register("record",paused.version,{type:"GST",applies:"Check"}),/paused/);
+await assert.rejects(register("confirm",paused.version),/paused/);
+await setup('compliance',{},paused.revision);
+let view=await register();
+await assert.rejects(register("confirm",view.version),/current licence/);
+await assert.rejects(register("record",view.version,{type:"GST",applies:"Exempt",note:"  "}),/basis/);
+await assert.rejects(register("record",view.version,{type:"Trade licence",applies:"Required",document:id(702)}),/matching/);
+const fssai={type:"FSSAI",applies:"Required",document:id(703),note:"Check renewal"};
+await admin(`insert into business_documents(id,kind,title,issued_on,expires_on) values('${id(703)}','fssai','Sample food licence',${today}-1,${today}+35)`);
+await who(1);await assert.rejects(register("record",view.version,fssai),/changed/);
+view=await register();assert(!JSON.stringify(view).includes('never-return-file-path'));
+await assert.rejects(register("record",view.version,{...fssai,type:'Organic certification'}),/matching/);
+assert.equal(await register("record",view.version,fssai),true);
+await assert.rejects(register("record",view.version,{...fssai,note:"Other tab"}),/changed/);
+await assert.rejects(register("confirm",view.version),/changed/);
+view=await register();
+assert.equal(view.entries.find(e=>e.type==='FSSAI').note,fssai.note);
+assert.equal(view.review.confirmed,false);
+const saveGst=async(applies,note="")=>register("record",(await register()).version,{type:"GST",applies,note});
+await saveGst("Required");
+await assert.rejects(register("confirm",(await register()).version),/current licence/);
+await saveGst("Exempt","Temporary fixture only");
+view=await register();
+assert.equal((await review()).ready,false);
+await admin("update business_documents set expires_on="+today+"-1 where id='"+id(703)+"'");
+await who(1);await assert.rejects(register("confirm",view.version),/changed/);
+await assert.rejects(register("confirm",(await register()).version),/current licence/);
+await admin("update business_documents set expires_on="+today+"+1 where id='"+id(703)+"'");
+await who(1);view=await register();
+assert.equal(await register("confirm",view.version),true);
+assert.equal((await review()).ready,true);
+await assert.rejects(register("confirm",view.version),/changed/);
+await saveGst("Check");
+assert.equal((await review()).ready,false);
+await admin("select 1");
+assert.equal((await one("select ordering_open from settings where id=1")).ordering_open,false);
+assert.equal((await one("select upi_enabled or bank_enabled or cod_enabled as active from direct_payment_settings")).active,false);
+console.log('PASS full private register, 610 newer entries, paused view, document privacy, grants, stale edits and confirmation, expiry, GST and independent switches');
 await db.close();console.log('PASS private services, disabled defaults, privacy, dispatch, statements, day book, GST preview, offers, visits, staff and vehicles');

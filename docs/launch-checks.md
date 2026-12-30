@@ -58,3 +58,14 @@ In [Compare orders and prepaid plans](https://devikrupaorganicfarm.netlify.app/o
 Only priced regular sizes in visible categories are included. The preview identifies products marked out of stock or missing a stock limit. Confirm availability separately. Counts cover every scheduled visit. Each example uses a new customer with no credits, coupons, optional contribution or separate bottle deposit. Late payment verification can shift the actual schedule. The in-account reminder depends on a verified active plan, open requests and renewal eligibility. It sends no external message.
 
 Run `node tests/catalogue-combos.mjs` in a disposable environment for the bill, stock reservation, payment approval, reminder and expiry checks. Run `python3 tests/launch-browser.py` for the preview, failed loads, quantities and date selection.
+
+## Private FSSAI and GST checklist · 31 December 2026
+
+Open [Review FSSAI and GST](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#compliance) in Owner Desk. You can read all saved decisions while the register is paused. Its 15 suggested categories are prompts. Ask your adviser which apply to your business.
+
+1. In [Private documents](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#documents), save the current FSSAI certificate with both issue and expiry dates. Check the original with the issuing authority.
+2. Enable the compliance register when ready to record decisions. For GST, record the basis for an exemption or non-applicability. If GST is required, keep sales closed until taxable checkout is supported.
+3. Link current evidence for required items. Use **Check** when unsure. Revisit open entries and confirm only after reviewing all applicable requirements. If the documents or register changed in another tab, refresh and review the latest entries before saving.
+4. Review expiry dates again before launch. Pausing the register clears confirmation and keeps decisions on file. Confirming a review cannot open orders, publish files or switch on payments or GST.
+
+The checklist helps you keep records. It cannot establish legal compliance. Run `node tests/farm-services.mjs` and `python3 tests/services-browser.py` for the isolated database and simulated Owner Desk checks.

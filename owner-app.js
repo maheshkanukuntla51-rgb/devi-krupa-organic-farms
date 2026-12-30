@@ -864,13 +864,15 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  });
  if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  let services;
- const openServices=(feature)=>{services??=import("./service-owner.js?v=20261230g");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
+ const openServices=(feature)=>{services??=import("./service-owner.js?v=20261231b");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
  const serviceTab=document.querySelector('[data-tab="services"]');
  serviceTab.addEventListener("click",()=>openServices(serviceTab.dataset.focus));
  S("openTaxReview").onclick=()=>{serviceTab.dataset.focus="tax";serviceTab.click();delete serviceTab.dataset.focus;};
  const showFeature=key=>{serviceTab.dataset.focus=key;serviceTab.click();delete serviceTab.dataset.focus;S("tab-services").scrollIntoView({block:"start"})};
  S("openAppLogo").onclick=S("fromFarmLogo").onclick=()=>showFeature("branding");
  S("openReconciliation").onclick=()=>showFeature("reconciliation");
+ S("openCompliance").onclick=()=>showFeature("compliance");
+ if(location.hash==="#compliance")showFeature("compliance");
  if(location.hash==="#reconciliation")showFeature("reconciliation");
  if(location.hash==="#app-logo")showFeature("branding");
  if(location.hash==="#services")serviceTab.click();

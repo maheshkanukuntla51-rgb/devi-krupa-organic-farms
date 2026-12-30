@@ -27,3 +27,27 @@
  #farmPrint.gst-proof .svc-table :is(td,th):first-child{width:19%}
  #farmPrint.gst-proof :is(tr,.svc-figures){break-inside:avoid}
 }
+
+/* Private licence and tax review */
+.services .cr-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.9rem}
+.services .cr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.services .cr-check{border:1px solid #e6d4b4;border-left:4px solid #b87225;background:#fff8e9;padding:14px;border-radius:12px;color:#613907}
+.services .cr-grid .cr-good{border-color:#c9decd;border-left-color:#38814d;background:#f3f8f0;color:#19492e}
+.services .cr-check p,.services .cr-item p{margin:5px 0 0;line-height:1.5;font-size:.9rem}
+.services .cr-item{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid #dee5d8;padding:14px 0}
+.services .cr-item>div{flex:1 1 230px;min-width:0}
+.services .cr-item h4{margin:0 0 4px;font-size:1rem}
+.services .cr-item span,.services .cr-notes{font-size:.88rem;color:#49634e}
+.services .cr-item .cr-attention{color:#804713}
+.services .cr-item .cr-clear{color:#25683d}
+.services .cr-others{padding:0 12px}
+.services [data-cr-edit]{padding:16px;background:#f5f8ee;border:1px solid #c7dabe;border-radius:14px;scroll-margin-top:86px;margin:16px 0}
+.services [data-register] .svc-note{height:auto}
+.services [data-register] [role=status]{scroll-margin-top:90px}
+.services [data-register] .button:disabled{opacity:.65;cursor:not-allowed}
+@media(max-width:620px){
+ .services .cr-grid{grid-template-columns:minmax(0,1fr)}
+ .services [data-cr-edit]{padding:10px}
+ .services [data-register] .svc-actions button{flex:1 1 150px}
+ .services .cr-item .button{min-width:92px}
+}

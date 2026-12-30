@@ -1,3 +1,4 @@
+import {mountCompliance} from "./owner-compliance.js?v=20261231b";
 import {esc,todayIndia,money,fetchCatalog,readSettings,supabase} from "./farm-core.js";
 import {api,area,btn,choose,field,num,form,values,table,metrics,names,printBlock,dateField,report,saveFile} from "./service-ui.js?v=20261230g";
 import {workbook} from "./workbook.js?v=20261228c";
@@ -5,7 +6,6 @@ import {taxPane,taxAction,matchAction,matchPane} from "./service-tax.js?v=202612
 import {studio,studioAction} from "./service-studio.js?v=20261230g";
 const root=document.getElementById("tab-services"),$=s=>root.querySelector(s);
 const groups={"Business":["daily","reconciliation","compliance","tax","statement","preferences"],"Brand & marketing":["branding","status","qr","labels","survey"],"Customer requests":["season","group","bulk","visit","story"],"People & travel":["attendance","salary","vehicle"]};
-const docs=["FSSAI","GST","Trade licence","Shops and Establishments","Organic certification","Udyam / MSME","Trademark","Legal Metrology","Weighing verification","Meat and fish permissions","Lab reports","EPF","ESI","Pollution permissions","Other"];
 const offers=["season","group","bulk","visit"],studios=["branding","status","qr","labels"];
 let active="daily",state,loadId=0,busy=false;
 const note=s=>'<p class="svc-note">'+esc(s)+'</p>';
@@ -34,18 +34,6 @@ function requests(f,logs){
  <p>${esc(x.contact)} · ${esc(x.detail.note)} ${x.detail.estimate!=null?esc(money(x.detail.estimate))+" estimate":""}</p>
  ${x.state==="requested"?'<div class="svc-actions">'+["approved","declined"].map(k=>btn(k==="approved"?"Approve request":"Decline","decision",'data-id="'+esc(x.id)+'" data-state="'+k+'"')).join("")+"</div>":""}</details>`).join("")||"<p>No requests yet.</p>");
 }
-function compliance(logs){
- const list=state.documents;
- const rows=docs.map(k=>{
-  const d=logs.find(x=>x.detail.type===k)?.detail,doc=list.find(x=>x.id===d?.document);
-  const days=doc?.expiry?Math.round((Date.parse(doc.expiry)-Date.parse(todayIndia()))/86400000):null;
-  return [k,d?.applies||"Check",doc?.ref||doc?.title||(d?.document?"Replace archived file":"—"),doc?.issue,doc?.expiry,
-    days==null?"Check validity":days<0?"Expired":days<=7?"Urgent · "+days+" days":days<=30?"Renew within 30 days":days<=60?"Renew within 60 days":"On file",d?.note];
- });
- return note("Confirm applicability with your adviser. Use Documents to upload or replace originals and review history. Only the separate approved FSSAI copy and approved product disclosures can appear publicly.")+
- btn("Open private documents","documents")+table(["Registration","Applicability","On file","Issued","Expiry","Review","Notes"],rows)+
- form("record",choose("type","Registration",docs)+choose("applies","Applicability",["Check","Required","Exempt","Not applicable"])+choose("document","Link a current document",list.map(x=>[x.id,x.title+" · "+(x.ref||x.kind)]),"",false)+area("note","Basis or renewal action","","maxlength=300"),"Save review")+note("Before enabling a payment method or opening orders, record the GST review and all applicable licences. A current FSSAI record is required. Registered taxable sales stay locked until GST integration is reviewed. Document any exemption or non-applicability with your adviser.")+btn("Confirm compliance review","attest");
-}
 function staff(f,logs){
  const vehicle=f==="vehicle",pay=f==="salary",list=vehicle?state.vehicles:state.staff,k=vehicle?"vehicle":"staff";
  const fields=choose(k,vehicle?"Vehicle":"Delivery staff",list.map(x=>[x.id,x.title||x.id.slice(0,8)]))+
@@ -70,6 +58,7 @@ function monthly(f,month,subject){
 function pane(f){
  const r=state.rules[f],d=r.data,logs=state.logs.filter(x=>x.feature===f);
  const start=f==="branding"?`<h2>Customer app logo</h2><p>${r.on?"Custom logo published":"Original Devi Krupa logo in use"}</p>`:`<h2>${esc(names[f])}</h2><p>${r.on?"Enabled":"Paused"} · revision ${r.rev}</p>`;
+ if(f==="compliance")return '<h2>Compliance register</h2><div data-register data-no-translate><div role="status" data-cr-status></div><div data-cr-body></div></div>';
  if(f==="tax")return start+taxPane(state);
  if(studios.includes(f))return start+studio(f,state,switches(f,r,""));
  let out=start;
@@ -84,7 +73,6 @@ function pane(f){
  if(!r.on)return out;
  if(f==="reconciliation")out+=matchPane();
  if(f==="daily")out+=form("summary",dateField(),"View day")+'<div data-result></div>';
- if(f==="compliance")out+=compliance(logs);
  if(["attendance","salary","vehicle"].includes(f))out+=staff(f,logs);
  return out;
 }
@@ -95,9 +83,10 @@ function showStatus(msg){const s=$('[role=status]');if(s){s.textContent=msg;if(m
 function render(msg=""){
  const f=active;
  root.innerHTML=`<div class="svc-grid"><nav class="svc-nav" aria-label="Farm services">${Object.entries(groups).map(([label,items])=>'<b>'+label+'</b>'+items.map(k=>`<button type="button" data-action="select" data-feature="${k}" aria-pressed="${f===k}">${esc(names[k])}<small>${k==="branding"?(state.rules[k].on?"Custom":"Original"):(state.rules[k].on?'On':'Off')}</small></button>`).join("")).join("")}</nav>
- <section class="card"><div role="status"></div>${pane(f)}<div class="svc-actions">${btn("Refresh","refresh")}</div><small>India time · Latest 600 register entries. Export and reconcile before closing a period.</small></section></div>`;
+ <section class="card"><div role="status"></div>${pane(f)}<div class="svc-actions">${btn("Refresh","refresh")}</div><small>${f==="compliance"?"All saved compliance decisions · India time":"India time · Latest 600 register entries. Export and reconcile before closing a period."}</small></section></div>`;
  const nav=$(".svc-nav");if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft=$('[aria-pressed=true]').offsetLeft-nav.offsetLeft;
  showStatus(msg);
+ if(f==="compliance")void mountCompliance($("[data-register]"));
  if(f==="daily"&&state.rules.daily.on)summary(todayIndia()).catch(e=>showStatus(e.message));
  if($("[data-month]"))monthly(f,todayIndia().slice(0,7));
 }
@@ -111,12 +100,9 @@ async function action(act,d,b,formEl){
  if(act==="month")return monthly(f,d.month,d.subject);
  if(act==="excel")return saveFile(workbook(state.sheet),f+".xlsx");
  if(["documents","staff"].includes(act))return document.querySelector('[data-tab="'+act+'"]').click();
+ if(f==="compliance")return;
  if(act==="decision")await api("decision",{id:b.dataset.id,state:b.dataset.state});
- else if(act==="disable")await save(f==="compliance"?{}:r.data,false);
- else if(act==="attest"){
-  if(!confirm("Have you checked every applicable registration, documented whether GST applies with your adviser and verified current licences? This records your review only. Payment methods and orders remain unchanged."))return;
-  await save({reviewed:"yes"});
- }
+ else if(act==="disable")await save(r.data,false);
  else if(act==="enable")await save(r.data);
  else if(act==="configure"){
   if(f==="survey")d.questions=d.questions.split("\n").map(x=>x.trim()).filter(Boolean);

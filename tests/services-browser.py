@@ -16,6 +16,7 @@ export const createClient=()=>{
  const role=location.pathname.endsWith('owner.html')?'owner':'customer',user={id:role,email:role+"@example.test"};
  const settings={id:1,ordering_open:false,delivery_slots:[],delivery_slot_minutes:60,registration_open:true};
  const rules=Object.fromEntries("daily reconciliation statement preferences compliance tax branding status qr labels survey season bulk group story visit attendance salary vehicle".split(" ").map(x=>[x,{on:x!=="branding",rev:1,data:{}}]));
+ if(location.hash==="#compliance")rules.compliance.on=false;
  return {storage:{from(){return {
   async upload(path,file){(window.uploads??=[]).push([path,file.type]);return {error:null}},
   getPublicUrl(path){return {data:{publicUrl:"/assets/install/icon-192.png?"+path}}}
@@ -26,6 +27,24 @@ export const createClient=()=>{
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(name,a){
+  if(name==="owner_compliance_register"){
+   const r=rules.compliance;
+   const reg=window.registerMock??={day:"2026-12-31",entries:[],version:"v1",documents:[],
+    review:{fssai:false,gst:"pending",unresolved:0,ready:false,confirmed:false}};
+   if(a.p_action==="read"){
+    if(window.failedRead)return {error:{message:"offline"}};
+    return {data:structuredClone({...reg,enabled:r.on,revision:r.rev})};
+   }
+   (window.regWrites??=[]).push(a);
+   if(window.stale||a.p_expected!==reg.version)return {error:{code:"P0001",message:"Register or documents changed. Refresh and review the latest records."}};
+   if(a.p_action==="record"){
+    const row=a.p_entry;
+    reg.entries=reg.entries.filter(e=>e.type!==row.type).concat([{...row,day:reg.day}]);
+    if(row.type==="GST")reg.review.gst=row.applies==="Required"?"required":row.applies==="Check"?"pending":"documented";
+    reg.review.ready=reg.review.confirmed=false;
+   }else if(a.p_action==="confirm"){reg.review.ready=reg.review.confirmed=true}
+   reg.version+="x";return {data:true};
+  }
   if(name==="invoice_reconciliation"){
    const bill={serial:27,order:"fake-id",day:"2026-12-15",method:"cash",phase:"Cash handover pending",credit:0,cost:12500,received:0,net:0,sales_refund:0,donation_refund:0,snapshot:true,receipts:1,visits:1,issues:["Cash record mismatch"]};
    if(a.op==="month"){
@@ -152,6 +171,73 @@ with sync_playwright() as pw:
  click('#tab-services [data-action=disable]');has('#tab-services','Enable Payment reconciliation')
  assert not q('[data-books]').count()
  print('PASS reconciliation paging, invoice links, original bill comparison, pausing and Excel')
+ go('about:blank')
+ go('owner.html?launch=owner#compliance')
+ has('[data-register]','Read only')
+ assert q('.cr-item').count()==15 and q('[data-cr=edit]').count()==0
+ assert not p.evaluate("window.regWrites||window.last")
+ for width in (320,360,390,768,1366):
+  p.set_viewport_size({'width':width,'height':840});fits()
+  assert p.evaluate('document.querySelector("[data-register]").scrollWidth<=document.querySelector("[data-register]").clientWidth+1')
+ p.set_viewport_size({'width':360,'height':810})
+ click('[data-cr=enable]');has('[data-register]','Register enabled')
+ assert p.evaluate("last.payload.feature==='compliance' && last.payload.enabled===true && !last.payload.data.reviewed")
+ assert q('[data-cr=confirm]').is_disabled()
+ click('[data-cr=edit][data-index="1"]')
+ choice=q('[data-cr-form] select[name=applies]');note=q('[data-cr-form] textarea')
+ choice.select_option('Exempt')
+ assert note.evaluate("n=>n.required")
+ note.fill('   ');click('[data-cr-form] button[type=submit]')
+ has('[data-cr-status]','Enter the basis')
+ assert not p.evaluate('window.regWrites')
+ choice.select_option('Required');note.fill('Discuss with adviser');click('[data-cr-form] button[type=submit]')
+ has('[data-register]','Taxable checkout is unavailable')
+ assert p.evaluate('regWrites[0].p_expected==="v1" && regWrites[0].p_entry.type==="GST"')
+ click('[data-cr=edit][data-index="1"]')
+ assert choice.input_value()=='Required' and note.input_value()=='Discuss with adviser'
+ choice.select_option('Not applicable');note.fill('Fixture only <img>');click('[data-cr-form] button[type=submit]')
+ has('[data-register]','Fixture only <img>');assert not q('[data-register] img').count()
+ assert q('[data-cr=confirm]').is_disabled()
+ p.evaluate("""()=>{
+  registerMock.documents=[
+   {id:"valid",title:"Sample <img> licence",ref:"Test ref",kind:"fssai",issue:"2026-01-01",expiry:"2027-01-03"},
+   {id:"unrelated",title:"Other document",kind:"tax",issue:null,expiry:null},
+   {id:"expired",title:"Expired licence",kind:"licence",issue:"2024-01-01",expiry:"2025-12-31"}];
+  registerMock.entries.push({type:"Trade licence",applies:"Required",document:"expired",day:"2026-12-01"},
+   {type:"Organic certification",applies:"Required",document:"archived",day:"2026-11-01"});
+  registerMock.review.fssai=true;registerMock.review.unresolved=2;
+ }""")
+ click('#tab-services [data-action=refresh]');has('[data-register]','Expires in 3 days')
+ has('[data-register]','File archived or missing');has('[data-register]','Expired')
+ assert q('[data-cr=confirm]').is_disabled()
+ click('[data-cr=edit][data-index="0"]')
+ docs=q('[data-cr-form] [name=document]')
+ assert docs.locator('option').count()==2
+ docs.select_option('valid');choice.select_option('Required');fits()
+ click('[data-cr-form] button[type=submit]');has('[data-register]','Sample <img> licence')
+ assert not q('[data-register] img').count()
+ assert p.evaluate('regWrites.at(-1).p_entry.document==="valid"')
+ p.evaluate("registerMock.entries=registerMock.entries.slice(0,1).concat(registerMock.entries.slice(-1));registerMock.review.unresolved=0")
+ click('#tab-services [data-action=refresh]');has('[data-register]','Review every applicable')
+ assert q('[data-cr=confirm]').is_enabled()
+ click('[data-cr=confirm]');has('[data-register]','Review recorded')
+ assert p.evaluate('regWrites.at(-1).p_action==="confirm" && regWrites.at(-1).p_entry===null')
+ assert q('[data-cr=confirm]').is_disabled()
+ click('[data-cr=edit][data-index="0"]')
+ assert docs.input_value()=='valid'
+ p.evaluate('window.stale=true')
+ note.fill('unsaved');click('[data-cr-form] button[type=submit]')
+ has('[data-cr-status]','Register or documents changed')
+ assert q('[data-cr-form] button[type=submit]').is_disabled() and note.input_value()=='unsaved'
+ p.evaluate('window.failedRead=true')
+ click('#tab-services [data-action=refresh]');has('[data-cr-status]','Could not load')
+ assert not q('.cr-item').count() and not q('[data-cr=confirm]').count()
+ p.evaluate('window.failedRead=false;window.stale=false')
+ click('#tab-services [data-action=refresh]');has('[data-register]','Review recorded')
+ click('[data-cr=pause]');has('[data-register]','Read only')
+ assert p.evaluate("last.payload.enabled===false && last.payload.feature==='compliance'")
+ assert not q('[data-cr=edit]').count()
+ print('PASS paused private register, phone and desktop, saved decision editing, file validity, GST guard, explicit confirmation, stale and offline handling')
  go('account.html')
  click('#myServices details summary')
  click('#myServices [data-do=statement] button')

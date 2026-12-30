@@ -1,4 +1,4 @@
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto} from "./village-photos.js?v=20261230d";
 import {supabase,money,todayIndia} from "./farm-core.js";
 import {extraMilkSlots,shiftDate} from "./plan-billing.js?v=20261229e";
 import {storeIsOpen} from "./store-host.js";
@@ -39,7 +39,7 @@ export async function milkPicker(settings,catalog,uid){
  const get=id=>root.querySelector("#"+id),pack=get("milkPack"),date=get("milkDay"),units=get("milkUnits");
  const update=()=>{
   const chosen=packs.find(x=>x.v.id===pack.value),variant=chosen?.v;
-  const image=get("milkPhoto"),photo=villagePhoto(chosen?.p.name_en);
+  const image=get("milkPhoto"),photo=/^https:\/\//i.test(chosen?.p.image_url||"")?chosen.p.image_url:villagePhoto(chosen?.p.name_en);
   if(photo&&image.getAttribute("src")!==photo){image.hidden=false;image.onerror=()=>{image.hidden=true;};image.src=photo;}
   const max=Math.min(remaining(date.value),variant?.left??Infinity);
   units.max=String(max);

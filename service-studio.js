@@ -1,6 +1,6 @@
-import {supabase,esc,todayIndia,money} from "./farm-core.js";
+import {supabase,esc,todayIndia,money,readSettings} from "./farm-core.js";
 import {api,btn,form,field,area,num,choose,table,saveFile,printBlock} from "./service-ui.js";
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto,photoFor,checkProductText} from "./village-photos.js?v=20261230d";
 import qrcode from "./assets/vendor/qrcode-generator-2.0.4.js";
 const logo="./assets/install/icon-512.png";
 const permanent="https://devikrupaorganicfarm.in";
@@ -49,19 +49,20 @@ export function studio(f,state,toggle){
  <div data-output></div><h3>Private history</h3>${table(["Day","Type","Caption"],logs.map(x=>[x.day,x.detail.topic,x.detail.language==="English"?x.detail.en:x.detail.te]))}`;
 }
 async function statusCard(d,state){
- const p=state.products.find(p=>p.id===d.product),s=state.settings;
+ const p=state.products.find(p=>p.id===d.product),s=await readSettings();
+ checkProductText(p.name_en,p.name_te,d.en,d.te);
  const ready=state.packs.filter(v=>v.ready&&v.product_id===p.id);
  const te=d.language==="తెలుగు",price=ready[0],caption=te?d.te:d.en;
  if(!caption)throw Error("Enter a caption in the selected language.");
  if(d.topic==="Offer"&&!price)throw Error("Set an available price before creating a product offer.");
  if(d.topic==="Harvest"&&(!price||!state.harvest?.enabled||state.harvest.harvest_day!==todayIndia()||!state.harvest.product_ids.includes(p.id)))throw Error("Select a product in today’s published harvest.");
  if(d.topic==="Milk test"&&(!/milk/i.test(p.name_en)||!s.milk_test_enabled||s.milk_test_date!==todayIndia()||s.milk_test_reading==null))throw Error("Select milk and publish today’s reading first.");
- const [photo,mark]=await Promise.all([image(/^https:\/\//.test(p.image_url||"")?p.image_url:villagePhoto(p.name_en)),image(logo)]);
+ const src=/^https:\/\//i.test(p.image_url||"")?p.image_url:photoFor(p.name_en,s.product_logos_enabled);
+ const photo=await image(src);
  const c=canvas(1080,1920),g=c.getContext("2d");
  g.fillStyle="#163c2b";g.fillRect(0,0,1080,1920);
  const l=Math.min(photo.width,photo.height);
  g.drawImage(photo,(photo.width-l)/2,(photo.height-l)/2,l,l,0,0,1080,1080);
- g.drawImage(mark,54,54,200,200);
  g.fillStyle="#f5d58e";g.font="bold 38px sans-serif";g.fillText("DEVI KRUPA ORGANIC FARMS    /    "+todayIndia(),62,1160,950);
  g.fillStyle="#fff9eb";g.font="bold 76px serif";g.fillText(te?p.name_te:p.name_en,60,1275,960);
  g.fillStyle="#eed499";g.font="bold 44px sans-serif";
@@ -81,9 +82,10 @@ async function statusCard(d,state){
 }
 function proof(d,state){
  const p=state.products.find(x=>x.id===d.product);if(!p||d.expiry<=d.packed)throw Error("Check product and use-by date.");
+ checkProductText(p.name_en,...Object.values(d));
  const template=document.createElement("div");template.className="services";
  template.innerHTML=`<div class="svc-label" style="width:${Number(d.width)}mm;height:${Number(d.height)}mm">
- <img src="${logo}" alt=""><b>Devi Krupa Organic Farms</b><h3>${esc(p.name_en)}</h3>
+ <span style="float:left;width:18mm;height:18mm;margin-right:2mm;overflow:hidden;border-radius:50%"><img style="float:none;display:block;max-width:none;width:23.2mm;height:auto;margin:-1.6mm 0 0 -2.85mm" src="./assets/mother-and-cow-reference.webp" alt=""></span><b>Devi Krupa Organic Farms</b><h3>${esc(p.name_en)}</h3>
  <p>Net quantity ${esc(d.net)} · MRP ${esc(money(d.mrp))} incl. all taxes · ${esc(d.unit)}</p>
  <p>Batch ${esc(d.batch)} · Packed ${esc(d.packed)} · Use by ${esc(d.expiry)}</p>
  <p>Ingredients — ${esc(d.ingredients)}</p><p>Allergens — ${esc(d.allergens)}</p>
@@ -127,6 +129,7 @@ export async function studioAction(f,a,d,state,save,$,formEl){
   out.insertAdjacentHTML("beforeend",btn("Approve and print proof","proof"));
  }else if(a==="proof"){
   const l=out.querySelector(".svc-label");
+  await l.querySelector("img").decode();
   if(l.scrollHeight>l.clientHeight+1||l.scrollWidth>l.clientWidth+1)throw Error("Text exceeds the label. Increase its dimensions.");
   if(!state.documents.some(x=>x.kind==="fssai"&&x.ref===out.label.licence&&x.issue&&x.issue<=todayIndia()&&x.expiry>=todayIndia()))throw Error("Link a current matching FSSAI certificate in Documents before printing.");
   if(!confirm("Have you checked the batch, ingredients, licence, mandatory symbols and declarations with a compliance adviser?"))return;

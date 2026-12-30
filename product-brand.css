@@ -1,0 +1,32 @@
+#faq[hidden],[data-faq-link][hidden]{display:none!important}
+#faq,#faqDesk,#packaging{scroll-margin-top:112px;overflow-wrap:anywhere}
+.faq-layout,.faq-tools,.faq-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:clamp(1rem,5vw,4rem)}
+#faq h2{font:700 clamp(1.8rem,3.5vw,2.9rem)/1.18 Georgia,serif;letter-spacing:-.025em;color:#16422e;margin:.55em 0}
+#faq:lang(te) h2{font-family:inherit;letter-spacing:normal;line-height:1.45}
+.faq-intro p{line-height:1.65;color:#526457}
+.faq-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;margin:1rem 0}
+#faq .faq-actions a{font-weight:700;color:#215938;text-decoration:underline;text-underline-offset:4px;padding:.65rem .2rem}
+#faq .faq-actions .button{display:inline-block;background:#16422e;color:white;padding:.75rem 1.3rem;border-radius:2rem;text-decoration:none}
+.faq-tools{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:.6rem;margin-bottom:.55rem}
+.faq-tools>*{background:#fffcf5;padding:12px;font:inherit;border:1px solid #b8c9bf;border-radius:10px;color:#183c2a;min-width:0}
+#faq small{color:#506352;font-size:.85rem}
+.faq-list,.faq-preview{margin-top:1rem;border-bottom:1px solid #dce7dd}
+.farm-answer{border-top:1px solid #dce7dd}
+.farm-answer p{padding:0 1rem 1rem 0;line-height:1.7;color:#3b5145;white-space:pre-line;margin:0;overflow-wrap:anywhere}
+.farm-answer summary,#packaging summary,#faqDesk>summary{cursor:pointer;padding:1rem 0;color:#16422e;font-weight:700;line-height:1.55}
+.farm-answer summary{display:flex;justify-content:space-between;gap:.5rem;align-items:center;list-style:none}
+.farm-answer summary::-webkit-details-marker{display:none}
+.farm-answer summary::after{content:"+";font-size:1.4rem;line-height:1;flex:none;color:#836122}
+.farm-answer[open] summary::after{content:"−"}
+.faq-body,.faq-body .field,.faq-body select,.faq-body textarea,.faq-body input{min-width:0;max-width:100%}
+.faq-body{margin:0;padding:0;border:none;min-inline-size:0}
+.faq-body .field{margin:.85rem 0}
+.faq-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#faqDesk>summary{font-size:1.2rem;padding:.45rem 0}
+#packaging details{margin-bottom:1rem}
+#productLogoExamples{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr))}
+#productLogoExamples figure{margin:0;padding:10px;background:#faf8f0;border-radius:14px}
+#productLogoExamples figcaption{font-weight:bold;margin-bottom:8px}
+#productLogoExamples figure div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#productLogoExamples img{width:100%;aspect-ratio:1;border-radius:9px;object-fit:contain}
+@media(max-width:760px){.faq-layout,.faq-fields,.faq-tools{grid-template-columns:minmax(0,1fr)}.faq-fields{gap:0}.faq-tools>*{font-size:16px}.faq-actions .button{max-width:100%;white-space:normal}}

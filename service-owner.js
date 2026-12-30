@@ -2,7 +2,7 @@ import {esc,todayIndia,money,fetchCatalog,readSettings,supabase} from "./farm-co
 import {api,area,btn,choose,field,num,form,values,table,metrics,names,printBlock,dateField,report,saveFile} from "./service-ui.js";
 import {workbook} from "./workbook.js?v=20261228c";
 import {taxPane,taxAction} from "./service-tax.js?v=20261230b";
-import {studio,studioAction} from "./service-studio.js";
+import {studio,studioAction} from "./service-studio.js?v=20261230d";
 const root=document.getElementById("tab-services"),$=s=>root.querySelector(s);
 const groups={"Business":["daily","compliance","tax","statement","preferences"],"Brand & marketing":["branding","status","qr","labels","survey"],"Customer requests":["season","group","bulk","visit","story"],"People & travel":["attendance","salary","vehicle"]};
 const docs=["FSSAI","GST","Trade licence","Shops and Establishments","Organic certification","Udyam / MSME","Trademark","Legal Metrology","Weighing verification","Meat and fish permissions","Lab reports","EPF","ESI","Pollution permissions","Other"];

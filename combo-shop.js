@@ -1,5 +1,5 @@
 import {supabase,esc,money,todayIndia,session,err} from "./farm-core.js";
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto} from "./village-photos.js?v=20261230d";
 export const comboKey="dko_order_combos_v1";
 const paise=v=>Math.round(Number(v)*100), day=todayIndia;
 export const packFor=(catalog,id)=>catalog.variants.find(v=>v.id===id);

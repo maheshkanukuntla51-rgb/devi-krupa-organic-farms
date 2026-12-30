@@ -1,6 +1,6 @@
 import {supabase,esc,fetchCatalog,validUpload} from "./farm-core.js";
 import {groupedSections,expandGroups,changePosition,publishedCover} from "./shop-layout.js?v=20261229j";
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto} from "./village-photos.js?v=20261230d";
 import {villageArt} from "./farm-art.js";
 
 const root=document.getElementById("tab-homepage"),el=id=>document.getElementById(id);

@@ -1,9 +1,9 @@
-import {openHomeEditor} from "./owner-home.js?v=20261229j";
+import {openHomeEditor} from "./owner-home.js?v=20261230d";
 import {initFarm,startFarm,refreshFarm} from "./owner-farm.js?v=20261229h";
 import {initPurchases,refreshPurchases} from "./owner-purchases.js?v=20261229h";
 import {initSuppliers,refreshSuppliers} from "./owner-suppliers.js?v=20261229g";
 import {initBottles,refreshBottles} from "./owner-bottles.js?v=20261229b";
-import {initFamily,refreshFamily} from "./owner-family.js?v=20261228q";
+import {initFamily,refreshFamily} from "./owner-family.js?v=20261230d";
 import {indianMobile,supportLink} from "./whatsapp.js?v=20261228p";
 import {startCare} from "./care.js?v=20261229m";
 import {startSupport,refreshSupport,openCareTicket} from "./support.js?v=20261229m";
@@ -24,7 +24,7 @@ import {initRewards,loadRewards} from "./owner-rewards.js?v=20261228k";
 import {initDeliveryRules,fillDeliveryRules,syncQuickFee} from "./owner-delivery.js?v=20261228c";
 import {supabase,$,esc,requireRole,fetchCatalog,readSettings,message,err,validUpload,fileExt,downloadPrivate,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {initTeam,refreshTeam} from "./owner-staff.js?v=20261227d";
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto,checkProductText,packagingNames,photoFor,setPackaging} from "./village-photos.js?v=20261230d";
 import {isStoreHost} from "./store-host.js";
 import {initLaunch,refreshLaunch,updateStoreStatus} from "./owner-launch.js?v=20261229q";
 import {loadPaymentSettings,initPaymentSettings} from "./owner-payments.js?v=20261227k";
@@ -203,6 +203,7 @@ async function saveProduct(e){
   if(!selected&&!newSize)throw Error("Choose a size for your new product.");
   if(!newSize&&newPrice!==null)throw Error("Enter a new size for the new price.");
   const allNames=[...sizes.map(x=>x.size.toLowerCase()),...(newSize?[newSize.toLowerCase()]:[])];
+  checkProductText(en,payload.name_te,payload.description,...allNames);
   if(new Set(allNames).size!==allNames.length)throw Error("Each pack size must have a unique name.");
   if(pendingFile){
    validUpload(pendingFile,["image/jpeg","image/png","image/webp"]);
@@ -290,7 +291,38 @@ function ownedLogoPath(url){
   return "branding/"+path;
  }catch(e){return null;}
 }
+function productLogoSettings(s){
+ const button=S("productLogos"),enabled=s.product_logos_enabled;
+ setPackaging(s);
+ button.disabled=typeof enabled!=="boolean";
+ button.textContent=button.disabled?"Photo setting unavailable":enabled?"Restore original photos":"Show packaging photos";
+ const gallery=S("productLogoExamples");
+ if(!gallery.childElementCount){
+  gallery.innerHTML=packagingNames.map(key=>{
+   const name=esc(key.replace(/\b\w/g,c=>c.toUpperCase()));
+   return `<figure><figcaption>${name}</figcaption><div><img loading="lazy" alt="Original ${name}" src="${photoFor(key)}"><img loading="lazy" alt="Proposed ${name}" src="${photoFor(key,true)}"></div></figure>`;
+  }).join("");
+ }
+ S("packMode").textContent=enabled?"Packaging photos are selected.":"Original photos are selected.";
+}
+S("productLogos").addEventListener("click",async()=>{
+ const button=S("productLogos"),note=S("productLogoStatus"),current=settings?.product_logos_enabled;
+ if(button.disabled||typeof current!=="boolean")return;
+ if(!current&&!confirm("Show the reviewed packaging images to customers? Confirm that the labels and packaging match the products."))return;
+ button.disabled=true;note.textContent="Saving…";
+ try{
+  const {data,error}=await supabase.from("settings").update({product_logos_enabled:!current})
+   .eq("id",1).eq("product_logos_enabled",current).select("product_logos_enabled").maybeSingle();
+  if(error||data?.product_logos_enabled!==!current)throw Error();
+  settings.product_logos_enabled=data.product_logos_enabled;
+  productLogoSettings(settings);
+  note.textContent=(current?"Original photos restored.":"Packaging photos are visible.")+" Refresh the shop to see the change.";
+ }catch{
+  note.textContent="Could not confirm the change. Reload Site Settings before trying again.";
+ }
+});
 function formLogo(s){
+ productLogoSettings(s);
  const box=S("logoPreview");
  box.replaceChildren();
  const url=String(s.logo_url||"");
@@ -831,7 +863,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  });
  if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  let services;
- const openServices=(feature)=>{services??=import("./service-owner.js?v=20261230b");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
+ const openServices=(feature)=>{services??=import("./service-owner.js?v=20261230d");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
  const serviceTab=document.querySelector('[data-tab="services"]');
  serviceTab.addEventListener("click",()=>openServices(serviceTab.dataset.focus));
  S("openTaxReview").onclick=()=>{serviceTab.dataset.focus="tax";serviceTab.click();delete serviceTab.dataset.focus;};
@@ -842,7 +874,13 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#ops")document.querySelector('[data-tab="ops"]').click();
  S("reviewFreshness").onclick=()=>document.querySelector('[data-tab="care"]').click();
  if(location.hash==="#care")document.querySelector('[data-tab="care"]').click();
- if(["#whatsapp","#settings","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
+ import("./farm-faq.js?v=20261230d").then(m=>m.ownerFAQ(S("faqDesk"))).catch(()=>{S("faqDesk").querySelector("[role=status]").textContent="Refresh to load the FAQ editor.";});
+ if(["#whatsapp","#settings","#packaging","#faqDesk","#vacation","#extra-milk"].includes(location.hash))document.querySelector('[data-tab="settings"]').click();
+ if(["#packaging","#faqDesk"].includes(location.hash)){
+  const card=S(location.hash.slice(1));
+  if(card.id==="faqDesk")card.open=true;
+  requestAnimationFrame(()=>card.scrollIntoView());
+ }
  if(location.hash==="#support")document.querySelector('[data-tab="support"]').click();
  if(location.hash==="#reviews")document.querySelector('[data-tab="reviews"]').click();
  if(location.hash==="#homepage")document.querySelector('[data-tab="homepage"]').click();

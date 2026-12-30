@@ -1,5 +1,5 @@
 import {supabase,readSettings,fetchCatalog,money,esc,err} from "./farm-core.js";
-import {inspectBox,terms,weeklyQuote,boxPhotos} from "./family.js?v=20261228q";
+import {inspectBox,terms,weeklyQuote,boxPhotos} from "./family.js?v=20261230d";
 import {matchesSearch} from "./farm-menu.js?v=20261228n";
 
 const get=id=>document.getElementById(id),form=()=>get("familyEditor");

@@ -1,5 +1,6 @@
 import {db,q,one,who,admin,id,save,change,layout,sug,today} from "./home-db.mjs";
 import {createInterface} from "node:readline";
+import './faq-db.mjs';
 const tables=['home_controls','categories','products','variants','product_available_dates','grocery_lines'];
 console.log("ready");
 for await(const l of createInterface({input:process.stdin})){
@@ -8,6 +9,8 @@ for await(const l of createInterface({input:process.stdin})){
   await who(({owner:1,delivery:3,customer:2,guest:0})[role]);
   let data;
   if(tables.includes(k))data=(await q("select to_jsonb(x) as v from "+k+" x")).map(r=>r.v);
+  else if(k==="customer_faq")data=(await one("select customer_faq() r")).r;
+  else if(k==="owner_faq")data=(await one("select owner_faq($1,$2,$3) r",[a.op,a.expected,JSON.stringify(a.items)])).r;
   else if(k==="shop_layout")data=await layout();
   else if(k==="save_home")data=(await save(a.p_revision,a.p_data)).rev;
   else if(k==="grocery_suggestions")data=await sug();

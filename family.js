@@ -1,6 +1,6 @@
 import {supabase,esc,money} from "./farm-core.js";
 import {quote,shiftDate} from "./plan-billing.js?v=20261228q";
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto} from "./village-photos.js?v=20261230d";
 
 export const terms=["monthly30","quarterly90"];
 export const text=(en,te,hi=en)=>document.documentElement.lang==="te"?te:document.documentElement.lang==="hi"?hi:en;

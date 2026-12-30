@@ -1,12 +1,13 @@
-import {milkPicker,milkOpen,milkNote,milkTitle} from "./extra-milk.js?v=20261229e";
+import {setPackaging} from "./village-photos.js?v=20261230d";
+import {milkPicker,milkOpen,milkNote,milkTitle} from "./extra-milk.js?v=20261230d";
 import {milkCount,explainDeposit} from "./bottles.js?v=20261229b";
-import {terms,familyPath,familyName,getFamily,deliveryCalendar,text} from "./family.js?v=20261228q";
+import {terms,familyPath,familyName,getFamily,deliveryCalendar,text} from "./family.js?v=20261230d";
 import {campaignCards,syncOfferSelection} from "./offer-display.js?v=20261228k";
 import {checkLocation,rememberPoint,outsideDialog,pinText} from "./area-map.js?v=20261227g";
 import {supabase,$,esc,session,readSettings,showMaintenanceNotice,fetchCatalog,message,err,registerLogout,setBusy,money,todayIndia,readableDate} from "./farm-core.js";
 import {isStoreHost} from "./store-host.js";
 import {plans,registrationPlan,quote,shiftDate,morningWindow,upcomingSlots,extraMilkSlots,planReward,couponSavings,couponLabel,orderExtras} from "./plan-billing.js?v=20261229e";
-import {comboKey,readCombos,loadSaleData,checkCombo,checkStock} from "./combo-shop.js?v=20261228n";
+import {comboKey,readCombos,loadSaleData,checkCombo,checkStock} from "./combo-shop.js?v=20261230d";
 let comboRaw=null,comboLines=[],comboItems=[],stockLines=[],checkoutCatalog;
 const source=new URLSearchParams(location.search);
 const extraMilk=source.has("milk"),availableSlots=(prefs,day)=>extraMilk?extraMilkSlots(prefs,day):upcomingSlots(prefs,day);
@@ -199,7 +200,7 @@ function requestId(args){
  const fingerprint=JSON.stringify([user.id,args]);try{const record=JSON.parse(sessionStorage.getItem(REQUEST_KEY)||"null");if(record&&record.fingerprint===fingerprint&&uuid.test(record.key))return record.key;const key=crypto.randomUUID();sessionStorage.setItem(REQUEST_KEY,JSON.stringify({fingerprint,key}));return key;}catch{return crypto.randomUUID();}
 }
 async function load(){
- settings=await readSettings();showMaintenanceNotice(settings);
+ settings=await readSettings();setPackaging(settings);showMaintenanceNotice(settings);
  if(!isStoreHost()||!settings.ordering_open){block("Ordering is closed here. You can still browse the catalogue. No order or payment has been created.","./#products","Browse farm products");
  const a=document.createElement("a");a.href="area.html";a.className="button secondary";a.textContent="Check delivery or join the waiting list";$("#checkoutLoading").append(" ",a);return;}
  if(extraMilk&&(source.get("milk")!=="1"||["renew","registration","family"].some(key=>source.has(key))||!milkOpen(settings))){

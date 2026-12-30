@@ -26,20 +26,24 @@ export const createClient=()=>{
   auth:{getUser:async()=>({data:{user:role==="guest"?null:user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(fn){listeners.push(fn)}},
   from(k){
    if(k==='home_controls'&&role!=='owner')throw Error('Private data');
-   let eq=[];
+   let eq=[],patch=null;
    const result=async()=>{
-    const r=local.includes(k)?await call(k):{data:({profiles:[user],user_roles:[{role,user_id:user.id}],settings:[{id:1,ordering_open:false,delivery_slots:[],delivery_slot_minutes:60}]})[k]||[]};
+    const r=local.includes(k)?await call(k):{data:({profiles:[user],user_roles:[{role,user_id:user.id}],settings:[{id:1,product_logos_enabled:localStorage.logos==="true",ordering_open:false,delivery_slots:[],delivery_slot_minutes:60}]})[k]||[]};
     if(r.error)return r;
     const data=r.data.filter(x=>eq.every(([key,value])=>x[key]===value));
+    if(patch){
+     if(k!=="settings"||role!=="owner"||Object.keys(patch).join()!=="product_logos_enabled")throw Error('Incorrect logo operation');
+     if(data.length){localStorage.logos=patch.product_logos_enabled;Object.assign(data[0],patch);}
+    }
     return {data,count:data.length};
    };
-   const o={eq(key,value){eq.push([key,value]);return o},async maybeSingle(){const r=await result();return {...r,data:r.data?.[0]}},
+   const o={update(v){patch=v;return o},eq(key,value){eq.push([key,value]);return o},async maybeSingle(){const r=await result();return {...r,data:r.data?.[0]}},
      single(){return o.maybeSingle()},then(ok,fail){return result().then(ok,fail)}};
    for(const m of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[m]=()=>o;
    return o;
   },
   async rpc(k,a){
-   if(['shop_layout','save_home','grocery_suggestions','grocery_update'].includes(k))return call(k,a);
+   if(['customer_faq','owner_faq','shop_layout','save_home','grocery_suggestions','grocery_update'].includes(k))return call(k,a);
    if(k==='customer_inbox')return {data:{items:[],unread:0,total:0}};
    if(k==='catalogue_stock')return {data:{}};
    return {data:[]};
@@ -94,6 +98,41 @@ with sync_playwright() as pw:
   shot('cover','#home')
   old=q('[data-photo-product="Cow Milk"]').get_attribute("src")
   role('customer');go('owner.html#homepage');has('#loading','Restricted access');assert not q('#homeEn').count()
+  owner();click('[data-tab=settings]');click('#packaging summary');wait('#productLogoExamples img')
+  assert q('#productLogoExamples figure').count()==49
+  fits()
+  click('#productLogos');has('#productLogoStatus','visible')
+  click('#faqDesk>summary');wait('[data-field=q]')
+  q('[data-field=q]').fill('Private question <img src=x>')
+  click('[data-faq=save]');has('#faqDesk [role=status]','Private draft saved')
+  fits()
+  role('guest');visit()
+  wait('#faqTitle');has('#faq','Orders and payments are closed')
+  assert q('#faq details').count()==14 and 'Private question' not in q('#faq').inner_text()
+  assert q('[data-faq-link]').count()==2
+  q('#faq input').fill("GST");assert 0<q('#faq details').count()<14
+  q('#faq input').fill("");q('#faq select').select_option('farm');click('#faq summary')
+  assert q('#faq details[open] p').is_visible()
+  shot('questions','#faqTitle')
+  for width in (360,390,768,1280):
+   page.set_viewport_size({'width':width,'height':844})
+   assert '/packaging/cow-milk.webp' in q('[data-photo-product="Cow Milk"]').get_attribute('src')
+   assert '/village-products/brinjal.webp' in q('[data-photo-product="Brinjal"]').get_attribute('src')
+   fits()
+  page.set_viewport_size({'width':390,'height':844})
+  visit('te');has('#faqTitle','ప్రశ్నలు');fits()
+  assert page.evaluate("""async()=>{
+   const {photoFor,packagingNames}=await import('./village-photos.js');
+   return packagingNames.length===49 && ['Chicken Pickle','Eggs','Mutton','Fish','Live Chicken','Spinach'].every(n=>photoFor(n,true)===photoFor(n,false))
+   && packagingNames.every(n=>photoFor(n,true)!==photoFor(n,false));
+  }""")
+  owner();click('[data-tab=settings]');click('#productLogos');has('#productLogoStatus','restored')
+  click('#faqDesk>summary');wait('[data-field=q]')
+  assert q('[data-field=q]').input_value().startswith('Private question')
+  click('[data-faq=publish]');has('#faqDesk [role=status]','FAQs published')
+  role('guest');visit();has('#faq','Private question <img src=x>');assert not q('#faq img').count()
+  assert q('[data-photo-product="Cow Milk"]').get_attribute("src")==old
+  print("PASS owner packaging switch, original photos, mobile and desktop FAQ, English/Telugu, owner draft and public rendering")
   owner();fits();shot('owner','#homeDraft h2')
   q('#homeUpload').set_input_files(str(ROOT/'assets/village-cover.webp'))
   wait('#homeBanner img[src^="blob:"]')

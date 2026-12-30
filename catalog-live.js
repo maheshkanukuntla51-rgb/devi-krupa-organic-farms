@@ -1,10 +1,10 @@
 import {groupedSections,visibleCatalog,readLayout,publishedCover} from "./shop-layout.js?v=20261229j";
 import {startGroceries,bindGroceryCards,refreshGroceryLanguage} from "./groceries.js?v=20261229i";
-import {milkLink} from "./extra-milk.js?v=20261229e";
-import {showFamilies} from "./family.js?v=20261228q";
+import {milkLink} from "./extra-milk.js?v=20261230d";
+import {showFamilies} from "./family.js?v=20261230d";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 import {loadRatings,bindRatings} from "./product-reviews.js?v=20261228h";
-import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261228n";
+import {comboKey,loadSaleData,readCombos,checkCombo,checkStock,comboCards,watchList,alertBlock,bindAlerts} from "./combo-shop.js?v=20261230d";
 let offers=[],comboBasket=[],watches=new Set(),loaded=false;
 const catalogTools=document.querySelector("#catalogTools"),comboGrid=document.querySelector("#comboGrid");
 const query=new URLSearchParams(location.search);
@@ -12,7 +12,7 @@ const localText=(en,te,hi)=>language==="te"?te:language==="hi"?hi:en;
 import {deliveryCharge,morningWindow,upcomingSlots,shiftDate,orderExtras} from "./plan-billing.js?v=20261228c";
 import {supabase,esc,money,fetchCatalog,readSettings,showMaintenanceNotice,todayIndia,readableDate} from "./farm-core.js";
 import {villageArt} from "./farm-art.js";
-import {villagePhoto} from "./village-photos.js?v=20261230a";
+import {villagePhoto,photoFor,setPackaging} from "./village-photos.js?v=20261230d";
 import {getMenuGroups,menuLabel,matchesMenu as oldMatch,matchesSearch} from "./farm-menu.js?v=20261230a";
 
 import {storeIsOpen} from "./store-host.js";
@@ -181,10 +181,10 @@ function hydrateProductPhotos(){
  root?.querySelectorAll('img[data-photo-product]').forEach(img=>{
   const name=img.dataset.photoProduct;
   const individual=villagePhoto(name);
-  let triedIndividual=img.dataset.ownerPhoto!=="true";
+  const urls=[...new Set([individual,photoFor(name)])].filter(src=>src&&src!==img.getAttribute("src"));
   const fallback=()=>{
    if(!img.isConnected)return;
-   if(!triedIndividual&&individual){triedIndividual=true;img.src=individual;}
+   if(urls.length)img.src=urls.shift();
    else{img.removeEventListener("error",fallback);img.src=villageArt(name);}
   };
   img.addEventListener("error",fallback);
@@ -535,7 +535,7 @@ async function init(){
    probe.src=image;
   }
   if(layout.hidden_ids?.some(id=>id===1||id===2)&&!catalog.products.some(p=>[1,2].includes(p.category_id)))settings.extra_milk_enabled=false;
-  shopSettings=settings;showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
+  shopSettings=settings;setPackaging(settings);showMaintenanceNotice(settings);orderingOpen=storeIsOpen(settings);
   [offers,watches]=await Promise.all([loadSaleData(catalog,settings),
     settings.stock_alerts_enabled?watchList().catch(()=>new Set()):new Set()]);
   if(layout.hidden_ids?.length)offers=offers.filter(o=>o.components.every(c=>catalog.variants.some(v=>v.id===c.variant_id)));

@@ -61,6 +61,22 @@ await db.exec(fs.readFileSync(folder+migration,'utf8'));
 const run=s=>db.exec(s),q=async(s,args=[])=>(await db.query(s,args)).rows;
 const who=async(id,role='authenticated')=>run("reset role;set request.jwt.claim.sub='"+id+"';set role "+role);
 const admin=async s=>run("reset role;"+s);
+await run(fs.readFileSync(folder+fs.readdirSync(folder).find(f=>f.endsWith('_product_photo_logos.sql')),'utf8'));
+const logos='update settings set product_logos_enabled=false where id=1 and product_logos_enabled returning id';
+await who('', 'anon');
+assert.equal((await q('select product_logos_enabled from settings'))[0].product_logos_enabled,true);
+await assert.rejects(run(logos),/permission denied/);
+for(const id of [user,driver]){
+ await who(id);
+ assert.deepEqual(await q(logos),[]);
+}
+await who(owner);
+assert.deepEqual(await q(logos),[{id:1}]);
+assert.deepEqual(await q(logos),[]); // stale state cannot overwrite a second device
+await who(user);
+assert.deepEqual(await q('select product_logos_enabled,ordering_open from settings'),[{product_logos_enabled:false,ordering_open:true}]);
+await who(owner);await run('update settings set product_logos_enabled=true');
+console.log('PASS only an owner can change the public photo logo switch');
 const day="(now() at time zone 'Asia/Kolkata')::date";
 const snapshot=async()=>(await q("select public.owner_control_snapshot() s"))[0].s;
 const set=async(key,enabled,rev)=>(await q("select public.owner_set_store_control($1,$2,$3) s",[key,enabled,rev]))[0].s;

@@ -55,6 +55,18 @@ Keep the storefront in registration mode. Publishing this release does not appro
 6. Keep authenticated portal pages out of the customer navigation. Configure Supabase Authentication URL settings with the exact HTTPS account.html path. Test confirmation, password reset, sign-out and the three app shortcuts on the final host.
 7. To pause commerce use the existing Owner Desk controls. Retain current orders and reconcile any outstanding payments. A static site rollback cannot restore Supabase data. Take a separate encrypted database and Storage backup through authorized provider access and test recovery before launch.
 
+## Packaging photos
+
+In Owner Desk → Site Settings → Packaging photos, open Compare 49 products. The left photo is the original catalogue illustration and the right photo is a proposed design. Existing custom uploads take priority over either set. This switch starts off. Confirm real packaging, spelling and brand artwork before choosing Show packaging photos. Choose Restore original photos to undo it. Refresh the shop after changing the selection. New WhatsApp Status drafts use this choice. Existing downloads stay unchanged.
+
+There are 34 dry goods with clay bowls, seven vegetarian pickle jars and eight dairy, oil and honey designs. These are AI-generated illustrations. Some label details may vary from the supplied artwork. The separate print proof uses the circular mark from the supplied artwork. Do not use product illustrations as production labels. Vegetables, meat, chicken including live birds and chicken pickle, fish and eggs retain their original photographs. The control does not change the installed app icon.
+
+## Customer FAQs
+
+The homepage and footer link to the public questions. There are 14 bilingual answers at installation. In Owner Desk → Site Settings → Customer FAQs, choose a question or add one. Select a topic, enter both languages, choose whether to include it and check the preview. Use Move up or Move down to order entries. Save private draft keeps public content unchanged. Publish changes replaces the visible list. Deleting a draft item removes it from the website only after publishing. Hide all FAQs immediately hides the public list and links. Show published FAQs restores the last published version and keeps unfinished edits private. Refresh the customer page to verify.
+
+If another device saved a newer version, copy any unsaved text before reloading the saved draft. Never enter customer details, credentials or private account information. Only publish current information. Verify the farm policies before opening the shop.
+
 ## Practice invoices and GST adjustments
 
 Open Owner Desk → Payment Settings → GST settings and reports. Review stays off until the owner has a valid registration number and supplies the state and fee treatment. Never enter a made-up GSTIN. Saving the review configuration enables simulations only.

@@ -8,19 +8,32 @@ root=Path(__file__).resolve().parents[1]
 stub=r"""
 export const createClient=()=>{
  const user={id:"example-owner",email:"owner@example.test"};
- const settings={id:1,ordering_open:false,delivery_slots:["6:00 AM - 7:00 AM"],delivery_slot_minutes:60,registration_open:true};
+ const settings={id:1,ordering_open:false,catalogue_revision:"test",delivery_slots:["6:00 AM - 7:00 AM"],delivery_slot_minutes:60,registration_open:true};
  const product={id:"fish",name_en:"Fish",name_te:"చేప",active:true,availability:true,category_id:1,requires_preferred_date:true,preorder_weekdays:[3,7],preorder_skips:[]};
  const date="2030-01-02";
  return {auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
   const data=({direct_payment_settings:[{id:1,upi_enabled:false,bank_enabled:false,cod_enabled:true}],settings:[settings],user_roles:[{user_id:user.id,role:"owner"}],products:[product],categories:[{id:1,name_en:"Meat",slug:"meat"}],
-    variants:[{product_id:"fish",id:"pack",size:"500 g",price:99,available:true}],
+    variants:[{product_id:"fish",id:"pack",size:"500 g",price:99,available:true},{product_id:"fish",id:"large",size:"1000 g",price:175,available:true}],
+    pack_inventory:[{variant_id:"pack",remaining:null},{variant_id:"large",remaining:0}],
     store_delivery_dates:product.preorder_skips.length?[]:[{product_id:"fish",id:null,available_on:date}]})[table]||[];
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
   return o;
  },async rpc(name,args){
   const ok=data=>({data,error:null});
+  if(name==="owner_stock_report")return ok({waiting:[],history:[]});
+  if(name==="owner_pack_review"){
+   window.reviewCount=(window.reviewCount||0)+1;
+   if(window.offlineReview)return {error:{message:"unavailable"}};
+   const base={name:"Fish",product:"fish",pack:"pack",category:"Meat",telugu:"చేప",size:"500 g",price:99,priced:true,issues:[],stock:"unlimited",remaining:null,next_day:date};
+   const rows=[base,{...base,pack:"large",size:"1000 g",price:175,issues:["empty"],stock:"counted",remaining:0},
+     {...base,name:"Ghee",pack:"ghee",product:"p3",category:"Dairy",telugu:"నెయ్యి",issues:["category","stock"],next_day:null},
+     {...base,name:"Mutton",pack:"mutton",product:"p4",telugu:"",issues:["date"],next_day:null},
+     ...Array.from({length:10},(_,i)=>({...base,name:"=Apple <img> "+i,pack:"apple"+i,product:"a"+i,category:"Fruit",
+       telugu:"",price:null,priced:false,issues:["price","listing"],next_day:null}))];
+   return ok({day:"2026-12-30",checked_at:"2026-12-30T00:00:00Z",rows});
+  }
   if(name==="owner_store_readiness")return ok({open:settings.ordering_open,slots:settings.delivery_slots,packs:1,priced:4,unavailable:3,products:1,drivers:1,vehicles:1,area_ready:true,fee:0,payments:{upi:true},fssai:!!window.cleared,review:{fssai:!!window.cleared,gst:window.cleared?"documented":"pending",unresolved:0,confirmed:!!window.cleared,ready:!!window.cleared}});
   if(name==="change_store_ordering"){
    if(args.p_expected_open!==settings.ordering_open)throw Error("stale owner");
@@ -63,6 +76,56 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  assert '1 orderable' in q('#launchStock').inner_text()
  assert 'No current' in q('#launchLicence').inner_text()
  assert q('#storeAction').is_disabled() and p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ assert not p.evaluate('window.reviewCount')
+ q('#packReview summary').click()
+ q('#packRows article').first.wait_for()
+ def fits():
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert p.evaluate('document.querySelector("#packReview").scrollWidth<=document.querySelector("#packReview").clientWidth+1')
+ for width in (320,360,390,768,1280):
+  p.set_viewport_size({'width':width,'height':825});fits()
+  if os.getenv("PACK_SHOT") and width in (360,1280):
+   q('#packReview').screenshot(path='/tmp/stock-'+str(width)+'.png')
+ p.set_viewport_size({'width':360,'height':800})
+ assert q('#packRows article').count()==4 and "No quantity limit" in q('#packRows').inner_text()
+ assert 'Zero packs left' in q('#packRows').inner_text() and 'No upcoming delivery date' in q('#packRows').inner_text()
+ q('#packFilter').select_option('blocked')
+ assert q('#packRows article').count()==3
+ q('#packCategory').select_option('Dairy')
+ assert 'Category hidden' in q('#packRows').inner_text() and q('#packRows article').count()==1
+ q('#packQuery').fill('చేప')
+ assert q('#packExport').is_disabled() and not q('#packRows article').count()
+ q('#packClear').click()
+ assert q('#packRows article').count()==8 and not q('#packRows img').count()
+ q('#packNext').click();assert q('#packRows article').count()==6
+ q('#packPrev').click()
+ q('#packFilter').select_option('price')
+ assert q('#packRows article').count()==8
+ import zipfile
+ with p.expect_download() as down:q('#packExport').click()
+ with zipfile.ZipFile(down.value.path()) as x:
+  sheet=x.read('xl/worksheets/sheet1.xml').decode()
+  assert sheet.count('<row ')==11 and 'Apple &lt;img&gt; 9' in sheet and '<f>' not in sheet and 'Fish' not in sheet
+ q('#packClear').click();q('#packQuery').fill('చేప 1000')
+ assert q('#packRows article').count()==1 and '175' in q('#packRows').inner_text()
+ q('[data-pack-action=quantity]').click()
+ q('#stockVariant').wait_for()
+ p.wait_for_function("()=>document.querySelector('#stockVariant').value==='large'")
+ assert q('#unitsLeft').input_value()=='0' and q('#trackStock').is_checked()
+ q('[data-tab=launch]').click();q('[data-pack-action=price]').click()
+ p.wait_for_function("()=>document.activeElement.closest('[data-variant-id]')?.dataset.variantId==='large'")
+ assert q('[data-variant-id=large] [data-price]').input_value()=='175'
+ assert not p.evaluate('window.switches')
+ q('[data-tab=launch]').click();q('#packExport').wait_for()
+ p.evaluate("window.offlineReview=true")
+ q('#packReload').click()
+ p.wait_for_function("()=>document.querySelector('#packStatus').textContent.includes('unavailable')")
+ assert q('#packExport').is_hidden() and not q('#packRows article').count()
+ p.evaluate("window.offlineReview=false")
+ q('#packReload').click();q('#packExport').wait_for()
+ q('#packReview summary').click()
+ q('#packRows article').first.wait_for(state='detached')
+ print('PASS on-demand owner pack review, bilingual filters, width, safe paged Excel, exact price/stock edit links, no writes, retry')
  q('#launchConfirm').check()
  assert q('#storeAction').is_disabled() and not p.evaluate('window.switches')
  assert 'GST applicability' in q("#launchChecks").inner_text()
@@ -99,6 +162,9 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  q('[data-tab="launch"]').click()
  q('#launchReview').wait_for()
  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ p.goto(base+'/owner.html?launch=owner#pack-review',wait_until='domcontentloaded')
+ q('#packRows article').first.wait_for()
+ assert p.evaluate('window.reviewCount')==1 and q('#storeAction').is_disabled()
  for f in out.glob('*.html'):
   p.goto(base+'/'+f.name,wait_until='domcontentloaded')
   p.wait_for_timeout(100)

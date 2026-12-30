@@ -528,3 +528,38 @@
 .offer-code{font-weight:700;letter-spacing:.04em}
 .offer-action{display:flex;flex-wrap:wrap;align-items:center;gap:12px;color:var(--g)}
 .offer-action [aria-pressed=true]{color:white;background:var(--g)}
+
+/* Private on-demand catalogue review within Launch */
+#packReview{margin-bottom:16px;border:1px solid #bed3bd;border-radius:14px;background:#fbfcf8;color:#163d2b;padding:16px;overflow-wrap:anywhere;min-width:0}
+#packReview summary{font-size:1.1rem;font-weight:750;cursor:pointer;padding:6px 0}
+#packReview [hidden]{display:none!important}
+#packReview p{line-height:1.5;margin:10px 0}
+#packReview button{font-size:.91rem;padding:10px 14px;width:auto;white-space:normal}
+#packFigures,#packRows,.pr-fields{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#packFigures{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#packFigures div{padding:12px;background:#e8f1e3;border-radius:10px;font-size:.87rem}
+#packFigures div:nth-child(3){color:#73370b;background:#fff0cf}
+#packFigures b{font-size:1.45rem;display:block;margin-bottom:3px}
+.pr-fields{grid-template-columns:1.3fr 1fr 1.2fr;margin-top:16px}
+.pr-fields label{font-size:.88rem;font-weight:650;min-width:0}
+.pr-fields :is(input,select){display:block;background:white;box-sizing:border-box;width:100%;font-size:1rem;color:#163d2b;margin-top:5px;border:1px solid #9fb59c;border-radius:9px;padding:9px;min-height:44px}
+#packReview .pr-bar,#packReview .pr-title{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#packReview .pr-bar{margin:16px 0 8px;font-size:.9rem}
+#packReview #packStatus{margin:0;scroll-margin-top:100px}
+#packRows article{display:flex;flex-direction:column;min-width:0;background:white;border:1px solid var(--line);padding:14px;border-radius:12px}
+#packRows .pr-title h4{font-size:1.05rem;margin:4px 0}
+#packRows .pr-title b{font-variant-numeric:tabular-nums}
+#packRows small,#packRows .pr-quantity{color:#465d4d;font-size:.88rem}
+#packRows .pr-quantity{margin-top:6px}
+#packRows p{font-size:.89rem;padding:8px 10px;border-radius:8px}
+#packRows .pr-needed{background:#fff3d8;color:#703e04}
+#packRows .pr-pass{background:#e5f4df;color:#174829}
+#packRows .actions{margin-top:auto;gap:7px}
+@media(max-width:760px){
+ #packReview{padding:12px}
+ #packFigures{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #packRows,.pr-fields{grid-template-columns:minmax(0,1fr)}
+ #packReview .actions .button{flex:1 1 auto}
+ #packReview button{padding:9px 11px}
+ #packRows article{padding:11px}
+}

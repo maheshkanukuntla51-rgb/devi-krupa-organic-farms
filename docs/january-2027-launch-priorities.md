@@ -184,3 +184,8 @@ The [Owner Desk guide](packages-6-8.md#packaging-photos) describes the bilingual
 - Include an optional payment reconciliation report and a private comparison using the original billed prices. Keep reconciliation paused at rollout. No approval to charge GST, take orders or collect payments.
 
 See [the operating guide](packages-6-8.md#customer-app-icon-and-daily-card) and the release report for verification status. The remaining device checks, provider recovery test, business setup, compliance review and owner approval are still required for commercial launch.
+
+### Package 6 · Pack prices and stock review
+
+- [Owner Desk instructions](packages-6-8.md#pack-prices-and-stock) cover size-level availability checks, finding blocked packs, quantity limits and export. Review the real stock, enabled sizes, prices and upcoming dates before launch. This release provides a read-only review, and makes no business decisions for the owner.
+- An eligible pack alone cannot activate commerce. The other launch checks, compliance review and explicit authorization still apply.

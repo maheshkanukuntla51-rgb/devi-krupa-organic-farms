@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261228k"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner Dashboard · DEVI KRUPA ORGANIC FARMS</title><link rel="stylesheet" href="portal.css?v=20261230h"><link rel="stylesheet" href="supplier.css?v=20261229h"><link rel="stylesheet" href="farm-ops.css?v=20261229h"><link rel="manifest" href="./owner.webmanifest?v=20261228n"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11442f"><meta name="apple-mobile-web-app-title" content="Owner Desk"><link rel="apple-touch-icon" href="./assets/install/owner-192.png"><link rel="stylesheet" href="./pwa.css?v=20261229p"><script type="importmap">{"imports":{"./farm-core.js":"./farm-core.js?v=20261229q"}}</script><link rel="stylesheet" href="./family.css?v=20261228q"><link rel="stylesheet" href="home-menu.css?v=20261229j"><link rel="stylesheet" href="team.css?v=20261229k"><link rel="stylesheet" href="care.css?v=20261229m"><link rel="stylesheet" href="./operations.css?v=20261229q"><link rel="stylesheet" href="./services.css?v=20261230b"><link rel="stylesheet" href="./product-brand.css?v=20261230d"></head><body>
 <header class="top"><strong>🌱 DEVI KRUPA · OWNER</strong><nav class="actions"><a href="./" target="_blank" rel="noopener noreferrer">View Website</a><button class="button secondary" data-logout>Sign out</button></nav></header>
 <main class="shell"><div class="intro"><span class="tag">Business management</span><h1>Owner Dashboard</h1><p>Manage your farm catalogue, registration demand, contact details and delivery operations using one shared database.</p></div><div id="message" class="hide"></div>
 <div id="loading" class="card">Checking owner permissions…</div>
@@ -288,9 +288,41 @@
   <div class="launch-heading"><div><h2>Prepare for launch</h2><p id="launchSummary" role="status">Checking saved settings…</p></div>
   <button type="button" id="refreshLaunch" class="button secondary">Refresh checks</button></div>
   <p id="setupResult" role="status" aria-live="polite"></p>
+  <details id="packReview" data-no-translate>
+   <summary>Review pack prices &amp; stock</summary>
+   <p>See why each size can or cannot be ordered. This report only reads the catalogue. The separate launch checks still apply.</p>
+   <div id="packFigures"></div>
+   <div id="packTools" hidden>
+    <div class="pr-fields">
+     <label>Show<select id="packFilter">
+      <option value="priced">Priced for launch</option>
+      <option value="blocked">Priced but blocked</option>
+      <option value="unlimited">Priced with no limit</option>
+      <option value="ready">Pack ready</option>
+      <option value="all">All packs</option>
+      <option value="price">Missing price or size</option>
+      <option value="inventory">Stock issue</option>
+      <option value="hidden">Hidden category, product or size</option>
+      <option value="date">Needs a delivery date</option>
+     </select></label>
+     <label>Category<select id="packCategory"><option value="">All categories</option></select></label>
+     <label>Search<input id="packQuery" type="search" placeholder="Milk, పాలు or 500 ml"></label>
+    </div>
+    <p class="sm muted">Priced counts active products with an enabled size and a valid price. No quantity limit means the system will not stop at a stock count. Confirm physical quantities before listing.</p>
+    <div class="actions"><button id="packClear" type="button" class="button secondary">Show all packs</button>
+    <button id="packExport" type="button" class="button">Export matches to Excel</button></div>
+   </div>
+   <div class="pr-bar"><p id="packStatus" tabindex="-1" role="status"></p><button type="button" class="button secondary" id="packReload">Reload report</button></div>
+   <div id="packRows"></div>
+   <div class="pr-bar" id="packPage" hidden>
+    <button id="packPrev" class="button secondary" type="button">Previous</button>
+    <span id="packPosition"></span>
+    <button id="packNext" class="button secondary" type="button">Next</button>
+   </div>
+  </details>
   <section id="stockReview" class="hide" aria-labelledby="stockTitle">
     <h3 id="stockTitle">Stock and pack prices</h3>
-    <p id="stockHint">Stock applies to all listed packs of a product. Use Edit packs to change individual sizes or prices.</p>
+    <p id="stockHint">These buttons change product availability for every listed size. Check quantity limits, hidden categories and scheduled dates in the pack review above. Changing availability can send restock alerts if enabled.</p>
     <div id="stockLinks"></div>
   </section>
   <form id="quickFeeForm" class="hide" aria-labelledby="feeHeading">
@@ -730,4 +762,4 @@
  </div>
 </div>
 </section></main><footer class="foot">DEVI KRUPA ORGANIC FARMS · Secure owner management · Role-based permissions</footer>
-<script type="module" src="owner-app.js?v=20261230g"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>
+<script type="module" src="owner-app.js?v=20261230h"></script><script type="module" src="./logo-live.js"></script><script type="module" src="./pwa.js?v=20261229j"></script></body></html>

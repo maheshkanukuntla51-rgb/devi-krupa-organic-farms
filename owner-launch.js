@@ -1,4 +1,5 @@
 import {supabase, $, esc, money, err, message, readSettings, fetchCatalog, todayIndia} from "./farm-core.js";
+import {initPackReview} from "./owner-pack-review.js?v=20261230h";
 import {isStoreHost, storeOrigin} from "./store-host.js";
 
 export function readinessRows(r) {
@@ -39,7 +40,7 @@ export function parseFee(input) {
     throw Error("Enter a non-negative fee with up to two decimal places. Enter 0 for free delivery.");
   return Number(value);
 }
-let state=null, busy=false, editStock, stockSaved, feeSaved;
+let state=null, busy=false, editStock, stockSaved, feeSaved, packReview;
 function setupResult(text,failed=false) {
   const box=$("#setupResult");
   box.className=failed?"error":"success";
@@ -65,7 +66,7 @@ async function saveSetup(prompt,write) {
 function changeStock(p) {
   const available=!p.available;
   const packs=p.packs.map(v=>v.size+" · "+money(v.price)).join("\n");
-  return saveSetup("Mark "+p.name+(available?" in stock":" out of stock")+" for these packs?\n"+packs+"\nThis will not open checkout.",async()=>{
+  return saveSetup("Mark "+p.name+(available?" in stock":" out of stock")+" for these packs?\n"+packs+"\nEnabled restock alerts may be sent. Check quantity limits first. This will not open checkout.",async()=>{
     const [settings,snapshot]=await Promise.all([readSettings(),fetchCatalog()]);
     const latest=stockRows(snapshot).find(row=>row.id===p.id);
     if(settings.ordering_open!==false || JSON.stringify(latest)!==JSON.stringify(p))
@@ -177,6 +178,7 @@ function show(r) {
 export async function refreshLaunch() {
   if(busy)return;
   busy=true;state=null;updateAction();
+  packReview?.refresh();
   $("#launchSummary").textContent="Checking saved settings…";
   $("#launchChecks").replaceChildren();$("#launchReview").hidden=true;
   $("#stockReview").classList.add("hide");
@@ -217,6 +219,7 @@ async function changeOrdering() {
 }
 export function initLaunch(onEditStock,onStockSaved,onFeeSaved) {
   editStock=onEditStock;
+  packReview=initPackReview(onEditStock);
   stockSaved=onStockSaved;
   feeSaved=onFeeSaved;
   $("#quickFeeForm").addEventListener("submit",saveFee);

@@ -66,17 +66,31 @@ async function refreshReport(){
   root.innerHTML='<p>'+data.waiting.reduce((n,x)=>n+Number(x.requests),0)+' pending requests</p><ul>'+waiting+'</ul><details><summary>Recent inbox alerts (last 30 batches)</summary>'+(recent?'<ul>'+recent+'</ul>':'<p>No alerts sent yet.</p>')+'</details>';
  }catch{root.textContent="Alert totals unavailable. Refresh to retry.";}
 }
-export async function refreshCombos(){
- if(busy)return;lock(true);say("Checking stock and offers…");
+export async function refreshCombos(focusPack){
+ if(busy){if(typeof focusPack==="string")say("Stock update in progress. Select the pack again after it finishes.",true);return}
+ const target=typeof focusPack==="string"?focusPack:null;
+ lock(true);say("Checking stock and offers…");
  try{
   const [s,cat,items,combos]=await Promise.all([readSettings(),fetchCatalog(),fetchAll("pack_inventory","variant_id"),fetchAll("combo_offers","label")]);
   if(!s.catalogue_revision)throw Error("Catalogue upgrade is unavailable.");
   settings=s;stock=new Map(items.map(x=>[x.variant_id,x]));offers=combos;
   cache=cat.variants.map(x=>({...x,p:cat.products.find(p=>p.id===x.product_id)})).filter(x=>x.p).map(x=>({...x,title:x.p.name_en+" · "+x.size})).sort((a,b)=>a.title.localeCompare(b.title,"en",{numeric:true}));
   el("comboMaster").checked=s.combos_enabled;el("alertsMaster").checked=s.stock_alerts_enabled;
-  choices("stockSearch","stockVariant");edit();list();await refreshReport();say("Stock and combo settings loaded.");
+  if(target)el("stockSearch").value="";
+  choices("stockSearch","stockVariant");edit();list();
+  if(target){
+   if(!pack(target)||!stock.has(target))throw Error("The selected pack is no longer in the inventory.");
+   el("stockVariant").value=target;showStock();
+  }
+  await refreshReport();say("Stock and combo settings loaded.");
  }catch(e){settings=null;say(err(e)+" Refresh to retry.",true);}
- finally{lock(false);}
+ finally{
+  lock(false);
+  if(target&&settings&&!el("tab-combos").classList.contains("hide")){
+   const field=el(el("trackStock").checked?"unitsLeft":"trackStock");
+   field.focus();field.scrollIntoView({block:"center"});
+  }
+ }
 }
 async function save(rpc,args,notice){
  if(!settings||busy)return;lock(true);say("Saving…");

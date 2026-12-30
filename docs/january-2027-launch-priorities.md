@@ -171,3 +171,8 @@ The [Owner Desk guide](packages-6-8.md#packaging-photos) describes the bilingual
 ## Launch and health follow-up · 30 December
 
 [Owner instructions](packages-6-8.md#launch-and-compliance-checks) cover the ten launch checks, payment activation review and optional Netlify health target. Test cases cover missing FSSAI evidence, GST decisions, changed records, safe closure and isolation of preview release history. No owner review, payment authorization or legal approval is implied.
+
+
+### Homepage daily highlight — owner-controlled (pending implementation)
+- Reuse the exact Today's Milk Test card position and responsive footprint. Owner Desk offers Milk Test, Daily Quote Image, Other Image and Hidden modes. Only the selected mode is public; restore Milk Test without losing its saved reading or date.
+- Owner can upload, preview, replace and remove images repeatedly, with optional English/Telugu caption and accessible alt text. Use validated image formats, size limits, owner-only writes and safe public reads. Preserve existing milk test disclosure (density, not purity percentage) whenever milk test is shown. No unsupported organic or health claims. Test mobile/desktop, persistence, permissions, switching and empty-image fallback. Keep existing product photos, records and launch/payment switches unchanged. Deploy and verify before marking complete.

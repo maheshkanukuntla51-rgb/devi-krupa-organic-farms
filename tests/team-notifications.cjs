@@ -9,6 +9,10 @@ vm.runInNewContext(fs.readFileSync("sw.js","utf8"),{self,URL});
 for(const role of ["owner","delivery"]){
  handlers.push({data:{json:()=>({role,name:"private customer",id:"sensitive"})},waitUntil(){}});
  assert.equal(shown.data.role,role);
+ assert.equal(shown.tag,'dko-'+role);
+ assert(!shown.body.includes('Test alert'));
+ handlers.push({data:{json:()=>({role,test:true,name:"private customer",id:"sensitive"})},waitUntil(){}});
+ assert.equal(shown.tag,'dko-test-'+role);assert.match(shown.body,/Test alert/);
  assert(!JSON.stringify(shown).match(/sensitive|private customer/));
  handlers.notificationclick({notification:{...shown,close(){}},waitUntil(){}});
  assert.equal(opened,scope+role+".html?launch="+role+(role==="owner"?"#alerts":"#reminders"));
@@ -24,13 +28,14 @@ const fakeFetch=async (url,req)=>{
   if(p_action==="result"){result=p_data;return Response.json(true);}
   if(p_data.ticket!=="a".repeat(36))return new Response(null,{status:403});
   return Response.json({...push.generateVAPIDKeys(),jobs:[
-   {lease:"ok",endpoint:valid,keys,role:"delivery"},
+   {lease:"ok",endpoint:valid,keys,role:"delivery",test:true},
    {lease:"invalid",endpoint:"https://example.test",keys,role:"owner"}
   ]});
  }
  assert.equal(url,valid);
  assert.equal(req.redirect,"error");
  if(process.env.DKO_PUSH_TEST_MODULE)assert(req.body.byteLength>100);
+ else assert.deepEqual(JSON.parse(Buffer.from(req.body)),{role:"delivery",test:true});
  sent++;
  return new Response(null,{status:201});
 };

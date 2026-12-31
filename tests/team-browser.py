@@ -29,7 +29,13 @@ export const createClient=()=>{
    return o;
   },
   async rpc(k,a){
+   if(k==="team_device"){
+    window.deviceCalls.push(a);
+    if(a.p_action==="test")window.probe="queued";
+    return {data:window.probe};
+   }
    if(k==="team_panel"){
+    rules.public_key='fixture';
     if(a.p_action==='save'){
      rules={...a.p_data,revision:"2"};localStorage.settings=JSON.stringify(rules);return {data:{ok:true}};
     }
@@ -50,19 +56,36 @@ with sync_playwright() as pw:
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.on("dialog",lambda d:d.accept("Called and rescheduled" if d.type=="prompt" else None))
+ p.add_init_script("""(()=>{
+  window.deviceCalls=[];window.probe='ready';
+  Object.defineProperty(window,'Notification',{value:{permission:'granted'}});
+  Object.defineProperty(window,'PushManager',{value:function(){}});
+  Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({pushManager:{getSubscription:async()=>({endpoint:'https://example.test/self'})}})});
+ })()""")
  q=p.locator
  def fits():
   assert p.evaluate("document.documentElement.scrollWidth<=window.innerWidth"),p.url
  p.goto(base+"owner.html?launch=owner#alerts")
  q(".team-settings").wait_for()
  assert not q('[name="reminders"]').is_checked()
- for k in ("order","reminders","gps","routes","eta"):
+ q('.team-devices summary').click()
+ assert q('[data-test-push]').is_disabled()
+ for k in ("order","reminders","gps","routes","eta","push"):
   q('.team-settings [name="'+k+'"]').check()
  q('[name="repeat_min"]').fill("8")
  q(".team-settings [type=submit]").click()
  p.wait_for_function('document.querySelectorAll("[data-stop]").length===3')
  assert p.evaluate("JSON.parse(localStorage.settings).topics.includes('delay')")
  assert q("#teamBanner").is_visible()
+ q('[data-test-push]').click()
+ q('[data-test-result]').filter(has_text="Test queued").wait_for()
+ assert q('[data-test-push]').is_disabled()
+ assert p.evaluate("deviceCalls.filter(d=>d.p_action==='test').map(d=>d.p_data)")==[{'endpoint':'https://example.test/self'}]
+ p.evaluate("window.probe='accepted'")
+ q('.team-head [data-refresh]').click()
+ q('[data-test-result]').filter(has_text="accepted the test").wait_for()
+ assert q('[data-test-push]').is_disabled()
+ print('PASS per-device push control, paused, queued and provider acceptance states')
  fits()
  q("[data-resolve]").click()
  p.wait_for_function('document.querySelectorAll("[data-stop]").length===2')
@@ -74,6 +97,10 @@ with sync_playwright() as pw:
  assert q(".team-plan li").count()==2
  assert q("[data-stop]").count()==3
  assert not q("[data-resolve],.team-settings").count()
+ q('.team-devices summary').click()
+ q('[data-test-push]').click()
+ q('[data-test-result]').filter(has_text="Test queued").wait_for()
+ fits()
  assert not p.evaluate("window.ops.length")
  q("[data-share]").click()
  p.wait_for_function('window.ops.some(x=>x.p_action==="point")')

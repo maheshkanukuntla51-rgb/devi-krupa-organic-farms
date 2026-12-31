@@ -36,7 +36,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     if name=='token':
      if scenario.get('pending'):return send({'error_code':'email_not_confirmed','msg':'Email not confirmed'},400)
      return send({'access_token':token,'refresh_token':'fixture','token_type':'bearer','expires_in':3600,'user':user})
-    if name=='user':return send(user)
+    if name=='user':
+     if r.request.method=='PUT':
+      scenario.setdefault('updates',[]).append(r.request.post_data_json.get('password'))
+      if scenario.get('reused'):return send({'error_code':'same_password','msg':'Choose a different password'},422)
+     return send(user)
     return send({})
    if url.path.endswith('/settings'):return send({'registration_open':True,'ordering_open':False})
    if scenario.get('registration'):
@@ -119,9 +123,33 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
   p.click('#message button')
   assert p.evaluate("document.activeElement===document.querySelector('#login [name=email]')")
   p.context.close()
+ p=page(base+'/'+fragment+'recovery')
+ p.wait_for_selector('#resetPassword')
+ p.fill('#setNewPassword [name=password]','fixture-abandoned')
+ p.click('#cancelReset');notice(p,'Signed out here')
+ assert ('logout',{'scope':['local']}) in requests
+ assert 'updates' not in scenario and not p.input_value('#setNewPassword [name=password]')
+ assert p.is_visible('#anonymous') and not p.is_visible('#resetPassword')
+ p.context.close()
+ print('PASS recovery through home, cancellation and current-browser sign-out without updating credentials')
  p=page(account+fragment+'recovery',width=1280)
  p.wait_for_selector('#resetPassword')
  assert not p.is_visible('#anonymous') and not p.is_visible('#signedIn')
+ assert 'access_token' not in p.url and 'refresh_token' not in p.url
+ p.fill('#setNewPassword [name=password]','fixture-new')
+ p.fill('#setNewPassword [name=confirm_password]','fixture-wrong')
+ p.click('#setNewPassword [type=submit]');notice(p,'matching passwords')
+ assert 'updates' not in scenario
+ p.fill('#setNewPassword [name=confirm_password]','fixture-new')
+ scenario['reused']=True
+ p.click('#setNewPassword [type=submit]');notice(p,'different password')
+ assert p.is_visible('#resetPassword') and not p.is_visible('#signedIn')
+ scenario['reused']=False
+ p.click('#setNewPassword [type=submit]');p.wait_for_selector('#signedIn')
+ assert scenario['updates']==['fixture-new','fixture-new']
+ assert not p.is_visible('#resetPassword') and not p.input_value('#setNewPassword [name=password]')
+ print('PASS simulated recovery, mismatched passwords, provider rejection, successful update and cleared form')
+ scenario.clear()
  p.context.close()
  for form,name in [('resendConfirmation','resend'),('passwordRecoveryRequest','recover')]:
   p=page()
@@ -131,6 +159,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
   assert requests[-1]==(name,{'redirect_to':[account]})
   p.context.close()
  scenario['limited']=True
+ p=page(account+'#passwordRecoveryRequest')
+ p.fill('#passwordRecoveryRequest [name=email]',user['email']);p.click('#passwordRecoveryRequest button')
+ notice(p,'Password reset emails have reached')
+ total=len(requests)
+ p.click('#passwordRecoveryRequest button');notice(p,'recently')
+ assert len(requests)==total
+ p.context.close()
  p=page();signup(p);notice(p,'current service limit')
  assert not p.is_visible('#verifyPending')
  assert not errors,errors

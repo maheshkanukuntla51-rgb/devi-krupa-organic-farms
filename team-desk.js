@@ -39,7 +39,17 @@ function beep(audio){
 }
 function deviceAlerts(section,note){
  const button=section.querySelector("[data-push]"),sound=section.querySelector("[data-sound]"),hint=section.querySelector("small");
- let audio,sub,enabled=false,rules={},working=false;
+ const test=section.querySelector("[data-test-push]"),result=section.querySelector("[data-test-result]");
+ const messages={
+  queued:"Test queued. Allow up to two minutes for a notification on this device.",
+  accepted:"The push service accepted the test. Check this device’s notifications. If nothing appeared, check browser permissions and Do Not Disturb.",
+  failed:"The push service rejected this test. Check your connection and notification settings.",
+  expired:"The test timed out without confirmation. Check your connection and try again later.",
+  busy:"An alert is already processing. Try again shortly.",
+  unregistered:"Enable push on this device to run a test.",
+  unavailable:"Could not check this device. Refresh to see its current status."
+ };
+ let audio,sub,enabled=false,rules={},working=false,state="",generation=0;
  const supported=window.isSecureContext&&"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;
  sound.onclick=async()=>{
   try{
@@ -52,23 +62,38 @@ function deviceAlerts(section,note){
   const denied=supported&&Notification.permission==="denied";
   button.textContent=enabled?"Turn off this device":"Enable push on this device";
   button.disabled=working||(!enabled&&(!supported||denied||!rules.push||!rules.public_key));
+  const cooling=["accepted","queued","failed","expired"].includes(state);
+  test.disabled=working||!enabled||!rules.push||!rules.public_key||!supported||Notification.permission!=="granted"||cooling;
+  result.textContent=(messages[state]||"")+(cooling?" Tests are limited to one every five minutes.":"");
   hint.textContent=!supported?"Push requires a supported browser. On iPhone use iOS 16.4 or later and open this desk from the Home Screen.":
    !rules.push?"Device alerts are paused by the owner.":denied?"Allow notifications in browser settings first.":
-   !rules.public_key?"Preparing device notifications. Refresh in a minute.":enabled?"Push enabled for this sign-in.":"Sound plays only while this tab is open.";
+   !rules.public_key?"Preparing device notifications. Refresh in a minute.":enabled?"Push enabled for this sign-in. Test alerts go only to this device.":"Sound plays only while this tab is open.";
  }
  async function sync(next){
   rules=next;show();
   if(working||!supported)return;
+  const revision=++generation;
   try{
    const reg=await navigator.serviceWorker.getRegistration();
-   sub=await reg?.pushManager?.getSubscription();
-   enabled=!!sub&&await rpc("team_device","status",{endpoint:sub.endpoint})===true;
-  }catch{enabled=false;}
+   const current=await reg?.pushManager?.getSubscription();
+   const status=current?await rpc("team_device","test_status",{endpoint:current.endpoint}):"";
+   if(revision!==generation)return;
+   sub=current;state=status;enabled=!!current&&!!state&&state!=="unregistered";
+  }catch{if(revision!==generation)return;enabled=false;state="unavailable";}
   show();
  }
+ test.onclick=async()=>{
+  if(working||test.disabled||!sub)return;
+  ++generation;working=true;show();
+  try{
+   state=await rpc("team_device","test",{endpoint:sub.endpoint});
+   if(state==="unregistered")enabled=false;
+  }catch{state="unavailable";}
+  finally{working=false;show();}
+ };
  button.onclick=async()=>{
   if(working)return;
-  working=true;show();
+  ++generation;state="";working=true;show();
   try{
    if(enabled){
     await rpc("team_device","off",{endpoint:sub.endpoint});
@@ -81,7 +106,7 @@ function deviceAlerts(section,note){
     const applicationServerKey=Uint8Array.from(atob(key),x=>x.charCodeAt(0));
     sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
     enabled=await rpc("team_device","on",sub.toJSON())===true;
-    note(enabled?"Device registered. Verify with a test delivery before relying on alerts.":"Device registration failed.");
+    note(enabled?"Device registered. Select Send test alert to check notifications.":"Device registration failed.");
    }
   }catch(e){note(err(e));}
   finally{working=false;show();}
@@ -101,7 +126,9 @@ export function startDesk(user,owner,focus){
  <div class="team-geoinfo" role="status"></div><p class="team-route-note"></p><ol class="team-plan"></ol></section>
  <details class="team-devices"><summary>Sound &amp; device alerts</summary><div class="actions">
  <button class="button secondary" type="button" data-sound>Enable sound in this tab</button>
- <button class="button secondary" type="button" data-push disabled>Enable push on this device</button></div><small></small></details>
+ <button class="button secondary" type="button" data-push disabled>Enable push on this device</button>
+ <button class="button secondary" type="button" data-test-push disabled>Send test alert</button></div>
+ <small></small><p role="status" data-test-result></p></details>
  <p class="team-note" role="status"></p></section>${owner?'<form class="card team team-settings" hidden></form>':""}`;
  const find=sel=>root.querySelector(sel);
  const form=find("form"),feed=find(".team-feed"),status=find(".team-status");

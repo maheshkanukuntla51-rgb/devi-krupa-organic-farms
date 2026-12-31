@@ -1,4 +1,4 @@
-import {startDesk} from "./team-desk.js?v=20261229k";
+import {startDesk} from "./team-desk.js?v=20261231e";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {cashDue,routeClock,stopOrder,lateStop,dutyTotals,dutyReport} from "./dispatch.js?v=20261227k";
 import {bindPhoto,proofFor} from "./delivery-photo.js?v=20261227h";

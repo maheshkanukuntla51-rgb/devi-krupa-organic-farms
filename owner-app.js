@@ -13,7 +13,7 @@ import {initAdvancedRewards,refreshAdvancedRewards} from "./owner-advanced-rewar
 import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-documents.js?v=20261229a";
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
 import {initControls,refreshControls} from "./owner-controls.js?v=20261229q";
-import {startDesk} from "./team-desk.js?v=20261229p";
+import {startDesk} from "./team-desk.js?v=20261231e";
 import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
 import {reports} from "./owner-books.js?v=20261229p";
 import {orderLinks} from "./billing.js?v=20261228c";

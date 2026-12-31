@@ -12,7 +12,7 @@
 </div>
 <div class="card"><h2>Create account</h2><form id="signup" method="post" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Email verification is the first step. After signing in, complete your delivery details and save your registration.</p></form><details style="margin-top:14px"><summary>Need a new verification link?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Open only the newest link. If you’ve already verified your email, sign in with your password.</p></form></details></div>
 </div></section>
-<section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">You opened a secure password reset link. Set a new password to protect your customer account.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button></form></section>
+<section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">This link signed you in on this browser. To keep your current password, cancel and sign out here.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button><button class="button secondary" id="cancelReset" type="button">Cancel and sign out here</button></form></section>
 <section id="signedIn" class="hide">
 <details class="card" id="groceries" data-no-translate hidden></details>
 <details class="card inbox" id="updates">
@@ -115,12 +115,14 @@ const AUTH_EMAIL_PAUSE_KEY="dko_auth_email_pause_until";
 function emailPaused(){try{return Number(sessionStorage.getItem(AUTH_EMAIL_PAUSE_KEY)||0)>Date.now();}catch{return false;}}
 function pauseEmailRequests(milliseconds){try{sessionStorage.setItem(AUTH_EMAIL_PAUSE_KEY,String(Date.now()+milliseconds));}catch{}}
 
-function signupIssue(e){
+function signupIssue(e,recovery=false){
  const code=String(e?.code||"").toLowerCase();
  if(e?.status===429||code==="over_email_send_rate_limit"){
+  if(recovery)return "Password reset emails have reached the current service limit. Check your inbox and spam before requesting another link later.";
   return "Verification emails have reached the current service limit. Please do not submit repeatedly. Try again after the limit resets. The farm owner needs to set up a dedicated email provider for reliable customer registration.";
  }
  if(code==="email_address_not_authorized"||code==="email_address_invalid"){
+  if(recovery)return "The email service could not accept this address. Check the spelling or contact the farm for help.";
   return "The current email service rejected this address. Check its spelling. The farm owner may need to configure a dedicated provider to send customer confirmation emails.";
  }
  return err(e);
@@ -558,7 +560,7 @@ $("#passwordRecoveryRequest").addEventListener("submit",async e=>{
    lastSignupEmail=email;lastSignupAt=Date.now();lastSignupLimit=true;
    pauseEmailRequests(15*60*1000);
   }
-  message(signupIssue(e),"error");
+  message(signupIssue(e,true),"error");
  }finally{setBusy(b,false)}
 });
 window.addEventListener("hashchange",()=>{
@@ -579,14 +581,27 @@ supabase.auth.onAuthStateChange((event,currentSession)=>{
   message("Password reset link verified. Choose a new password below.");
  }
 });
+$("#cancelReset").addEventListener("click",async()=>{
+ const form=$("#setNewPassword"),save=form.querySelector('[type=submit]'),cancel=$("#cancelReset");
+ if(save.disabled||cancel.disabled)return;
+ form.reset();save.disabled=true;setBusy(cancel,true);
+ try{
+  const {error}=await supabase.auth.signOut({scope:"local"});
+  if(error)throw error;
+  message("Signed out here. Your password was not changed.");
+ }catch{
+  message("Unable to sign out. Check your connection and try again.","error");
+ }finally{save.disabled=false;setBusy(cancel,false);}
+});
 $("#setNewPassword").addEventListener("submit",async e=>{
  e.preventDefault();
- const b=e.target.querySelector("button"),fd=new FormData(e.target),
+ const b=e.target.querySelector("[type=submit]"),fd=new FormData(e.target),
   pass=String(fd.get("password")||""),confirmPass=String(fd.get("confirm_password")||"");
+ if(b.disabled||$("#cancelReset").disabled)return;
  if(pass.length<8||pass!==confirmPass){
   message("Enter matching passwords with at least 8 characters.","error");return;
  }
- setBusy(b,true);
+ $("#cancelReset").disabled=true;setBusy(b,true);
  try{
   const {error}=await supabase.auth.updateUser({password:pass});
   if(error)throw error;
@@ -594,7 +609,7 @@ $("#setNewPassword").addEventListener("submit",async e=>{
   e.target.reset();
   message("Password changed successfully. Your account is ready to use.");
   await show();
- }catch(e){message(emailError(e),"error");}finally{setBusy(b,false)}
+ }catch(e){message(emailError(e),"error");}finally{$("#cancelReset").disabled=false;setBusy(b,false)}
 });
 
 if(location.hash==="#passwordRecoveryRequest")$("#passwordRecoveryRequest").closest("details").open=true;

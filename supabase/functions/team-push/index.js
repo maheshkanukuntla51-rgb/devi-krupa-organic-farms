@@ -11,10 +11,10 @@ async function worker(p_action,p_data) {
  if(!res.ok)throw Error("Worker rejected");
  return res.json();
 }
-async function send({lease,role,endpoint,keys},vapidDetails){
+async function send({lease,role,endpoint,keys,test},vapidDetails){
  if(!provider.test(endpoint))return {lease,status:410};
  try{
-  const r=webpush.generateRequestDetails({endpoint,keys},JSON.stringify({role}),{TTL:60,vapidDetails});
+  const r=webpush.generateRequestDetails({endpoint,keys},JSON.stringify(test===true?{role,test:true}:{role}),{TTL:60,vapidDetails});
   const reply=await fetch(endpoint,{method:"POST",body:new Uint8Array(r.body),headers:r.headers,
    redirect:"error",signal:AbortSignal.timeout(8000)});
   await reply.body?.cancel();

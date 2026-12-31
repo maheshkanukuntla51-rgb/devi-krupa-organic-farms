@@ -27,7 +27,7 @@ alter table orders add column driver_id uuid,add column area text default 'Manch
 alter table subscriptions add column status text,add column start_date date,add column end_date date,add column payment_status text;
 insert into user_roles values('${id(4)}','delivery');
 `);
-for(const n of ['private_delivery_alerts','consented_delivery_routes','private_staff_push']){
+for(const n of ['private_delivery_alerts','consented_delivery_routes','private_staff_push','device_push_test']){
  const sql=fs.readFileSync(new URL(fs.readdirSync(dir).find(f=>f.endsWith('_'+n+'.sql')),dir),'utf8');
  await run(sql.replace(/^create extension.*$/gm,''));
 }
@@ -91,8 +91,32 @@ await assert.rejects(device('on',{...sub,endpoint:'https://untrusted.invalid'}))
 assert(await device('on',sub));assert(await device('status',sub));
 const jobs=await claim();assert.equal(jobs.length,1);assert.equal(jobs[0].role,'delivery');
 await worker('result',[{lease:jobs[0].lease,status:201}]);assert.equal((await claim()).length,0);
+// Only a signed-in staff member can test the current subscription.
+await who(null);await assert.rejects(device('test',sub));
+await who(2);await assert.rejects(device('test',sub));
+await who(4);assert.equal(await device('test',sub),'unregistered');
+await who(3);assert.equal(await device('test_status',sub),'ready');
+assert.equal(await device('test',{endpoint:sub.endpoint+'2'}),'unregistered');
+await admin('update app_private.team_rules set push=false');
+await who(3);assert.equal(await device('test',sub),'paused');
+await admin('update app_private.team_rules set push=true');
+await who(3);assert.equal(await device('test',sub),'queued');
+assert.equal(await device('test',sub),'queued');
+const probe=await claim();assert.equal(probe.length,1);assert.equal(probe[0].test,true);
+await worker('result',[{lease:probe[0].lease,status:201}]);assert.equal((await claim()).length,0);
+await who(3);assert.equal(await device('test_status',sub),'accepted');
+assert.equal(await device('test',sub),'accepted');
+await admin("update app_private.team_devices set test_requested_at=now()-interval '6 minutes'");
+await who(3);assert.equal(await device('test',sub),'queued');
+const fail=await claim();await worker('result',[{lease:fail[0].lease,status:503}]);
+await who(3);assert.equal(await device('test_status',sub),'failed');
+assert.equal((await claim()).length,0);
+await admin("update app_private.team_devices set test_requested_at=now()-interval '3 minutes',test_finished_at=null,test_status=null");
+await who(3);assert.equal(await device('test_status',sub),'expired');
+assert.equal((await claim()).length,0);
+console.log('Scoped push tests passed for inactive, paused, duplicate, accepted, failed and expired requests.');
 await admin("update orders set delivery_date=delivery_date-1 where id='"+id(29)+"'");
-const again=await claim();assert.equal(again.length,1);
+const again=await claim();assert.equal(again.length,1);assert.equal(again[0].test,false);
 await worker('result',[{lease:again[0].lease,status:503}]);assert.equal((await claim()).length,0);
 await admin(`update orders set status='delivered' where id='${id(29)}';
  update orders set driver_id='${id(4)}' where id='${id(30)}';`);

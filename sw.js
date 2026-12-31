@@ -31,11 +31,12 @@ self.addEventListener("fetch",event=>{
 
 // Never put order, payment, staff or location data on a lock screen.
 self.addEventListener("push",event=>{
- let role;
- try{role=event.data.json().role;}catch{return;}
+ let role,test;
+ try{({role,test}=event.data.json());}catch{return;}
  if(!["owner","delivery"].includes(role))return;
  event.waitUntil(self.registration.showNotification("Devi Krupa · "+(role==="owner"?"Owner Desk":"Delivery Desk"),{
-  body:"Open your desk to review updates.",tag:"dko-"+role,renotify:true,
+  body:test===true?"Test alert received. Notifications are working on this device.":"Open your desk to review updates.",
+  tag:(test===true?"dko-test-":"dko-")+role,renotify:true,
   icon:new URL("assets/install/"+role+"-192.png",scope).href,data:{role}
  }));
 });

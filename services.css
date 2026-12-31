@@ -51,3 +51,18 @@
  .services [data-register] .svc-actions button{flex:1 1 150px}
  .services .cr-item .button{min-width:92px}
 }
+
+/* Payment references stay masked in both wide and narrow results. */
+.services .credit-list{margin:16px 0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+.services .credit-list li{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.7fr;gap:12px;align-items:center;border-top:1px solid #d8e5da;padding:13px 0;font-size:14px}
+.services .credit-list small{display:block;color:#526353;font-size:13px}
+.services .credit-list b{padding:6px 9px;border-radius:8px;font-size:13px}
+.services .credit-check{background:#fff1d6;color:#734100}
+.services .credit-ok{background:#e5f4e6;color:#18562d}
+.services [data-credit-input]{font:16px/1.5 monospace;resize:vertical}
+@media(max-width:940px){
+ .services .credit-list li{grid-template-columns:1fr 1fr;gap:7px}
+ .services .credit-list li>:first-child,.services .credit-list b{grid-column:1/-1}
+ .services :is([data-credit-pane],[data-credit-example]) .svc-figures{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .services :is([data-credit-pane],[data-credit-example]) .svc-figures strong{font-size:1rem}
+}

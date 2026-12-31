@@ -2,7 +2,7 @@ import {mountCompliance} from "./owner-compliance.js?v=20261231b";
 import {esc,todayIndia,money,fetchCatalog,readSettings,supabase} from "./farm-core.js";
 import {api,area,btn,choose,field,num,form,values,table,metrics,names,printBlock,dateField,report,saveFile} from "./service-ui.js?v=20261230g";
 import {workbook} from "./workbook.js?v=20261228c";
-import {taxPane,taxAction,matchAction,matchPane} from "./service-tax.js?v=20261230g";
+import {taxPane,taxAction,matchAction,matchPane,creditExample,clearCredits} from "./service-tax.js?v=20261231f";
 import {studio,studioAction} from "./service-studio.js?v=20261230g";
 const root=document.getElementById("tab-services"),$=s=>root.querySelector(s);
 const groups={"Business":["daily","reconciliation","compliance","tax","statement","preferences"],"Brand & marketing":["branding","status","qr","labels","survey"],"Customer requests":["season","group","bulk","visit","story"],"People & travel":["attendance","salary","vehicle"]};
@@ -70,6 +70,7 @@ function pane(f){
  out+=switches(f,r,config(f,d));
  if(offers.includes(f))out+=requests(f,logs);
  if(f==="survey")out+='<h3>Private responses</h3>'+table(["Day","Answers · out of 5","Feedback"],logs.map(x=>[x.day,x.detail.questions.map((q,i)=>q+" · "+x.detail.ratings[i]).join(" / "),x.detail.feedback]));
+ if(f==="reconciliation")out+=creditExample();
  if(!r.on)return out;
  if(f==="reconciliation")out+=matchPane();
  if(f==="daily")out+=form("summary",dateField(),"View day")+'<div data-result></div>';
@@ -143,4 +144,14 @@ export async function openServices(f=active,msg=""){
   render(msg);
  }catch(e){if(id===loadId)root.textContent=e.message}
 }
+root.addEventListener("input",e=>{
+ if(e.target.matches("[data-credit-input]"))clearCredits(root,false);
+ if(e.target.matches('[data-do="check-books"] [name="month"]')){
+  const books=$("[data-books]");
+  if(books){clearCredits(books);delete books.report;delete books.sheets;books.replaceChildren();$("[data-quote]").replaceChildren();}
+ }
+});
+root.addEventListener("toggle",e=>{if(e.target.matches("[data-credit-pane]")&&!e.target.open)clearCredits(root);},true);
+document.getElementById("tabs")?.addEventListener("click",()=>clearCredits(root));
+window.addEventListener("pagehide",()=>clearCredits(root));
 supabase.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){loadId++;state=null;root.replaceChildren()}});

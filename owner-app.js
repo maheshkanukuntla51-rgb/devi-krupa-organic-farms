@@ -864,7 +864,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  });
  if(location.hash==="#alerts")document.querySelector('[data-tab="alerts"]').click();
  let services;
- const openServices=(feature)=>{services??=import("./service-owner.js?v=20261231b");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
+ const openServices=(feature)=>{services??=import("./service-owner.js?v=20261231f");services.then(m=>m.openServices(feature)).catch(()=>{S("tab-services").textContent="Services unavailable. Refresh this page.";services=null;});};
  const serviceTab=document.querySelector('[data-tab="services"]');
  serviceTab.addEventListener("click",()=>openServices(serviceTab.dataset.focus));
  S("openTaxReview").onclick=()=>{serviceTab.dataset.focus="tax";serviceTab.click();delete serviceTab.dataset.focus;};

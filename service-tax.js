@@ -1,3 +1,4 @@
+import {compareCredits,validateCredits} from "./bank-review.js?v=20261231f";
 import {esc,money,supabase,todayIndia} from "./farm-core.js";
 import {api,btn,field,choose,num,form,table,metrics,saveFile,printBlock} from "./service-ui.js";
 import {workbook} from "./workbook.js?v=20261227j";
@@ -124,6 +125,90 @@ export async function taxAction(a,d,state,save,$,formEl){
  return false;
 }
 
+const creditFormat=new Intl.NumberFormat("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const creditRupees=n=>n==null?"—":"₹"+creditFormat.format(n/100);
+function creditResults(result){
+ const {details,count,entered,verified,pending,checks}=result;
+ const items=details.map(x=>`<li>
+  <div><strong>${x.invoice==null?"Unassigned":"Invoice #"+esc(x.invoice)}</strong>
+   <small>Ref. ${esc(x.reference)} · Input line ${esc(x.lines)}</small></div>
+  <div><small>Due</small>${esc(creditRupees(x.due))}</div><div><small>Credit</small>${esc(creditRupees(x.amount))}</div>
+  <b class="${x.matched?"credit-ok":"credit-check"}">${esc(x.label)}</b></li>`).join("");
+ return metrics([["Credits entered · "+count,creditRupees(entered)],["Verified matches",creditRupees(verified)],
+  ["Awaiting owner review",creditRupees(pending)],["Rows to check",checks]])+
+  '<ul class="credit-list">'+items+'</ul>'+
+  '<p class="svc-note">Check the original credit in your bank before approving anything in Orders. Duplicate credits are grouped and excluded from matches. Refunds and cash are reviewed separately.</p>';
+}
+export function creditExample(){
+ const bills=[12500,7200,24000,9000,6000].map((cost,i)=>({
+  order:String(i),serial:i+1,cost,method:i%2?"bank_transfer":"manual_upi",issues:[],
+  phase:i===1?"Verification pending":"Verified",received:i===1?0:cost
+ }));
+ const payments=bills.map((b,i)=>({order_id:b.order,method:b.method,amount:b.cost/100,
+  status:i===1?"unverified":"verified",reference:"DEMO100"+i}));
+ const example=compareCredits("DEMO1000,125\nDEMO1001,72\nDEMO1002,200\nDEMO1003,90\nDEMO1003,90\nDEMO1009,35",bills,payments);
+ return '<details data-credit-example data-no-translate><summary>Try a sample bank comparison</summary>'+
+  '<p>Practice only. These six example credits use fictional invoices. Nothing is saved or verified.</p>'+
+  creditResults(example)+'</details>';
+}
+function creditPane(report){
+ if(report.more)return '<p>Load all invoices before comparing bank credits.</p>';
+ if(!report.rows.some(r=>["manual_upi","bank_transfer"].includes(r.method)))return '<p>No UPI or bank transfer invoices to compare.</p>';
+ return `<details data-credit-pane data-no-translate>
+  <summary>Compare UPI and bank credits · ${esc(report.month)}</summary>
+  <p>Use incoming credits for these invoices, including later settlements. Copy just two columns from your bank statement, one credit per line. Separate columns with a tab or comma.</p>
+  <label>Transaction reference or UTR, amount in rupees
+   <textarea data-credit-input rows="5" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="UTR,Amount&#10;012345678912,125.50"></textarea>
+  </label>
+  <p>Use plain amounts without thousands separators. Keep leading zeros in references. Leave out names, account numbers, debits and passwords.</p>
+  <small>The website checks saved receipts and compares the pasted text in this tab. Pasted credits stay out of the database and Excel report.</small>
+  <div class="svc-actions">${btn("Compare credits","compare-credits")}${btn("Clear comparison","clear-credits")}</div>
+  <div data-credit-results aria-live="polite"></div>
+ </details>`;
+}
+export function clearCredits(root,clearInput=true){
+ const pane=root.querySelector("[data-credit-pane]");
+ if(!pane)return;
+ delete pane.request;
+ if(clearInput)pane.querySelector("[data-credit-input]").value="";
+ pane.querySelector("[data-credit-results]").replaceChildren();
+}
+async function reviewCredits(el){
+ const pane=el.querySelector("[data-credit-pane]"),report=el.report;
+ if(!pane||!report||report.more)return;
+ const input=pane.querySelector("[data-credit-input]"),out=pane.querySelector("[data-credit-results]");
+ const ticket=pane.request=Symbol();
+ const current=()=>pane.isConnected&&pane.request===ticket&&el.report===report;
+ const stale="The invoice list changed. Select Review payments again.";
+ out.textContent="Checking saved receipts…";
+ try{
+  // Validate locally before reading any saved receipts. Never include bank input in a request.
+  validateCredits(input.value);
+  const receipts=[];
+  for(let i=0;i<report.rows.length;i+=25){
+   const page=report.rows.slice(i,i+25);
+   const orders=page.filter(b=>["manual_upi","bank_transfer"].includes(b.method)).map(b=>b.order);
+   const args={month:report.month};
+   if(i)args.before=report.rows[i-1].serial;
+   const fresh=await compare("month",args);
+   if(!current())return;
+   if(JSON.stringify(fresh.invoices)!==JSON.stringify(page))throw Error(stale);
+   if(!orders.length)continue;
+   const {data,error,count}=await supabase.from("payments").select("order_id,method,status,amount,reference",{count:"exact"})
+    .in("order_id",orders).in("status",["verified","unverified"]);
+   if(!current())return;
+   if(error||!Array.isArray(data)||count!==data.length||data.some(p=>!orders.includes(p.order_id)))throw Error("Could not check all receipts. Refresh payments before comparing.");
+   receipts.push(...data);
+  }
+  if(!current())return;
+  const result=compareCredits(input.value,report.rows,receipts);
+  input.value="";
+  out.innerHTML=creditResults(result);
+ }catch(error){
+  if(current())out.textContent=error.message||"Could not compare credits. Refresh the report.";
+ }
+}
+
 export function matchPane(){
  return form("check-books",field("month","Invoice month · India time","month",todayIndia().slice(0,7),
   'required min="2000-01" max="'+todayIndia().slice(0,7)+'"'),"Review payments")+
@@ -153,6 +238,7 @@ function paintBooks(el,state){
  ${metrics([["Verified",rs(sum("received"))],["Refunds",rs(sum("sales_refund")+sum("donation_refund"))],["Net",rs(sum("net"))],
  ["Cash awaiting handover",rs(rows.filter(r=>r.phase==="Cash handover pending").reduce((n,r)=>n+r.cost,0))],["Invoices to check",issues]])}
  <p>${orphanTitle} · ${esc(unallocated.count)} · ${esc(rs(unallocated.amount))}. Excluded from totals.</p>
+ ${creditPane(el.report)}
  ${rows.length?table(heads,detail)+'<details><summary>Review original invoices</summary><ul>'+links+'</ul></details>':'<p>No invoices issued in this month.</p>'}
  <div class="svc-actions">${more?btn("Load older invoices","more-books"):""}${btn("Download Excel","match-export")}</div>
  ${state.rules.tax.on&&eligible.length?'<h3>Compare GST using original invoice prices</h3><p>Uses your current classifications and the saved prices, fees and discounts. This creates a private practice draft only.</p>'+
@@ -160,11 +246,16 @@ function paintBooks(el,state){
 }
 export async function matchAction(act,d,state,$,formEl){
  const el=$("[data-books]"),quote=$("[data-quote]");
+ if(act==="compare-credits")return reviewCredits(el);
+ if(act==="clear-credits")return clearCredits(el);
  if(act==="check-books"||act==="more-books"){
+  clearCredits(el);
+  if(act==="check-books"){el.replaceChildren();delete el.report;delete el.sheets;quote.replaceChildren();}
   const prior=act==="more-books"?el.report:null;
   const month=prior?.month||d.month;
   const result=await compare("month",prior?{month,before:prior.rows.at(-1).serial}:{month});
-  if(!el.isConnected)return;
+  if(!el.isConnected||$('[data-do="check-books"] [name="month"]').value!==month||
+    (prior&&el.report!==prior))return;
   el.report={month,rows:[...(prior?.rows||[]),...result.invoices],unallocated:result.unallocated,more:result.invoices.length===25};
   quote.replaceChildren();paintBooks(el,state);return;
  }

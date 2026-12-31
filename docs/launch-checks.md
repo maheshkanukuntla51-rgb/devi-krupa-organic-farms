@@ -93,3 +93,15 @@ Open [Review FSSAI and GST](https://devikrupaorganicfarm.netlify.app/owner.html?
 4. Review expiry dates again before launch. Pausing the register clears confirmation and keeps decisions on file. Confirming a review cannot open orders, publish files or switch on payments or GST.
 
 The checklist helps you keep records. It cannot establish legal compliance. Run `node tests/farm-services.mjs` and `python3 tests/services-browser.py` for the isolated database and simulated Owner Desk checks.
+
+## UPI and bank credit comparison
+
+Open [Owner Desk → Payment reconciliation](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#reconciliation) and choose **Try a sample bank comparison**. The fictional example works while reconciliation is paused. The sample includes six credits totalling ₹612. One ₹125 credit matches a verified payment and another ₹72 awaits owner review. The remaining rows illustrate an amount difference, a duplicate, a missing credit and a credit without a receipt for this month.
+
+1. For real records, enable Payment reconciliation when ready. This setting does not enable a payment method. Pick the invoice month in India time, choose **Review payments** and load every page.
+2. Open **Compare UPI and bank credits**. Copy the reference and rupee amount for incoming credits associated with these invoices, including any later settlements. Use a tab or comma between columns. Keep the original leading zeros and punctuation. Use up to two decimal places without thousands separators. Exclude names, bank details, withdrawals, refunds and cash.
+3. Compare up to 2,000 credits together. Use complete sets for the invoice month. Duplicate checks span only the pasted rows and loaded receipts. A missing credit can also mean a date range or reference was wrong. Check unmatched credits against other months and the unallocated payments figure.
+4. Confirm each credit in the actual bank record before deciding in Orders. A matching pending receipt still needs independent approval. Only the existing manual review can change a payment. No money moves during this comparison.
+5. The website does the comparison in your tab. It checks saved invoice and receipt records with Supabase. Pasted data is excluded from requests, the Excel report and browser storage. Results show only reference endings. Choose **Clear comparison** or close the section to clear the display. Clear your clipboard separately on shared computers.
+
+For isolated tests use `node tests/bank-review.mjs`, `node tests/farm-services.mjs` and `python3 tests/services-browser.py` after building the production files.

@@ -22,6 +22,13 @@ export const createClient=()=>{
   getPublicUrl(path){return {data:{publicUrl:"/assets/install/icon-192.png?"+path}}}
  }}},auth:{getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:{user}}}),onAuthStateChange(){}},
  from(table){
+  if(table==="payments" && window.checkReceipts){
+   const rows=[{order_id:"bank-id",method:"bank_transfer",status:"verified",amount:125,reference:"BANK000123"},
+    {order_id:"upi-id",method:"manual_upi",status:"unverified",amount:125,reference:"UPI000456"}];
+   return {data:rows,error:null,count:window.truncated?3:2,
+    select(cols,opts){window.creditQueries.push([cols,opts]);return this},
+    in(key,ids){window.creditQueries.push([key,ids]);return this}};
+  }
   const data=({settings:[settings],user_roles:[{user_id:user.id,role}],variants:[{id:"v1",product_id:"p",price:60,size:"250 g"}],products:[{id:"p",category_id:11,name_en:"Gongura Pachadi",active:true}]})[table]||[];
   const o={data,error:null,count:0,eq(k,v){o.data=o.data.filter(r=>r[k]===v);return o},maybeSingle(){o.data=o.data[0]||null;return o},single(){return o.maybeSingle()}};
   for(const k of ["select","order","limit","range","or","neq","not","in","lte","gte","gt","is","match"])o[k]=()=>o;
@@ -48,7 +55,14 @@ export const createClient=()=>{
   if(name==="invoice_reconciliation"){
    const bill={serial:27,order:"fake-id",day:"2026-12-15",method:"cash",phase:"Cash handover pending",credit:0,cost:12500,received:0,net:0,sales_refund:0,donation_refund:0,snapshot:true,receipts:1,visits:1,issues:["Cash record mismatch"]};
    if(a.op==="month"){
+    if(window.checkReceipts)window.creditQueries.push([name,a]);
+
     const rows=a.args.month==="2026-11"?[]:a.args.before?[{...bill,serial:2}]:Array.from({length:25},(_,i)=>({...bill,serial:27-i}));
+    if(rows.length===25){
+     rows[1]={...bill,serial:26,method:"bank_transfer",order:"bank-id",phase:"Verified",received:12500,net:12500,issues:[]};
+     rows[2]={...bill,serial:25,method:"manual_upi",order:"upi-id",phase:"Verification pending",issues:[]};
+     if(window.staleInvoice)rows[1].cost=12499;
+    }
     return {data:{invoices:rows,unallocated:{count:1,amount:12400}}};
    }
    window.compareInput=a.args;
@@ -157,19 +171,58 @@ with sync_playwright() as pw:
  q('[data-do=check-books] input').fill('2026-12')
  click('[data-do=check-books] button');has('[data-books]','Partial report')
  has('[data-books]','Cash record mismatch');fits()
+ assert not q('[data-credit-input]').count()
+ click('[data-credit-example] summary')
+ has('[data-credit-example]','Duplicate credit reference')
+ has('[data-credit-example]','Amount mismatch');fits()
+ click('[data-credit-example] summary')
  click('[data-action=more-books]');has('[data-books]','26 invoices');fits()
  assert not q('[data-action=more-books]').count()
  assert q('[data-books] a').first.get_attribute('href')=='invoice.html?invoice=fake-id'
+ p.evaluate("window.checkReceipts=true;window.creditQueries=[]")
+ click('[data-credit-pane] summary')
+ area=q('[data-credit-input]')
+ area.fill('PRIVATE654,0.001')
+ click('[data-action=compare-credits]');has('[data-credit-results]','Check line 1')
+ assert not p.evaluate("creditQueries.length")
+ assert 'PRIVATE654' not in q('[data-credit-results]').inner_text()
+ sample="Reference,Amount\nBANK000123,125\nUPI000456,125\nPRIVATE654,7.75"
+ area.fill(sample)
+ click('[data-action=compare-credits]')
+ has('[data-credit-results]','Verified payment matches')
+ has('[data-credit-results]','Credit found · review in Orders')
+ has('[data-credit-results]','No receipt in this invoice month');fits()
+ assert area.input_value()==''
+ assert 'PRIVATE654' not in q('[data-credit-results]').inner_text()
+ assert not p.evaluate("/PRIVATE654|BANK000123|UPI000456/.test(JSON.stringify([creditQueries,localStorage,sessionStorage]))")
+ assert p.evaluate("creditQueries.some(x=>x[0]==='order_id'&&x[1].length===2)")
+ p.set_viewport_size({"width":1280,"height":830});fits()
  with p.expect_download() as download:click('[data-action=match-export]')
  with zipfile.ZipFile(download.value.path()) as file:
   assert b'Cash record mismatch' in file.read('xl/worksheets/sheet1.xml')
   assert b'Unallocated' in file.read('xl/workbook.xml')
+  assert all(b'PRIVATE654' not in file.read(f) for f in file.namelist())
+ area.fill(sample)
+ assert not q('[data-credit-results]').inner_text()
+ p.evaluate('window.truncated=true')
+ click('[data-action=compare-credits]');has('[data-credit-results]','Could not check all receipts')
+ p.evaluate('window.truncated=false;window.staleInvoice=true')
+ click('[data-action=compare-credits]');has('[data-credit-results]','invoice list changed')
+ p.evaluate('window.staleInvoice=false')
+ click('[data-action=clear-credits]')
+ assert area.input_value()=='' and not q('[data-credit-results]').inner_text()
+ area.fill(sample);click('[data-credit-pane] summary')
+ p.wait_for_function("!document.querySelector('[data-credit-input]').value")
+ p.evaluate("window.checkReceipts=false")
+ p.set_viewport_size({"width":360,"height":780})
+ print('PASS private bank comparison, no pasted references in calls, storage or Excel, stale invoice checks and clearing')
  q('[data-do=gst-from-invoice] select').select_option('27')
  q('[data-do=gst-from-invoice] input').fill('36')
  click('[data-do=gst-from-invoice] button');has('.gst-proof','Based on invoice #27');fits()
  assert p.evaluate("compareInput.place==='36' && compareInput.serial===27 && !!compareInput.request_id")
  click('#tab-services [data-action=disable]');has('#tab-services','Enable Payment reconciliation')
  assert not q('[data-books]').count()
+ assert q('[data-credit-example]').count()==1 and not q('[data-credit-input]').count()
  print('PASS reconciliation paging, invoice links, original bill comparison, pausing and Excel')
  go('about:blank')
  go('owner.html?launch=owner#compliance')

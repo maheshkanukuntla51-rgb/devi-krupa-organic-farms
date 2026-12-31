@@ -115,14 +115,23 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  assert other.url.rstrip('#')==account
  p.click('#checkLink');notice(p,'Continue to registration')
  p.context.close()
- for sep in ('?','#'):
-  p=page(account+sep+'error=access_denied&error_code=otp_expired&error_description=PRIVATE')
-  notice(p,'already been used')
-  assert p.url==account and 'PRIVATE' not in p.inner_text('body')
-  assert not p.is_visible('#resendConfirmation') and not p.is_visible('#signedIn')
-  p.click('#message button')
-  assert p.evaluate("document.activeElement===document.querySelector('#login [name=email]')")
-  p.context.close()
+ for start in [account,base+'/']:
+  for sep in ('?','#'):
+   before=len(requests)
+   p=page(start+sep+'error=access_denied&error_code=otp_expired&error_description=PRIVATE&next=checkout.html')
+   notice(p,'already been used')
+   assert p.url==account and 'PRIVATE' not in p.inner_text('body')
+   assert not p.is_visible('#resendConfirmation') and not p.is_visible('#signedIn')
+   for label,form in [('Go to sign in','login'),('New verification link','resendConfirmation'),('New password reset link','passwordRecoveryRequest')]:
+    p.locator('#message button').filter(has_text=label).click()
+    assert p.locator('#'+form+' [name=email]').evaluate('e=>e===document.activeElement')
+   assert not any(n in ['recover','resend','signup'] for n,_ in requests[before:])
+   p.context.close()
+ p=page(base+'/?error=access_denied&error_description=PRIVATE&redirect_to=https://example.invalid')
+ notice(p,'couldn’t be opened')
+ assert p.url==account and 'PRIVATE' not in p.inner_text('body')
+ p.context.close()
+ print('PASS expired and invalid callbacks at home or account, private errors removed, no messages sent automatically')
  p=page(base+'/'+fragment+'recovery')
  p.wait_for_selector('#resetPassword')
  p.fill('#setNewPassword [name=password]','fixture-abandoned')

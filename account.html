@@ -77,6 +77,8 @@ const emailReturn=(()=>{
  const query=new URLSearchParams(location.search);
  for(const params of [fragment,query]){
   if(params.has("error")||params.has("error_code")){
+   // Remove failed callbacks even when the auth library is slow or offline.
+   history.replaceState(history.state,"",location.pathname);
    return params.get("error_code")==="otp_expired"?"expired":"error";
   }
  }
@@ -217,19 +219,22 @@ function offerResend(email){
 }
 function explainReturn(kind,user){
  if(kind==="expired"||kind==="error"){
-  // Never show raw provider errors or leave a failed callback on refresh.
-  const url=new URL(location.href);
-  url.hash="";
-  for(const key of ["error","error_code","error_description","error_uri"])url.searchParams.delete(key);
-  history.replaceState(history.state,"",url.pathname+url.search);
   const reason=kind==="expired"?"This link has already been used or has expired. Your email may already be verified.":"This email link couldn’t be opened.";
-  message(reason+(user?" Check the signed-in email below before continuing.":" Sign in with your original password first. For a reset link, use “Forgot your password?”"),"notice");
+  message(reason+(user?" Check the signed-in email below before continuing.":" Sign in if your email is verified, or request a new link. Open only the newest email."),"notice");
   if(!user){
-   const signIn=document.createElement("button");
-   signIn.className="button secondary small";signIn.type="button";
-   signIn.textContent="Go to sign in";
-   signIn.onclick=()=>$("#login").elements.email.focus();
-   $("#message").append(" ",signIn);
+   const actions=document.createElement("div");
+   actions.className="actions";
+   for(const [label,selector] of [["Go to sign in","#login"],["New verification link","#resendConfirmation"],["New password reset link","#passwordRecoveryRequest"]]){
+    const button=document.createElement("button");
+    button.className="button secondary small";button.type="button";button.textContent=label;
+    button.onclick=()=>{
+     const form=$(selector),details=form.closest("details");
+     if(details)details.open=true;
+     form.elements.email.focus();
+    };
+    actions.append(button);
+   }
+   $("#message").append(actions);
   }
  }else if(kind==="signup"){
   if(user?.email_confirmed_at){
@@ -503,7 +508,7 @@ $("#signup").addEventListener("submit",async e=>{
   pauseEmailRequests(60*1000);
   e.target.reset();
   if(!data.session)prepareSignIn(email);
-  message(data.session?"Account created. You are signed in.":"Check your inbox and spam folder. Keep this page open until you finish verification.");
+  message(data.session?"Account created. You are signed in.":"Check your inbox and spam for a verification link. If you already verified this email, sign in below.");
   await show();
  }catch(e){
   if(e?.status===429||String(e?.code||"")==="over_email_send_rate_limit"){

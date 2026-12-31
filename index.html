@@ -1,17 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18422e"><meta name="description" content="Devi Krupa Organic Farms — explore milk, farm essentials and fresh products in Mancherial, Telangana."><title>DEVI KRUPA ORGANIC FARMS | Mancherial</title>
 <script>
-// A provider can fall back to the site root. Forward only Auth fragments
-// to the local account page before any other script can start a session.
+// A provider can fall back to the homepage. Only the account page handles email links.
 (()=>{
- const params=new URLSearchParams(location.hash.slice(1));
- const auth=["signup","recovery"].includes(params.get("type"))&&params.has("access_token");
- if(auth||params.has("error_code")&&params.has("error")){
-  const account=new URL("./account.html",location.href);
-  account.hash=location.hash;
-  history.replaceState(history.state,"",location.pathname+location.search);
-  location.replace(account.href);
- }
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ const query=new URLSearchParams(location.search);
+ const failed=[fragment,query].find(p=>p.has("error_code")||p.get("error")==="access_denied"||p.has("error")&&p.has("error_description"));
+ const auth=["signup","recovery"].includes(fragment.get("type"))&&fragment.has("access_token");
+ if(!failed&&!auth)return;
+ const account=new URL("./account.html",location.href);
+ // Send only the error category. Never forward provider text, other parameters or a redirect URL.
+ account.hash=failed?(failed.get("error_code")==="otp_expired"?"error_code=otp_expired":"error_code=link_error"):location.hash;
+ history.replaceState(history.state,"",location.pathname);
+ location.replace(account.href);
 })();
 </script>
 <style>

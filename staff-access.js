@@ -43,7 +43,7 @@ export async function mountStaffAccess(expected){
 
 // Prevent an already-rendered private dashboard from staying visible after logout,
 // a session switch in another tab, or a revoked role detected on return to the tab.
-export function watchPortalSession(user,expected,content){
+export function watchPortalSession(user,expected,content,needsCode){
  let checking=false,closed=false;
  const close=()=>{if(closed)return;closed=true;content.classList.add("hide");location.reload();};
  supabase.auth.onAuthStateChange((event,value)=>{
@@ -52,7 +52,7 @@ export function watchPortalSession(user,expected,content){
  const recheck=async()=>{
   if(checking||closed||document.visibilityState==="hidden")return;
   checking=true;
-  try{const current=await session();if(current?.id!==user.id||await role(current)!==expected)close();}
+  try{const current=await session();if(current?.id!==user.id||await role(current)!==expected||(needsCode&&await needsCode(current)))close();}
   catch{close();}finally{checking=false;}
  };
  window.addEventListener("focus",recheck);

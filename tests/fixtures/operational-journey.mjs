@@ -11,7 +11,8 @@ const init=`
 create role anon;create role authenticated;create role service_role;
 create schema auth;create schema app_private;create schema storage;
 create table auth.users(id uuid primary key, email text,raw_user_meta_data jsonb,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz, is_anonymous boolean default false);
-create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz);
+create table auth.sessions(id uuid primary key,user_id uuid,not_after timestamptz,aal text);
+create table auth.mfa_factors(user_id uuid,status text);
 create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
 create function auth.jwt() returns jsonb language sql stable as $$select '{}'::jsonb$$;
 create table storage.objects(id uuid primary key default gen_random_uuid(),name text,bucket_id text,owner_id text,metadata jsonb,created_at timestamptz default now(),unique(bucket_id,name));

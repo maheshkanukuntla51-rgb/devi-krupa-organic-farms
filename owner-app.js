@@ -14,7 +14,8 @@ import {initDocuments,refreshDocuments,refreshDocumentAlert} from "./owner-docum
 import {initCharges,refreshCharges} from "./owner-charges.js?v=20261228c";
 import {initControls,refreshControls} from "./owner-controls.js?v=20261229q";
 import {startDesk} from "./team-desk.js?v=20261231e";
-import {mountStaffAccess,watchPortalSession} from "./staff-access.js";
+import {mountStaffAccess,watchPortalSession} from "./staff-access.js?v=20261231security";
+import {ownerAccess,needsCode} from "./account-security.js?v=20261231security";
 import {reports} from "./owner-books.js?v=20261229p";
 import {orderLinks} from "./billing.js?v=20261228c";
 import {cashDue} from "./dispatch.js?v=20261227k";
@@ -856,7 +857,9 @@ function renderOrders(){
  table.querySelectorAll("[data-reject-payment]").forEach(b=>b.addEventListener("click",()=>{const note=prompt("Reason for rejecting the receipt (visible to customer, 300 characters maximum):");if(note===null)return;if(!note.trim()||note.length>300){message("Enter a clear reason of 1–300 characters.","error");return;}return action(b,async()=>{const r=await supabase.rpc("review_direct_payment",{p_payment:b.dataset.rejectPayment,p_approve:false,p_note:note.trim()});if(r.error)throw r.error;message("Receipt rejected. Customer can submit corrected evidence.");});}));
  table.querySelectorAll("[data-assign]").forEach(b=>b.addEventListener("click",()=>{const id=b.dataset.assign,o=orders.find(x=>x.id===id),drv=table.querySelector('[data-driver="'+id+'"]').value,vehicle=table.querySelector('[data-vehicle="'+id+'"]').value;if(!drv||!vehicle){message("Select both a driver and active vehicle.","error");return;}if(!confirm("Assign this delivery to the selected driver and vehicle?"))return;return action(b,async()=>{const r=await supabase.rpc("assign_delivery_order",{p_order:o.id,p_expected_status:o.status,p_expected_updated_at:o.delivery_updated_at,p_driver:drv,p_vehicle:vehicle});if(r.error)throw r.error;message("Driver and vehicle assigned.");});}));
 }
-async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"));
+async function init(){try{const user=await requireRole("owner");if(!user){await mountStaffAccess("owner");return;}
+ if(!await ownerAccess(user,S("loading"),S("security")))return;
+ S("loading").classList.add("hide");S("dashboard").classList.remove("hide");watchPortalSession(user,"owner",S("dashboard"),needsCode);
  startFarm();void refreshDocumentAlert();
  startDesk(user,true,id=>{
   S("milkOrdersOnly").checked=false;S("orderDate").value="";S("orderStatus").selectedIndex=0;

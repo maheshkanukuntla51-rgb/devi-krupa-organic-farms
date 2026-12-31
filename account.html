@@ -12,6 +12,7 @@
 </div>
 <div class="card"><h2>Create account</h2><form id="signup" method="post" class="form"><label class="field">First name<input name="first_name" maxlength="70" required></label><label class="field">Last name<input name="last_name" maxlength="70" required></label><label class="field">Email<input name="email" type="email" autocomplete="email" required></label><label class="field">Password (at least 8 characters)<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><button class="button" type="submit">Create account</button><p class="muted sm" id="signupHint">Email verification is the first step. After signing in, complete your delivery details and save your registration.</p></form><details style="margin-top:14px"><summary>Need a new verification link?</summary><form id="resendConfirmation" class="form" style="margin-top:12px"><label class="field">Your registered email<input name="email" type="email" autocomplete="email" required></label><button class="button secondary" type="submit">Resend verification email</button><p class="muted sm">Open only the newest link. If you’ve already verified your email, sign in with your password.</p></form></details></div>
 </div></section>
+<section id="verifyAccount" class="card hide" data-no-translate><div id="accountChallenge"></div><button class="button secondary" type="button" data-logout>Sign out</button></section>
 <section id="resetPassword" class="card hide"><h2>Choose a new password</h2><p class="muted">This link signed you in on this browser. To keep your current password, cancel and sign out here.</p><form id="setNewPassword" method="post" class="form"><label class="field">New password (at least 8 characters)<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label class="field">Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" minlength="8" required></label><button class="button" type="submit">Update password</button><button class="button secondary" id="cancelReset" type="button">Cancel and sign out here</button></form></section>
 <section id="signedIn" class="hide">
 <details class="card" id="groceries" data-no-translate hidden></details>
@@ -104,6 +105,7 @@ import {startInbox} from "./customer-inbox.js?v=20261228p";
 import {mountWhatsApp} from "./whatsapp.js?v=20261228p";
 let closeChat;
 import {pointPicker,takePoint} from "./area-map.js?v=20261227g";
+import {needsCode,requireCode} from "./account-security.js?v=20261231security";
 import {supabase,$,esc,session,message,err,registerLogout,setBusy,fetchCatalog,readableDate,downloadPrivate,money,readSettings,showMaintenanceNotice,todayIndia} from "./farm-core.js";
 import {plans,shiftDate,couponLabel,vacationDates} from "./plan-billing.js?v=20261229d";
 const next=new URLSearchParams(location.search).get("next");
@@ -409,6 +411,24 @@ async function show(returnKind=""){
 clearBottles();milkPrefs=null;$("#extraMilkLink").hidden=true;$("#extraMilkLink").classList.add("hide");
  clearSupport();clearReviews();clearOccasions();++watchVersion;$("#myWatches").classList.add("hide");$("#watchItems").replaceChildren();$("#watchCount").textContent="";$("#repeatLast")?.remove();
 const user=await session();
+const challenge=$("#accountChallenge"),verifyBox=$("#verifyAccount");
+if(user){
+ let required;
+ try{required=await needsCode(user);}catch{required=true;}
+ if(required){
+  for(const id of ["#signedIn","#anonymous","#resetPassword"])$(id).classList.add("hide");
+  $("#login").reset();$("#message").classList.add("hide");verifyBox.classList.remove("hide");
+  requireCode(challenge,user,()=>{
+   verifyBox.classList.add("hide");
+   if(recoveringPassword||returnKind==="recovery"){
+    recoveringPassword=true;$("#resetPassword").classList.remove("hide");
+    message("Code verified. Choose a new password below.");
+   }else void show(returnKind);
+  });
+  return;
+ }
+}
+verifyBox.classList.add("hide");challenge.replaceChildren();
 if(recoveringPassword||returnKind==="recovery"){
  $("#signedIn").classList.add("hide");
  if(!user&&!recoveringPassword)explainReturn("error",null);
@@ -576,14 +596,19 @@ window.addEventListener("hashchange",()=>{
 });
 supabase.auth.onAuthStateChange((event,currentSession)=>{
  if(event==="SIGNED_IN"){clearCare(currentSession?.user?.id);supportSessionChanged(currentSession?.user?.id);clearOccasions(currentSession?.user?.id);}
- if(event==="SIGNED_OUT"){endWait();recoveringPassword=false;$("#resetPassword").classList.add("hide");$("#myServices").replaceChildren();$("#myServices").hidden=true;clearCare();clearBottles();currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);startEta(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
+ if(event==="SIGNED_OUT"){$("#accountChallenge").replaceChildren();$("#verifyAccount").classList.add("hide");endWait();recoveringPassword=false;$("#resetPassword").classList.add("hide");$("#myServices").replaceChildren();$("#myServices").hidden=true;clearCare();clearBottles();currentOffers=[];clearSupport();clearReviews();clearOccasions();stopCustomerRewards();closeChat?.();startInbox(null);billHistory(null);startEta(null);$("#signedIn").classList.add("hide");$("#anonymous").classList.remove("hide");}
  if(event==="PASSWORD_RECOVERY"){
   endWait();
   recoveringPassword=true;
   $("#signedIn").classList.add("hide");
-  $("#resetPassword").classList.remove("hide");
   $("#anonymous").classList.add("hide");
-  message("Password reset link verified. Choose a new password below.");
+  if(currentSession?.user?.factors?.some(f=>f.status==="verified")){
+   $("#resetPassword").classList.add("hide");
+   setTimeout(()=>{if(recoveringPassword)void show("recovery");},0);
+  }else{
+   $("#resetPassword").classList.remove("hide");
+   message("Password reset link verified. Choose a new password below.");
+  }
  }
 });
 $("#cancelReset").addEventListener("click",async()=>{

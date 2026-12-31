@@ -27,7 +27,7 @@ Open [Launch](https://devikrupaorganicfarm.netlify.app/owner.html?launch=owner#l
 | Payments | Bank transfer, UPI and cash off | Keep closed pending approval. Privately confirm the payee, identifier and receiving account in Payment Settings. Reconcile the bank credit before accepting a payment. |
 | Documents | No active FSSAI record on file | Check the applicable licence, dates, business details and any organic claim. Keep the original private. The review checks dates only. |
 | Authentication | Registration on, one owner | Test signup, confirmation, reset and private uploads on the final host. Confirm that customer and delivery accounts cannot enter Owner Desk. |
-| Recovery | Automated monitoring and exports off | Keep a full provider backup of database and uploads. Run an isolated restoration drill, configure independent outage alerts and test a device notification. Decide which optional features to enable. |
+| Recovery | Live monitoring and daily copies on. Separate export verified on 31 December | Keep a full provider backup of database and uploads. Repeat the off-site restore drill regularly. Verify provider recovery and delivery of alerts on an owner device. Decide which optional features to enable. |
 
 ## Hosting and sign-in
 

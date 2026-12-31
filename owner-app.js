@@ -878,7 +878,7 @@ async function init(){try{const user=await requireRole("owner");if(!user){await 
  if(location.hash==="#services")serviceTab.click();
  void startSupport(user.id,true);
  startCare(user.id,true,openCareTicket);
- import("./owner-ops.js?v=20261230f").then(m=>m.startOps(user.id)).catch(()=>{S("tab-ops").textContent="Health controls unavailable. Refresh this page to try again.";});
+ import("./owner-ops.js?v=20261231d").then(m=>m.startOps(user.id)).catch(()=>{S("tab-ops").textContent="Health controls unavailable. Refresh this page to try again.";});
  if(location.hash==="#ops")document.querySelector('[data-tab="ops"]').click();
  S("reviewFreshness").onclick=()=>document.querySelector('[data-tab="care"]').click();
  if(location.hash==="#care")document.querySelector('[data-tab="care"]').click();

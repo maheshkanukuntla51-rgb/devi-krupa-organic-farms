@@ -25,7 +25,7 @@ export const createClient=()=>{
  },async rpc(name,a){
 
   const ok=data=>({data,error:null}),op=a?.op,d=a?.d||{};
-  const state=window.state??={rules:{target:"preview",revision:"a"},cases:[{id:"case",screen:"payment",code:"probe",source:"monitor",revision:"v",occurrences:2,state:"open"}],checks:[],files:[],orders:false,problems:0,awaiting:0};
+  const state=window.state??={now:'2026-12-31T04:00:00Z',scheduler:'2026-12-31T03:59:00Z',daily:{scheduled:true,retained:1,latest:{at:'2026-12-31T00:30:00Z',bytes:227407,tables:79}},rules:{target:"preview",revision:"a"},cases:[{id:"case",screen:"payment",code:"probe",source:"monitor",revision:"v",occurrences:2,state:"open"}],checks:[],files:[],orders:false,problems:0,awaiting:0};
   if(name==="client_health"){
    if(op==="flags")return ok({logs:true,recover:true,reports:true});
    (window.sent??=[]).push(d);return ok(true);
@@ -34,7 +34,7 @@ export const createClient=()=>{
   if(name==="maintenance"){
    if(op==="settings")state.rules=d;
    if(op==="case")state.cases[0].state=d.state;
-   if(op==="check")state.checks=[{screen:"home",ok:true}];
+   if(op==="check")state.checks=[{screen:"home",ok:true,checked:state.now}];
    if(op==="snapshot"){
     const text=JSON.stringify({format:"farm-records-v1",id:"xyz",records:{orders:[],order_items:[]}});
     window.digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text))),b=>b.toString(16).padStart(2,"0")).join("");
@@ -78,6 +78,14 @@ with sync_playwright() as pw:
  q('#ops-settings [name=backups]').check()
  q('#ops-settings [name=monitor]').check()
  click('#ops-settings button');has('#tab-ops','Monitoring on');has('#tab-ops','devikrupaorganicfarm.netlify.app')
+ has('#recoveryStatus','Current');has('#recoveryStatus','79 tables');has('#tab-ops','1 / 10')
+ p.evaluate("state.now='2027-01-02T03:00:00Z'")
+ click('[data-op=refresh]');has('#recoveryStatus','Overdue');has('#tab-ops','Outdated')
+ has('#tab-ops','no recent successful run');has('#tab-ops','0 / 10')
+ p.evaluate("state.now='2026-12-31T04:00:00Z';state.daily.scheduled=false")
+ click('[data-op=refresh]');has('#recoveryStatus','Check schedule')
+ p.evaluate("state.daily.scheduled=true")
+ click('[data-op=refresh]');has('#recoveryStatus','Current');fits()
  with p.expect_download() as download:click('[data-op=snapshot]')
  file=download.value.path()
  q('#ops-file').set_input_files(file)

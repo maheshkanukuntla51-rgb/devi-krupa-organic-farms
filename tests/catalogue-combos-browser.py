@@ -94,7 +94,10 @@ with sync_playwright() as pw:
   locate('#language').select_option('en')
   go('?category=combos#products')
   pick=locate('.combo-option input[type="checkbox"]:enabled').first
-  pick.check()
+  # Wait for the catalogue, then scroll past the sticky navigation as a phone user would.
+  pick.wait_for(state='visible',timeout=10000)
+  pick.evaluate("el=>el.scrollIntoView({block:'center',behavior:'instant'})")
+  pick.check(timeout=10000)
   locate('#language').select_option('te')
   assert pick.is_checked()
   page.evaluate("localStorage.preview='1'")

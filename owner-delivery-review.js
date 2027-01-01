@@ -55,7 +55,10 @@ export function initDeliveryReview(){
    const covered=area.points.length>=3&&area.pins.length>0;
    if(covered!==r.area_ready)throw Error();
    set("Area",(covered?"Approved PIN codes · "+area.pins.join(", ")+". The map pin must also fall inside the approved boundary.":"No approved route. Approve the boundary and its postal PIN codes before taking orders.")+
-    (area.draft?.length?" A proposed boundary is waiting for review.":""));
+    (area.draft?.length?" A proposed boundary is waiting for review.":
+     Array.isArray(area.draft_pins)&&area.draft_pins.length?" Draft PIN codes · "+area.draft_pins.join(", ")+". Draw the route in Delivery areas.":""));
+   if(!covered&&!area.draft?.length&&area.draft_pins?.length===1&&/^50[0-9]{4}$/.test(area.draft_pins[0]))
+    $("#drPin").value=area.draft_pins[0];
    const base=r.fee==null?"Base fee unset.":s.delivery_fee_enabled===false?"Delivery charge switched off. Saved base fee "+money(r.fee)+".":r.fee===0?"Free delivery for every subtotal.":"Base fee "+money(r.fee)+".";
    const offer=s.free_delivery_minimum>0?" Free delivery from "+money(s.free_delivery_minimum)+
     (s.free_delivery_from?" starting "+s.free_delivery_from:"")+(s.free_delivery_until?" through "+s.free_delivery_until:"")+".":" No free delivery threshold set.";

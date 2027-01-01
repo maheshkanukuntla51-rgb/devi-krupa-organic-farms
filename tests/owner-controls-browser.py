@@ -54,6 +54,7 @@ with sync_playwright() as pw:
  page.get_by_role('button',name='Enable Cash on delivery',exact=True).click()
  page.get_by_role('button',name='Pause Cash on delivery',exact=True).wait_for()
  page.locator('#controlNotice').fill('Temporary maintenance')
+ assert page.locator('#controlNotice').input_value()=='Temporary maintenance'
  page.get_by_role('button',name='Save public notice').click()
  page.wait_for_function('JSON.parse(localStorage.controls).maintenance_notice==="Temporary maintenance"')
  assert 'Public maintenance notice' in page.locator('#controlHistory').inner_text()

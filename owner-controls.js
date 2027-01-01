@@ -1,5 +1,5 @@
 import {supabase,esc,err} from "./farm-core.js";
-import {updateStoreStatus,readinessRows} from "./owner-launch.js?v=20261229q";
+import {updateStoreStatus,readinessRows} from "./owner-launch.js?v=20270102a";
 const rules=[
  ["one_time_requests_enabled","One-time order requests","New individual orders only; approved orders and deliveries continue."],
  ["subscription_requests_enabled","Subscription requests & renewals","Pauses new paid trials and new terms. Existing plans, skips and credits continue."],

@@ -50,7 +50,7 @@ export const createClient=()=>{
   }
   if(name==="delivery_area_state"){
    if(window.offlineRoute)return {error:{message:"unavailable"}};
-   return ok(window.emptyRoute?{points:[],pins:[]}:{points:[[18.8,79.4],[18.9,79.4],[18.9,79.5]],pins:["504208"],draft:[[18,79]]});
+   return ok(window.emptyRoute?{points:[],pins:[],revision:"draft",draft:null,draft_pins:["504208"]}:{points:[[18.8,79.4],[18.9,79.4],[18.9,79.5]],pins:["504208"],draft:[[18,79]]});
   }
   if(name==="delivery_check"){
    window.checkedAddress=args;
@@ -226,12 +226,22 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
  p.evaluate('window.emptyRoute=true')
  q('#refreshLaunch').click();q('#drArea').filter(has_text='No approved').wait_for()
  assert q('#drPoint').input_value()==''
- q('#drPin').fill('504208');q('#drPoint').fill('18.871,79.444');q('#drTest').click()
+ assert 'Draft PIN codes · 504208' in q('#drArea').inner_text() and q('#drPin').input_value()=='504208'
+ assert q('#storeAction').is_disabled()
+ q('#drPoint').fill('18.871,79.444');q('#drTest').click()
  q('#drResult').filter(has_text='No route').wait_for()
  p.evaluate("window.offlineRoute=true")
  q('#refreshLaunch').click();q('#drState').filter(has_text='could not be confirmed').wait_for()
  assert q('#drBody').is_hidden() and not p.evaluate('window.switches')
- print('PASS delivery review, route approval, pending/outside/covered, disappearing stale data, threshold amounts and phone widths')
+ assert q('#drPin').input_value()==''
+ p.evaluate("window.offlineRoute=false")
+ q('#tabs [data-tab="area"]').click()
+ q('[data-current]').filter(has_text='Draft PIN codes · 504208').wait_for()
+ assert q('[data-pins]').input_value()=='504208' and q('[data-discard]').is_visible()
+ q('[data-approve]').click()
+ assert 'at least three corners' in q('[data-feedback]').inner_text()
+ assert not p.evaluate('window.switches')
+ print('PASS private draft PIN, missing boundary block, route approval, pending/outside/covered, cleared stale data, threshold amounts and phone widths')
  p.goto('about:blank')
  p.goto(base+'/owner.html?launch=owner#opening-stock',wait_until='domcontentloaded')
  boxes=q('#countRows input')

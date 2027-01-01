@@ -48,7 +48,16 @@ export async function mountAreaDesk(root,owner){
   state=next;dirty=false;
   find("current").innerHTML=(state.points.length?'<span class="tag">Approved</span><p>PIN codes · '+esc(state.pins.join(", "))+'</p>':'<p class="notice">No approved route yet. New orders stay blocked.</p>')+
    (state.draft?'<p class="notice">Proposal by '+esc(state.proposed_by)+'. Review before approval.</p>':"");
-  if(owner)find("discard").classList.toggle("hide",!state.draft);
+  const pinsOnly=!state.draft?.length && !!state.draft_pins?.length;
+  if(pinsOnly){
+   const hint=document.createElement("p");
+   hint.textContent="Draft PIN codes · "+state.draft_pins.join(", ")+". Mark at least three corners, then review the route before approval.";
+   find("current").append(hint);
+  }
+  if(owner){
+   find("discard").classList.toggle("hide",!state.draft && !pinsOnly);
+   find("discard").textContent=pinsOnly?"Discard draft PIN codes":"Discard proposal";
+  }
   map?.route(state.points);replace(state.draft||state.points,state.draft_pins||state.pins);
  }
  async function refresh(){
@@ -64,7 +73,7 @@ export async function mountAreaDesk(root,owner){
   if(action!=="discard"&&(points.length<3||!pins.every(p=>/^50\d{4}$/.test(p)))){
    return status("Mark at least three corners and enter the local six-digit PIN codes.",true);
   }
-  const msg=action==="discard"?"Discard the saved proposal? The approved route stays unchanged.":action==="approve"?
+  const msg=action==="discard"?"Discard the saved draft and its PIN codes? The approved route stays unchanged.":action==="approve"?
    "Approve the displayed route for "+pins.join(", ")+"? This changes delivery eligibility immediately.":"Save this drawing for owner review? It replaces any current proposal.";
   if(!confirm(msg))return;
   lock(true);

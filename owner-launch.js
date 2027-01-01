@@ -1,7 +1,7 @@
 import {supabase, $, esc, money, err, message, readSettings, fetchCatalog, todayIndia} from "./farm-core.js";
 import {initPlanReview} from "./owner-plan-review.js?v=20261231a";
 import {initOpeningStock} from "./owner-opening-stock.js?v=20261230j";
-import {initDeliveryReview} from "./owner-delivery-review.js?v=20261230i";
+import {initDeliveryReview} from "./owner-delivery-review.js?v=20270102a";
 import {deliverySlots,morningWindow} from "./plan-billing.js?v=20261229e";
 import {initPackReview} from "./owner-pack-review.js?v=20261230h";
 import {isStoreHost, storeOrigin} from "./store-host.js";

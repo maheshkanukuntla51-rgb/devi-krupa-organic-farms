@@ -370,6 +370,8 @@
 @media(max-width:680px){.cash-entry{grid-template-columns:minmax(0,1fr);gap:9px}}
 
 /* Owner-only operational controls. */
+/* Rebuild the native text editor after a disabled fieldset is re-enabled in older Chromium. */
+#controlNotice:disabled{display:grid}
 .control-header,.control-emergency{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .control-emergency{margin:16px 0 8px;padding:16px;border:1px solid #dfb6a5;border-radius:12px;background:#fff4ef}
 .control-emergency h3,.control-header h2{margin:0}.control-emergency p{margin:7px 0}.control-stop{background:#a13a29!important;color:#fff}
